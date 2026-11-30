@@ -10,6 +10,7 @@ import { totalUnread, chatSignature, UNREAD_EVENT } from "./chat/pure.js";
 import { renderRequests } from "./requests.js";
 import { renderMessages } from "./messages.js";
 import { renderAlerts } from "./alerts.js";
+import { renderWanted } from "./wanted/detail.js";
 import { syncBells } from "./alerts/bell.js";
 import { TABS, tabBadges } from "./nav/tabs.js";
 import { renderYou } from "./you.js";
@@ -93,6 +94,7 @@ const ROUTES = [
   [/^#\/alerts$/, null, () => renderAlerts(), 1],
   [/^#\/you$/, "you", () => renderYou(), 0],
   [/^#\/group\/([^/]+)\/chat$/, "chat", (m) => renderChat(m[1]), 1],
+  [/^#\/wanted\/([^/]+)$/, "browse", (m) => renderWanted(m[1]), 1],
 ];
 
 let serial = 0;

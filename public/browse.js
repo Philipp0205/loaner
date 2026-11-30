@@ -10,6 +10,7 @@ import { requestCard } from "./requests.js";
 import { go, currentGroup, redraw, setGroup, state } from "./state.js";
 import { busy, emptyState, fmtDate, fmtMoment, fmtRange, h, skeletonList, statusPill, swrList, toast, wordmarkHeading } from "./util.js";
 import { icon } from "./icons.js";
+import { wantedSection } from "./wanted/ui.js";
 
 export async function renderBrowse() {
   const group = currentGroup();
@@ -40,6 +41,7 @@ export async function renderBrowse() {
   return h("div", null,
     tabHead("Browse", h("span", { class: "switch" }, select)),
     h("div", { class: "chips" }, filter),
+    wantedSection(group, () => redraw("#/browse")),
     grid);
 }
 

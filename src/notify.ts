@@ -15,7 +15,8 @@ export type NoteType =
   | "item_new"
   | "reminder"
   | "late"
-  | "message";
+  | "message"
+  | "wanted_reply";
 
 export type NoteInput = {
   userId: string;
@@ -26,6 +27,10 @@ export type NoteInput = {
   requestId?: string | null;
   /** For a message note: the borrower of the thread, so the alert can open it. */
   borrowerId?: string | null;
+  /** For a wanted_reply note: the wanted request, so the alert can open it. */
+  wantedId?: string | null;
+  /** Where a tap on the push goes. Defaults to the alerts list. */
+  url?: string;
   /** Push tag. Defaults to the type plus the request or item id. */
   tag?: string;
 };
@@ -37,7 +42,7 @@ export type NoteInput = {
 export function addNote(ctx: Ctx, input: NoteInput): PendingPush {
   run(
     ctx.db,
-    "INSERT INTO notifications (id, user_id, type, title, body, item_id, request_id, created_at, borrower_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    "INSERT INTO notifications (id, user_id, type, title, body, item_id, request_id, created_at, borrower_id, wanted_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     newId(),
     input.userId,
     input.type,
@@ -47,12 +52,14 @@ export function addNote(ctx: Ctx, input: NoteInput): PendingPush {
     input.requestId ?? null,
     ctx.now(),
     input.borrowerId ?? null,
+    input.wantedId ?? null,
   );
   return {
     userId: input.userId,
     title: input.title,
     body: input.body,
     tag: input.tag ?? `${input.type}:${input.requestId ?? input.itemId ?? ""}`,
+    url: input.url,
   };
 }
 

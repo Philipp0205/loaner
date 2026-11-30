@@ -30,6 +30,7 @@ import { messageRoutes } from "./routes-messages.js";
 import { notificationRoutes } from "./routes-notifications.js";
 import { photoRoutes } from "./photos/routes.js";
 import { requestRoutes } from "./routes-requests.js";
+import { wantedRoutes } from "./wanted/routes.js";
 import { HttpError, Reply, bearerToken, type Ctx, type Route, type User } from "./types.js";
 
 export type AppDeps = {
@@ -97,6 +98,7 @@ export function createApp(deps: AppDeps): http.RequestListener {
     ...messageRoutes(),
     ...notificationRoutes(),
     ...feedbackRoutes(),
+    ...wantedRoutes(),
     {
       method: "GET",
       path: "/api/config",
