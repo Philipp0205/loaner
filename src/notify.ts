@@ -16,7 +16,8 @@ export type NoteType =
   | "reminder"
   | "late"
   | "message"
-  | "wanted_reply";
+  | "wanted_reply"
+  | "item_comment";
 
 export type NoteInput = {
   userId: string;

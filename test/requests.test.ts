@@ -203,6 +203,18 @@ test("history: lists borrowers with dates, handed over and returned times, newes
   });
 });
 
+test("history: empty when never lent, and approved-only stays out; an outsider gets 404", async () => {
+  await withApp(async (app) => {
+    const { alice, bob, carol, item } = await setup(app);
+    const dave = await signUp(app, "Dave");
+    assert.deepEqual((await ok(app, "GET", `/api/items/${item}`, { token: carol.token })).history, []);
+    const a = (await ask(app, bob, item, "2026-06-02", "2026-06-04")).json.request;
+    await act(app, alice, a.id, "approve");
+    assert.deepEqual((await ok(app, "GET", `/api/items/${item}`, { token: carol.token })).history, [], "approved is not lent");
+    assert.equal((await api(app, "GET", `/api/items/${item}`, { token: dave.token })).status, 404);
+  });
+});
+
 test("request lists: owner sees incoming, borrower sees outgoing, nobody sees others", async () => {
   await withApp(async (app) => {
     const { alice, bob, carol, item } = await setup(app);

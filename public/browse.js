@@ -2,13 +2,15 @@ import { api } from "./api.js";
 import { alertsBell, tabHead } from "./alerts/bell.js";
 import { DONATION_COPY } from "./donation/copy.js";
 import { donationLabel, hasDonation } from "./donation/label.js";
+import { commentsSection } from "./comments/section.js";
 import { createGroupForm } from "./groups.js";
+import { historySection } from "./history/section.js";
 import { photoEl } from "./photo.js";
 import { photoGallery } from "./photos/gallery.js";
 import { messageButton } from "./messages.js";
 import { requestCard } from "./requests.js";
 import { go, currentGroup, redraw, setGroup, state } from "./state.js";
-import { busy, emptyState, fmtDate, fmtMoment, fmtRange, h, skeletonList, statusPill, swrList, toast, wordmarkHeading } from "./util.js";
+import { busy, emptyState, fmtDate, h, skeletonList, statusPill, swrList, toast, wordmarkHeading } from "./util.js";
 import { icon } from "./icons.js";
 import { wantedSection } from "./wanted/ui.js";
 
@@ -100,16 +102,8 @@ export async function renderItem(id) {
     parts.push(h("h2", null, "Your requests"), mine.map((r) => requestCard(r, "borrower", rerender)));
   }
 
-  parts.push(h("h2", null, "History"));
-  parts.push(
-    history.length
-      ? h("ul", { class: "list", "data-history": "" }, history.map((entry) =>
-          h("li", null,
-            h("strong", null, entry.borrower.name),
-            h("div", { class: "muted small" }, `${fmtRange(entry.from, entry.until)}. Handed over ${fmtMoment(entry.handedOverAt)}${entry.returnedAt ? `, returned ${fmtMoment(entry.returnedAt)}` : ", not returned yet"}.`),
-          )))
-      : h("p", { class: "muted" }, "Not lent out yet."),
-  );
+  parts.push(historySection(history));
+  parts.push(commentsSection(item.id));
   return h("div", { class: "detail" }, parts, bar);
 }
 

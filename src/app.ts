@@ -17,6 +17,7 @@ import {
 import { sqliteAuthStore } from "./auth-store.js";
 import { chatRoutes } from "./chat/routes.js";
 import { createGroupChat, type GroupChat } from "./chat/service.js";
+import { commentRoutes } from "./comments/routes.js";
 import type { Config } from "./config.js";
 import { get } from "./db.js";
 import { createMailer } from "./mail.js";
@@ -93,6 +94,7 @@ export function createApp(deps: AppDeps): http.RequestListener {
     ...groupRoutes(groupChat),
     ...chatRoutes(groupChat),
     ...itemRoutes(),
+    ...commentRoutes(),
     ...photoRoutes(),
     ...requestRoutes(),
     ...messageRoutes(),
