@@ -1,7 +1,7 @@
 // The shell, caching and update flow come from the app kit worker. This file adds the push handlers.
 importScripts("/app-kit/ak-sw.js");
 
-const VERSION = "v29"; // loaner-v29
+const VERSION = "v30"; // loaner-v30
 const SHELL = [
   "/", "/app", "/welcome",
   "/landing.js", "/css/landing.css", "/landing/phone-light.png", "/landing/phone-dark.png", "/landing/shelf-light.png", "/landing/shelf-dark.png", "/icons/mark.svg",
@@ -19,6 +19,7 @@ const SHELL = [
   "/refresh/copy.js", "/refresh/pull.js", "/refresh/pure.js",
   "/chat/copy.js", "/chat/pure.js", "/chat/list.js", "/chat/screen.js",
   "/alerts/copy.js", "/alerts/return.js", "/alerts/bell.js", "/nav/tabs.js",
+  "/wanted/copy.js", "/wanted/ui.js", "/wanted/detail.js",
   "/manifest.webmanifest?v=1", "/logo.svg", "/icons/icon-192.png", "/icons/icon-512.png",
 ];
 

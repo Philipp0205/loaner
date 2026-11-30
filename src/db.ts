@@ -3,6 +3,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { migrateChat } from "./chat/schema.js";
 import { PHOTOS_SCHEMA, migratePhotos } from "./photos/migrate.js";
+import { migrateWanted } from "./wanted/schema.js";
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
@@ -159,6 +160,7 @@ export function openDb(file: string): DatabaseSync {
   migrate(db);
   migratePhotos(db);
   migrateChat(db);
+  migrateWanted(db);
   return db;
 }
 

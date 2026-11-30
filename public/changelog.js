@@ -7,6 +7,16 @@ import { normalizeEntries } from "./whats-new.js";
  */
 const RAW = [
   {
+    id: "2026-11-30-wanted",
+    date: "2026-11-30",
+    title: "Ask your group for something",
+    bullets: [
+      "On Browse, tap Ask the group to say what you are looking for.",
+      "Members tap I have it, and you get an alert with who has it.",
+      "Close the request when you are sorted.",
+    ],
+  },
+  {
     id: "2026-11-30-chat-ptr",
     date: "2026-11-30",
     title: "Scrolling in a group chat",
