@@ -7,6 +7,15 @@ import { normalizeEntries } from "./whats-new.js";
  */
 const RAW = [
   {
+    id: "2026-11-30-item-comments-history",
+    date: "2026-11-30",
+    title: "Comments and loan history",
+    bullets: [
+      "Comments on an item: ask a question or leave a tip, and everyone who can see the item can read it. The owner gets an alert.",
+      "Loan history on an item is now clearer, and everyone in the group can see who had it and when.",
+    ],
+  },
+  {
     id: "2026-11-30-wanted",
     date: "2026-11-30",
     title: "Ask your group for something",

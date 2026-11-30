@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { migrateChat } from "./chat/schema.js";
+import { migrateComments } from "./comments/schema.js";
 import { PHOTOS_SCHEMA, migratePhotos } from "./photos/migrate.js";
 import { migrateWanted } from "./wanted/schema.js";
 
@@ -161,6 +162,7 @@ export function openDb(file: string): DatabaseSync {
   migratePhotos(db);
   migrateChat(db);
   migrateWanted(db);
+  migrateComments(db);
   return db;
 }
 

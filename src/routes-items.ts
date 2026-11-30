@@ -1,6 +1,7 @@
 import { ITEM_SELECT, isMember, requireOwnedItem, requireVisibleItem, requireMember, type ItemRow } from "./access.js";
 import { newId } from "./code.js";
 import { all, get, run, tx } from "./db.js";
+import { itemHistory } from "./history/store.js";
 import { addNote, flush, type PendingPush } from "./notify.js";
 import { photoIds } from "./photos/store.js";
 import { threadUnread } from "./routes-messages.js";
@@ -55,23 +56,6 @@ export function itemView(ctx: Ctx, item: ItemRow, viewerId: string) {
     photoVersion: item.updated_at,
     groupIds: itemGroupIds(ctx, item.id, viewerId, item.owner_id),
   };
-}
-
-function history(ctx: Ctx, itemId: string) {
-  return all<RequestRow>(
-    ctx.db,
-    `SELECT r.id, r.borrower_id, u.name AS borrower_name, r.from_date, r.until_date, r.handed_over_at, r.returned_at, r.status
-     FROM requests r JOIN users u ON u.id = r.borrower_id WHERE r.item_id = ? AND r.handed_over_at IS NOT NULL
-     ORDER BY r.handed_over_at DESC, r.id`,
-    itemId,
-  ).map((row) => ({
-    requestId: row.id,
-    borrower: { id: row.borrower_id, name: row.borrower_name },
-    from: row.from_date,
-    until: row.until_date,
-    handedOverAt: row.handed_over_at,
-    returnedAt: row.returned_at,
-  }));
 }
 
 /** Validates the chosen groups: all must be groups the owner is in. */
@@ -166,7 +150,7 @@ export function itemRoutes(): Route[] {
         ).map((row) => row.id);
         return {
           item: itemView(req.ctx, item, user.id),
-          history: history(req.ctx, item.id),
+          history: itemHistory(req.ctx, item.id),
           myRequestIds: mine,
           // For a borrower: their thread with the owner has something they have not opened. Owners get false here (their threads are per borrower).
           unreadMessages: item.owner_id !== user.id && threadUnread(req.ctx, item.id, user.id, user.id),

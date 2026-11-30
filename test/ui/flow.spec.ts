@@ -163,7 +163,7 @@ test("Alice lends a drill to Bob, from invite to return", { timeout: 120_000 }, 
   const history = alice.locator("[data-history] li");
   assert.equal(await history.count(), 1);
   await history.getByText("Bob", { exact: true }).waitFor();
-  assert.match(await history.innerText(), /Handed over .*returned /);
+  assert.match(await history.innerText(), /Returned /);
   await shot(alice, "alice-history");
 
   // Bob sees it available again, and the same history.
