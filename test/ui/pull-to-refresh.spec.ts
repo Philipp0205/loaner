@@ -168,3 +168,40 @@ test("the pull is bound only while the signed-in app shows, and never twice", { 
   await out.close();
   await ctx.close();
 });
+
+test("a pull inside a group chat does nothing, and pull to refresh still works on Browse", { timeout: 90_000 }, async () => {
+  const { ana, ben, group, add } = await seed("E");
+  for (let i = 1; i <= 25; i++) await call("POST", `/api/groups/${group.id}/chat`, ana, { text: `Message ${i}` });
+  const { ctx, page, cdp } = await open(ben, `#/group/${group.id}/chat`);
+  await page.locator(".ak-chat-composer").waitFor();
+  await page.locator(".ak-chat-msg").first().waitFor();
+  let refreshes = 0;
+  await page.route("**/api/groups/*/items*", async (route) => {
+    refreshes++;
+    await route.continue();
+  });
+
+  await page.locator(".ak-chat-list").evaluate((el) => { el.scrollTop = 0; });
+  // One drag on the message list, one from the top of the screen (above the thread).
+  const box = (await page.locator(".ak-chat-list").boundingBox())!;
+  for (const y of [box.y + 60, 200]) {
+    await touch(cdp, "touchStart", y);
+    for (let step = 1; step <= 8; step++) await touch(cdp, "touchMove", y + (200 * step) / 8);
+    await page.waitForTimeout(200);
+    assert.equal(await page.locator(".ak-ptr-pulling, .ak-ptr-loading").count(), 0, `no indicator in the chat (from y=${y})`);
+    await touch(cdp, "touchEnd");
+  }
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator(".ak-ptr-pulling, .ak-ptr-loading").count(), 0);
+  assert.equal(refreshes, 0, "nothing was refreshed");
+  assert.equal(await marker(page), "same page", "no full page reload");
+
+  // Browse still pulls to refresh.
+  await page.evaluate(() => { location.hash = "#/browse"; });
+  await tiles(page).first().waitFor();
+  await add(ana, "Aluminium ladder");
+  await drag(cdp, 200, true);
+  await tiles(page).nth(1).waitFor();
+  assert.equal(await marker(page), "same page");
+  await ctx.close();
+});

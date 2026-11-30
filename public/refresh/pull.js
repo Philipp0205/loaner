@@ -1,4 +1,4 @@
-import { inModal, redrawable } from "./pure.js";
+import { inModal, onChatScreen, redrawable } from "./pure.js";
 
 /**
  * Pull to refresh for the signed-in app. The gesture, the resistance and the spinner all come from the kit's
@@ -20,8 +20,8 @@ export function createPullRefresh({ refreshAll, refreshShared, hash, onError }) 
     }
   };
   const onInput = () => { typed = true; };
-  // Runs first (capture) and keeps the touch from the kit while a sheet or the photo viewer is open.
-  const shield = (event) => { if (inModal(event.target)) event.stopPropagation(); };
+  // Runs first (capture) and keeps the touch from the kit in a sheet, the photo viewer or on the group chat screen.
+  const shield = (event) => { if (inModal(event.target) || onChatScreen(hash())) event.stopPropagation(); };
 
   return {
     bind() {
