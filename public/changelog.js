@@ -7,6 +7,14 @@ import { normalizeEntries } from "./whats-new.js";
  */
 const RAW = [
   {
+    id: "2026-11-30-chat-ptr",
+    date: "2026-11-30",
+    title: "Scrolling in a group chat",
+    bullets: [
+      "Pull to refresh no longer starts when you scroll up in a group chat.",
+    ],
+  },
+  {
     id: "2026-11-21-chat-tab",
     date: "2026-11-21",
     title: "A Chat tab, and alerts in the bell",

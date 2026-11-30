@@ -4,6 +4,12 @@ const KEEP_AS_IS = [/^#\/mine\/new(\/|$)/, /^#\/mine\/edit\//];
 /** True when a pull may redraw the screen at `hash`. Elsewhere a pull only refreshes the shared state. */
 export const redrawable = (hash) => !KEEP_AS_IS.some((pattern) => pattern.test(hash));
 
+// The group chat route: the thread has its own scroller and polling, so a pull there is never a page refresh.
+const CHAT_ROUTE = /^#\/group\/[^/]+\/chat\/?$/;
+
+/** True on the group chat screen (#/group/:id/chat). The whole screen counts, banner and header included. */
+export const onChatScreen = (hash) => CHAT_ROUTE.test(hash);
+
 /** True when a touch started inside something modal (an open sheet, the photo viewer), where a pull must not start. */
 export function inModal(target, root = document.documentElement) {
   return root.classList.contains("ak-sheet-open") || !!target?.closest?.(".pv");
