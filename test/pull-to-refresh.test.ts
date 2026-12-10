@@ -6,6 +6,8 @@ import { byClass, loadKit } from "./kit-harness.js";
 
 const THRESHOLD = 70;
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+/** app-kit 0.9 keeps the spinner for at least minMs (default 700) after the refresh settles. */
+const pastHold = () => new Promise((resolve) => setTimeout(resolve, 800));
 
 function setup() {
   const env = loadKit(["ak-native.js"]);
@@ -80,7 +82,9 @@ test("a pull past the threshold refreshes, shows the loading spinner, and hides 
   assert.equal(vars().y, "52px", "it rests under the top edge while loading");
   finish().resolve();
   await settle();
-  assert.ok(!indicator()!.hasClass("ak-ptr-loading"), "hidden once the promise settles");
+  assert.ok(indicator()!.hasClass("ak-ptr-loading"), "still loading while the hold runs");
+  await pastHold();
+  assert.ok(!indicator()!.hasClass("ak-ptr-loading"), "hidden once the promise settles and the hold passes");
   assert.deepEqual(vars(), { y: "0px", progress: "0" });
 });
 
@@ -88,7 +92,7 @@ test("the indicator also hides when the refresh rejects, and the next pull works
   const { calls, indicator, pull, finish } = setup();
   pull(90);
   finish().reject(new Error("offline"));
-  await settle();
+  await pastHold();
   assert.ok(!indicator()!.hasClass("ak-ptr-loading"));
   pull(90);
   assert.deepEqual(calls, ["refresh", "refresh"]);
@@ -104,7 +108,7 @@ test("a second pull is ignored while a refresh is running", async () => {
   assert.ok(indicator()!.hasClass("ak-ptr-loading"), "the spinner keeps going");
   assert.equal(vars().y, "52px");
   finish().resolve();
-  await settle();
+  await pastHold();
   assert.ok(!indicator()!.hasClass("ak-ptr-loading"));
   env.touch("touchcancel");
 });

@@ -64,6 +64,16 @@
 .ak-chat-body {
   white-space: pre-wrap;
 }
+/* Links (links: true). Same colour as the bubble text, so contrast holds in both schemes. */
+.ak-chat-body a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.ak-chat-body a:focus-visible {
+  outline: 2px solid var(--ak-accent-2);
+  outline-offset: 1px;
+}
 .ak-chat-time {
   align-self: flex-end;
   margin-top: 2px;
