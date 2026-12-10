@@ -11,7 +11,7 @@ Philipp's friend group jokingly calls its main group the "Eurobox fetishists". A
 - **Inserts are today's items.** An insert is a small bin or tray that sits inside a Eurobox or stands alone. The thing you lend is still one insert, with the same requests, dates, comments and history as today.
 - **Cellar.** Each person has their own cellar. The cellar holds that person's shelves, and the shelves hold their boxes and loose inserts.
 - **Boxes are new and optional.** A box holds inserts, for example a "Camping box" or a "Raclette box". People name their boxes freely.
-- **Lending is opt-in at two levels.** Each box is lendable or private. Each insert is lendable or private. A private insert inside a lendable box stays private.
+- **Lending is opt-in at two levels.** Each box is lendable or private. Each insert is lendable or private. A private insert inside a lendable box stays private. New boxes and inserts are private by default.
 - **Two ways to borrow from a box.** You can borrow the whole box, or one insert out of it.
 - **What a whole-box loan leaves out.** It leaves out any insert that is out on its own loan, and any private insert. The loan covers the rest of the box.
 - **QR label per box.** Each box gets a printable QR label. Scanning it opens that box.
@@ -68,7 +68,7 @@ CREATE TABLE boxes (
   shelf_id TEXT NOT NULL REFERENCES shelves(id),
   name TEXT NOT NULL,
   note TEXT NOT NULL DEFAULT '',
-  lendable INTEGER NOT NULL DEFAULT 0,   -- 0 private, 1 lendable; see open questions
+  lendable INTEGER NOT NULL DEFAULT 0,   -- 0 private (default), 1 lendable
   position INTEGER NOT NULL,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
@@ -105,11 +105,27 @@ Shape 2 wins because a person can be in several groups, and a lendable box shoul
 Rules for the group Shelf, viewed in one group:
 
 - A box shows when `boxes.lendable = 1` and `box_groups` lists the group.
-- A loose insert shows when `items.lendable = 1`, `items.box_id` is null, and `item_groups` lists the group, as today.
-- Inside a lendable box, the group sees the inserts with `items.lendable = 1`.
+- An insert shows when `items.lendable = 1` and `item_groups` lists the group, as today. The insert's box does not decide this.
+- Where an insert shows depends on its box. If its box shows in the group, the insert sits inside that box. If the insert is loose, or its box is private or not shared with the group, it shows on its own in "Loose stuff". The box stays hidden, and the insert page does not name it.
 - The owner always sees everything of their own in the Cellar.
 
-The open question below covers lendable inserts inside a private box.
+As a query, for a viewer in group G, the group Shelf lists these inserts:
+
+```sql
+SELECT i.* FROM items i
+JOIN item_groups ig ON ig.item_id = i.id AND ig.group_id = :G
+WHERE i.lendable = 1;
+```
+
+and these boxes:
+
+```sql
+SELECT b.* FROM boxes b
+JOIN box_groups bg ON bg.box_id = b.id AND bg.group_id = :G
+WHERE b.lendable = 1;
+```
+
+The app then puts each insert into its box if that box is in the second list, and into "Loose stuff" if not. A whole-box loan still covers only the box's lendable inserts, so the two lists agree on what a borrower can take.
 
 **Box-level loans and insert-level loans.** Two shapes were considered:
 
@@ -149,7 +165,7 @@ CREATE TABLE box_labels (
 );
 ```
 
-The QR holds a URL like `https://www.loanso.me/#/b/<token>`. The server looks up the box and applies the group visibility rules above. Someone who is not in the group gets 404. The owner can scan their own private box.
+The QR holds a URL like `https://www.loanso.me/#/b/<token>`. The server looks up the box and applies the group visibility rules above. Someone who is not in the group, or anyone but the owner for a private box, gets 404. The owner can scan their own private box.
 
 **Migration of existing items.** Nothing moves and nothing is lost. In one transaction:
 
@@ -164,7 +180,7 @@ The one change to an existing table that is more than an added column is the `re
 
 Each step is small and can ship on its own.
 
-1. **Rename and icon.** Change the visible name to Boxophil and swap in icon A. Keep the manifest `id` and the origin as they are (see open questions).
+1. **Rename and icon.** Change the visible name to Boxophil and swap in icon A. Keep the manifest `id`, `start_url`, the origin, the storage keys and the database file name as they are (see Decided).
 2. **Eurobox theme.** Draw the current item tiles and the item page as Eurobox inserts and crates, in light and dark. No data change.
 3. **Cellar and shelves.** Add `shelves`, `items.shelf_id` and `items.lendable`, and the migration that gives each owner a default shelf with their existing items as lendable loose inserts. The My items screen becomes the Cellar, with create, rename and reorder shelves.
 4. **Boxes and inserts.** Add `boxes`, `box_groups` and `items.box_id`, with API routes to create a box, put an insert in it, take it out, and move things between shelves. No box loans yet.
@@ -176,7 +192,7 @@ Each step is small and can ship on its own.
 
 - Payments, deposits, ratings and maps, as in the current brief.
 - Boxes inside boxes.
-- Buying a domain.
+- Buying or changing the domain.
 - Changing the database engine.
 
 ## Follow-ups
@@ -184,13 +200,16 @@ Each step is small and can ship on its own.
 - A Cellar screen mockup: my shelves, boxes, loose inserts, private tags and the arrange actions.
 - Update the tab bar in the existing mockups to Shelf, Cellar, Scan, Chat, You.
 
+## Decided
+
+- **Private by default.** New boxes and new inserts are private. Nothing is shared by surprise. Existing items stay lendable through the migration.
+- **Lendable insert in a private box.** It shows on the group Shelf on its own, as a loose insert. The private box itself stays hidden.
+- **Domain.** loanso.me stays for now. Nothing gets bought.
+- **Installed apps and push.** The manifest `id` is `/`. With `id`, `start_url`, the origin, the storage keys and the database file name unchanged, installed home-screen apps and push subscriptions keep working. Only the name and icon change. PR 1 does this.
+
 ## Open questions
 
-- **Default for new things.** Are new boxes and inserts private or lendable by default? The lean is private, so nothing is shared by surprise. Existing items stay lendable (see migration).
-- **Lendable insert in a private box.** Does it show on the group Shelf as a loose insert, or does the private box hide it too? Hiding it keeps the promise that a private box stays private.
-- **Domain.** Does loanso.me stay, or does Boxophil get a new domain? Nothing gets bought without a yes.
 - **QR sticker placement.** On the label slot on the front, as in the mockups, or on a short side next to the handle?
 - **Camera and fallback.** Scanning needs camera permission, and the browser shows a prompt the first time. The app already uses the camera for item photos (`public/camera.js`), so Scan can reuse that code and its fallback message. Is a typed short code printed under the QR enough as a fallback?
-- **Installed apps and push.** The manifest `id` is `/`. If it stays `/` and the origin stays loanso.me, installed home-screen apps and push subscriptions should keep working, and only the name and icon change. If the origin changes to a new domain, installed apps and push subscriptions do not carry over, and people have to install again and turn push on again.
 - **Early return of one insert.** Can one insert from a whole-box loan be returned before the rest of the box?
 - **Requests on the Shelf.** Is it a section on the Shelf screen or a button that opens the current Requests screen?
