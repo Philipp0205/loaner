@@ -1,0 +1,196 @@
+# Boxophil: redesign brief
+
+This is a docs-only brief for the redesign of Loan some as **Boxophil**. Nothing here is built yet.
+
+## Why
+
+Philipp's friend group jokingly calls its main group the "Eurobox fetishists". A Eurobox is the standard gray stackable 600 x 400 mm crate, with a handle cutout on each short side and a label slot on the front. The redesign renames the app to Boxophil and gives it that group's look. It also copies how the group stores things, in boxes on shelves, and helps people organize their own stuff without pushing them to lend it.
+
+## The concept
+
+- **Inserts are today's items.** An insert is a small bin or tray that sits inside a Eurobox or stands alone. The thing you lend is still one insert, with the same requests, dates, comments and history as today.
+- **Cellar.** Each person has their own cellar. The cellar holds that person's shelves, and the shelves hold their boxes and loose inserts.
+- **Boxes are new and optional.** A box holds inserts, for example a "Camping box" or a "Raclette box". People name their boxes freely.
+- **Lending is opt-in at two levels.** Each box is lendable or private. Each insert is lendable or private. A private insert inside a lendable box stays private.
+- **Two ways to borrow from a box.** You can borrow the whole box, or one insert out of it.
+- **What a whole-box loan leaves out.** It leaves out any insert that is out on its own loan, and any private insert. The loan covers the rest of the box.
+- **QR label per box.** Each box gets a printable QR label. Scanning it opens that box.
+
+## Screens
+
+The mockups are static HTML drafts with fake example data. Their tab bar still shows the old six tabs (Browse, My items, Scan, Requests, Chat, You). The decided tab bar is described below.
+
+| Shelf, the group view (light) | Shelf, the group view (dark) |
+|---|---|
+| ![Shelf, light](mockups/boxophil/shelf-light.png) | ![Shelf, dark](mockups/boxophil/shelf-dark.png) |
+
+| Open box | Scan |
+|---|---|
+| ![Open box](mockups/boxophil/box-light.png) | ![Scan](mockups/boxophil/scan-light.png) |
+
+- **Shelf (was Browse).** The group view shows only what members marked lendable. It is a rack of Eurobox fronts. Each crate shows its label, how many inserts it holds, and a status: "On the shelf", or "with Anna" with her avatar. Below it, "Loose stuff" is a row of standalone lendable inserts, drawn smaller than the crates. Requests move onto this screen, as a section or a button. The exact placement is open.
+- **Cellar (was My items).** The personal view shows my shelves, boxes and inserts, including private ones. I can create, rename and reorder shelves, move boxes between shelves, and move inserts between boxes or to loose. Each box and insert has a lendable or private switch. There is no mockup yet (see follow-ups).
+- **Open box.** The box header is a crate front with its QR sticker. Below it, a top view of the crate shows the inserts inside. An insert that is out is an empty dashed slot, marked "out · Jonas". Each insert has a Borrow button, or Ask when it is out. "Borrow whole box" is the main action. Comments and loan history have entry cards. In the group view, private inserts are hidden. In my Cellar, they show with a "private" tag.
+- **Scan.** A camera view with a teal QR frame over a crate label. A sheet below shows the box it found, with Open box, Borrow whole box and Borrow an insert.
+- **Tab bar.** Shelf, Cellar, Scan, Chat, You. Scan is raised in the middle. The bell stays at the top right and opens Alerts.
+
+### Icon
+
+Philipp picked variant A: a gray crate front on teal, with a small heart in the handle hole.
+
+![Icon variants](mockups/boxophil/icon-variants.png)
+
+## Data model sketch
+
+The database stays node:sqlite. Migrations follow the current pattern in `src/db.ts` and the domain `schema.ts` files: `CREATE TABLE IF NOT EXISTS` plus `ALTER TABLE ... ADD COLUMN` for new columns.
+
+Today, `items` holds the lendable thing. `item_groups` says which groups see an item. `requests` holds one loan of one item, with status pending, approved, declined, cancelled, lent or returned. `item_comments`, item messages and the loan history all read from `items` or `requests`.
+
+**Cellar and shelves.** The cellar is not a table. It is the set of shelves a user owns. A new domain folder `src/cellar/`:
+
+```sql
+CREATE TABLE shelves (
+  id TEXT PRIMARY KEY,
+  owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  position INTEGER NOT NULL,       -- order in the Cellar
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX shelves_owner ON shelves(owner_id, position);
+```
+
+**Boxes.**
+
+```sql
+CREATE TABLE boxes (
+  id TEXT PRIMARY KEY,
+  owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  shelf_id TEXT NOT NULL REFERENCES shelves(id),
+  name TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT '',
+  lendable INTEGER NOT NULL DEFAULT 0,   -- 0 private, 1 lendable; see open questions
+  position INTEGER NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+```
+
+**Inserts.** Keep the `items` table as the insert. Add three columns:
+
+```sql
+ALTER TABLE items ADD COLUMN shelf_id TEXT REFERENCES shelves(id);
+ALTER TABLE items ADD COLUMN box_id TEXT REFERENCES boxes(id) ON DELETE SET NULL;
+ALTER TABLE items ADD COLUMN lendable INTEGER NOT NULL DEFAULT 0;
+```
+
+An insert with `box_id` set sits in that box, and its shelf is the box's shelf. An insert with `box_id` null is loose and sits on its own `shelf_id`. Deleting a box makes its inserts loose on the box's shelf. It does not delete them. The server checks that a shelf, a box and its inserts have the same owner.
+
+**Group visibility.** Each box and insert has a `lendable` flag. Inserts already pick their groups through `item_groups`. Boxes get the same kind of list:
+
+```sql
+CREATE TABLE box_groups (          -- which groups see the box, like item_groups
+  box_id TEXT NOT NULL REFERENCES boxes(id) ON DELETE CASCADE,
+  group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+  PRIMARY KEY (box_id, group_id)
+);
+```
+
+Two shapes were considered:
+
+1. No `box_groups`. A lendable box shows in every group its owner belongs to.
+2. Add `box_groups`, the same way `item_groups` works for inserts. The owner picks the groups for each box.
+
+Shape 2 wins because a person can be in several groups, and a lendable box should not appear in all of them by surprise.
+
+Rules for the group Shelf, viewed in one group:
+
+- A box shows when `boxes.lendable = 1` and `box_groups` lists the group.
+- A loose insert shows when `items.lendable = 1`, `items.box_id` is null, and `item_groups` lists the group, as today.
+- Inside a lendable box, the group sees the inserts with `items.lendable = 1`.
+- The owner always sees everything of their own in the Cellar.
+
+The open question below covers lendable inserts inside a private box.
+
+**Box-level loans and insert-level loans.** Two shapes were considered:
+
+1. Add a `box_loans` table with its own status, dates, handover and return, next to `requests`. Every piece of loan logic would then exist twice: overlap checks, approve, handover, return, reminders, notifications and history.
+2. Keep `requests` as the one place a loan lives. A whole-box loan is one new `requests` row that points at the box, plus one child row per insert that goes with the box.
+
+Shape 2 wins because a loan has one owner. It needs `requests.item_id` to become nullable and two new columns:
+
+SQLite cannot drop NOT NULL in place, so the migration creates a new `requests` table, copies every row, and swaps it in:
+
+```sql
+CREATE TABLE requests_new (
+  -- all current columns, with:
+  item_id TEXT REFERENCES items(id) ON DELETE CASCADE,          -- now nullable
+  box_id TEXT REFERENCES boxes(id) ON DELETE CASCADE,            -- parent row of a whole-box loan
+  parent_request_id TEXT REFERENCES requests_new(id) ON DELETE CASCADE  -- child row, points at its parent
+);
+```
+
+Rules:
+
+- An insert loan is a row with `item_id` set and `box_id` null. This is every row that exists today.
+- A whole-box loan is a parent row with `box_id` set and `item_id` null. Each included insert gets a child row with `item_id` set and `parent_request_id` pointing at the parent.
+- The included inserts are the box's lendable inserts that have no overlapping approved or lent loan. Private inserts and inserts that are out stay behind, so the box goes without them.
+- Child rows copy the parent's borrower and dates. They follow the parent's status on approve, decline, cancel, handover and return, in the same transaction.
+- The existing overlap check (`overlaps` in `src/routes-requests.ts`) keeps working per insert, because each included insert has its own row. So an insert that travels with a box cannot be lent to someone else for those dates.
+- The loan history on a box lists parent rows. The history on an insert lists its own rows, including the ones where it went with its box.
+
+**QR label tokens.** One token per box:
+
+```sql
+CREATE TABLE box_labels (
+  token TEXT PRIMARY KEY,          -- random, unguessable, printed as the QR content
+  box_id TEXT NOT NULL REFERENCES boxes(id) ON DELETE CASCADE,
+  created_at INTEGER NOT NULL,
+  revoked_at INTEGER               -- set when the owner prints a new label
+);
+```
+
+The QR holds a URL like `https://www.loanso.me/#/b/<token>`. The server looks up the box and applies the group visibility rules above. Someone who is not in the group gets 404. The owner can scan their own private box.
+
+**Migration of existing items.** Nothing moves and nothing is lost. In one transaction:
+
+1. Add `items.lendable` with default 0, then set `lendable = 1` on every item that exists at that moment. The column is added only once, so later starts do not flip new private inserts back to lendable.
+2. Create one default shelf per user who owns items, named "My shelf", to keep it apart from the group Shelf tab.
+3. Every existing item gets that shelf as `shelf_id` and `box_id = null`. So every existing item becomes a lendable loose insert on its owner's default shelf, and nothing that is visible in groups today disappears.
+4. Existing `requests`, comments, messages, photos and history keep their `item_id`.
+
+The one change to an existing table that is more than an added column is the `requests` rebuild that makes `item_id` nullable. It copies all rows and runs in one transaction.
+
+## PR plan
+
+Each step is small and can ship on its own.
+
+1. **Rename and icon.** Change the visible name to Boxophil and swap in icon A. Keep the manifest `id` and the origin as they are (see open questions).
+2. **Eurobox theme.** Draw the current item tiles and the item page as Eurobox inserts and crates, in light and dark. No data change.
+3. **Cellar and shelves.** Add `shelves`, `items.shelf_id` and `items.lendable`, and the migration that gives each owner a default shelf with their existing items as lendable loose inserts. The My items screen becomes the Cellar, with create, rename and reorder shelves.
+4. **Boxes and inserts.** Add `boxes`, `box_groups` and `items.box_id`, with API routes to create a box, put an insert in it, take it out, and move things between shelves. No box loans yet.
+5. **Open box and whole-box loans.** Rebuild `requests` for the parent and child rows, add the whole-box loan flow that skips private and out inserts, and build the open box screen with the top view of inserts.
+6. **QR labels and scan.** Add `box_labels`, a printable sticker sheet as a PDF or print page, and the Scan screen with a camera and a typed-code fallback.
+7. **Tab restructure.** Rename Browse to Shelf and show only lendable things there, rename My items to Cellar, move Requests onto the Shelf screen, and put Scan in the middle of the tab bar.
+
+## Out of scope
+
+- Payments, deposits, ratings and maps, as in the current brief.
+- Boxes inside boxes.
+- Buying a domain.
+- Changing the database engine.
+
+## Follow-ups
+
+- A Cellar screen mockup: my shelves, boxes, loose inserts, private tags and the arrange actions.
+- Update the tab bar in the existing mockups to Shelf, Cellar, Scan, Chat, You.
+
+## Open questions
+
+- **Default for new things.** Are new boxes and inserts private or lendable by default? The lean is private, so nothing is shared by surprise. Existing items stay lendable (see migration).
+- **Lendable insert in a private box.** Does it show on the group Shelf as a loose insert, or does the private box hide it too? Hiding it keeps the promise that a private box stays private.
+- **Domain.** Does loanso.me stay, or does Boxophil get a new domain? Nothing gets bought without a yes.
+- **QR sticker placement.** On the label slot on the front, as in the mockups, or on a short side next to the handle?
+- **Camera and fallback.** Scanning needs camera permission, and the browser shows a prompt the first time. The app already uses the camera for item photos (`public/camera.js`), so Scan can reuse that code and its fallback message. Is a typed short code printed under the QR enough as a fallback?
+- **Installed apps and push.** The manifest `id` is `/`. If it stays `/` and the origin stays loanso.me, installed home-screen apps and push subscriptions should keep working, and only the name and icon change. If the origin changes to a new domain, installed apps and push subscriptions do not carry over, and people have to install again and turn push on again.
+- **Early return of one insert.** Can one insert from a whole-box loan be returned before the rest of the box?
+- **Requests on the Shelf.** Is it a section on the Shelf screen or a button that opens the current Requests screen?
