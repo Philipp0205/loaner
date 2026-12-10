@@ -26,6 +26,8 @@
  *   placeholder default 'Message'.
  *   labels      { send, sending, failed, empty }.
  *   formatTime(ms)  default HH:MM in the phone's locale.
+ *   links       default false. true shows http(s) links in bodies as anchors
+ *               (needs ak-chat-links.js; without it the option does nothing).
  *
  * Text always goes in with textContent, never as HTML. Enter sends and
  * Shift+Enter breaks the line. Sends go out one at a time, in order.
@@ -175,6 +177,7 @@
       labels[key] = opts.labels && typeof opts.labels[key] === 'string' ? opts.labels[key] : DEFAULT_LABELS[key];
     }
     var placeholder = typeof opts.placeholder === 'string' ? opts.placeholder : 'Message';
+    var linkify = opts.links === true && !!AppKit.chatLinks;
 
     var server = [];     // what load() last returned
     var confirmed = [];  // saved by send(), not in the polled data yet
@@ -252,7 +255,13 @@
       if (!mine && first && message.userName) {
         node.appendChild(element('div', 'ak-chat-name', String(message.userName)));
       }
-      node.appendChild(element('div', 'ak-chat-body', String(message.body)));
+      var body = element('div', 'ak-chat-body');
+      if (linkify) {
+        AppKit.chatLinks.render(body, String(message.body));
+      } else {
+        body.textContent = String(message.body);
+      }
+      node.appendChild(body);
       if (state === 'pending') {
         node.appendChild(element('div', 'ak-chat-note', labels.sending));
       } else if (state === 'failed') {

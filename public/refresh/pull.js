@@ -28,7 +28,8 @@ export function createPullRefresh({ refreshAll, refreshShared, hash, onError }) 
       if (handle) return;
       document.addEventListener("touchstart", shield, { capture: true, passive: true });
       document.addEventListener("input", onInput, true);
-      handle = window.AppKit.pullToRefresh({ onRefresh: run, threshold: 70 });
+      // app-kit 0.9 holds the spinner for at least 700 ms by default. minMs: 0 hides it as soon as the refresh settles, as before.
+      handle = window.AppKit.pullToRefresh({ onRefresh: run, threshold: 70, minMs: 0 });
     },
     unbind() {
       if (!handle) return;

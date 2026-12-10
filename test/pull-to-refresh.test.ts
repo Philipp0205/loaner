@@ -13,6 +13,7 @@ function setup() {
   let finish: { resolve: () => void; reject: (error: Error) => void } = { resolve() {}, reject() {} };
   const handle = env.window.AppKit.pullToRefresh({
     threshold: THRESHOLD,
+    minMs: 0, // the app turns the kit's 700 ms hold off (public/refresh/pull.js)
     onRefresh: () => {
       calls.push("refresh");
       return new Promise<void>((resolve, reject) => { finish = { resolve, reject }; });
