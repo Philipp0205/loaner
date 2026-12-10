@@ -56,7 +56,7 @@ function openSheet(entries, popup) {
   const head = h("div", { class: "ak-sheet-head" },
     h("div", { class: "ak-grabber" }),
     h("h2", { id: "wn-title" }, "What's new"),
-    h("p", { class: "muted small" }, popup ? "Since you last opened Loan some." : "Recent changes to Loan some."),
+    h("p", { class: "muted small" }, popup ? "Since you last opened Boxophil." : "Recent changes to Boxophil."),
   );
   const done = h("button", { type: "button", class: "primary block", onclick: () => control?.close() }, popup ? "Got it" : "Done");
   const sheet = h("div", { class: "ak-sheet", role: "dialog", "aria-modal": "true", "aria-labelledby": "wn-title" },

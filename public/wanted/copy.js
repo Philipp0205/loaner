@@ -3,7 +3,7 @@ export const WANTED_COPY = {
   section: "Wanted",
   ask: "Ask the group",
   emptyTitle: "Nothing wanted right now",
-  emptyText: "Is there something you need that is not on Loan some yet? Ask the group.",
+  emptyText: "Is there something you need that is not on Boxophil yet? Ask the group.",
   sheetTitle: "Does anyone have ...?",
   sheetHelp: "Ask your group for something that is not listed yet. Members can reply that they have it.",
   groupLabel: "Group",

@@ -1,5 +1,5 @@
 /*
- * Loan some design tokens. The kit tokens (/app-kit/ak-tokens.css) load first, this file comes after
+ * Boxophil design tokens. The kit tokens (/app-kit/ak-tokens.css) load first, this file comes after
  * them, so the teal accent, the Inter font and the few colour fixes below win. Every other stylesheet
  * reads the short names (--bg, --ink, --teal ...), which are aliases onto the kit's --ak-* variables.
  */

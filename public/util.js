@@ -12,9 +12,9 @@ export function h(tag, attrs, ...children) {
   return el;
 }
 
-/** The "Loan some" wordmark as a heading. The heading carries the name, the image is decoration. */
+/** The "Boxophil" wordmark as a heading. The heading carries the name, the image is decoration. */
 export function wordmarkHeading() {
-  return h("h1", { class: "wordmark-heading", "aria-label": "Loan some" },
+  return h("h1", { class: "wordmark-heading", "aria-label": "Boxophil" },
     h("img", { class: "wordmark", src: "/logo.svg", alt: "", draggable: "false" }));
 }
 

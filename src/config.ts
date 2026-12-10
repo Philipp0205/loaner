@@ -27,7 +27,7 @@ export type Config = {
 
 export const ADMIN_TOKEN_MIN = 32;
 export const DEFAULT_VAPID_SUBJECT = "https://www.loanso.me";
-export const DEFAULT_MAIL_FROM = "Loan some <hello@loanso.me>";
+export const DEFAULT_MAIL_FROM = "Boxophil <hello@loanso.me>";
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env, cwd = process.cwd()): Config {
   const rawDb = env.DB_PATH?.trim() ?? "";

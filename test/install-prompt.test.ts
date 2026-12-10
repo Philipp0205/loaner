@@ -9,9 +9,9 @@ const IPAD = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.
 const FIREFOX = "Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0";
 
 const OPTIONS = {
-  appName: "Loan some",
+  appName: "Boxophil",
   iconUrl: "/icons/icon-192.png",
-  title: "Install Loan some",
+  title: "Install Boxophil",
   text: "Add it to your home screen so it is easy to open.",
   closeLabel: "Not now",
   iosNonSafari: "share-steps",
@@ -28,13 +28,13 @@ const banner = (env: Env) => env.document.getElementById("ak-install-prompt");
 const variant = (env: Env) => banner(env)?.getAttribute("data-variant");
 const event = (outcome = "accepted") => ({ prompt: () => Promise.resolve(), userChoice: Promise.resolve({ outcome }) });
 
-test("the banner carries the Loan some copy and icon", () => {
+test("the banner carries the Boxophil copy and icon", () => {
   const env = visit({ userAgent: ANDROID });
   const el = banner(env);
   assert.ok(el, "banner is shown");
   assert.equal(el.getAttribute("role"), "region");
-  assert.equal(el.getAttribute("aria-label"), "Install Loan some");
-  assert.equal(byClass(el, "ak-ip-title")?.textContent, "Install Loan some");
+  assert.equal(el.getAttribute("aria-label"), "Install Boxophil");
+  assert.equal(byClass(el, "ak-ip-title")?.textContent, "Install Boxophil");
   assert.equal(byClass(el, "ak-ip-text")?.textContent, "Add it to your home screen so it is easy to open.");
   assert.equal(byClass(el, "ak-ip-mark")?.getAttribute("src"), "/icons/icon-192.png");
   assert.equal(byClass(el, "ak-ip-close")?.getAttribute("aria-label"), "Not now");

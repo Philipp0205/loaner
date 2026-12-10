@@ -83,7 +83,7 @@ export function createApp(deps: AppDeps): http.RequestListener {
     store: sqliteAuthStore(deps.db),
     mailer: deps.mailer ?? createMailer(deps.config),
     limiter: createRateLimiter({ limit: 10, windowMs: 10 * 60 * 1000 }),
-    appName: "Loan some",
+    appName: "Boxophil",
     now: deps.now,
     // The token rides in the fragment, so it never reaches a server log or a Referer header.
     linkUrl: (kind, token) => `${deps.config.appOrigin}/${kind}#t=${token}`,

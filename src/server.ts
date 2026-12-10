@@ -29,7 +29,7 @@ reminderTimer.unref?.();
 
 const server = http.createServer(createApp({ ...ctx, chat: groupChat }));
 server.listen(config.port, "0.0.0.0", () => {
-  console.log("Loan some");
+  console.log("Boxophil");
   console.log(`  listening  http://localhost:${config.port}`);
   console.log(`  database   ${config.dbPath}`);
   console.log(`  timezone   ${config.tz}`);
@@ -45,7 +45,7 @@ installGracefulShutdown({
   // The kit logs once, as soon as shutdown starts, so this is also where the reminder timer stops.
   log: (message) => {
     clearInterval(reminderTimer);
-    console.log(`Loan some ${message}`);
+    console.log(`Boxophil ${message}`);
   },
   onClose: async () => {
     // Queued chat pushes go out first, while the database is still open.

@@ -42,7 +42,7 @@ test("email: sign-up stores the address lowercased and unverified, and mails a v
     const [mail] = app.mail.sent;
     assert.equal(mail.to, "alice@example.com");
     assert.match(mail.text, /\/verify#t=/);
-    assert.ok(mail.text.startsWith("Confirm your email address for Loan some"));
+    assert.ok(mail.text.startsWith("Confirm your email address for Boxophil"));
     assert.ok(!mail.text.includes(res.json.recoveryCode) && !mail.html.includes(res.json.recoveryCode), "the recovery code is never mailed");
     const stored = JSON.stringify(app.db.prepare("SELECT * FROM auth_links").all());
     assert.ok(!stored.includes(linkToken(mail, "verify")), "only the hash of the link token is stored");
@@ -370,7 +370,7 @@ test("pages: /verify and /recover are the app shell, / and /welcome stay the hom
 test("config: the mail settings have safe defaults and the key is optional", () => {
   const plain = loadConfig({});
   assert.equal(plain.resendApiKey, null);
-  assert.equal(plain.mailFrom, "Loan some <hello@loanso.me>");
+  assert.equal(plain.mailFrom, "Boxophil <hello@loanso.me>");
   assert.equal(plain.appOrigin, "http://localhost:3000");
   assert.equal(loadConfig({ PORT: "4100" }).appOrigin, "http://localhost:4100");
   assert.equal(loadConfig({ NODE_ENV: "production" }).appOrigin, "https://www.loanso.me");
@@ -399,7 +399,7 @@ test("mail: no key means no mailer, and with a key it posts to Resend with the b
   assert.equal(calls[0].url, "https://api.resend.com/emails");
   assert.equal((calls[0].init.headers as Record<string, string>).authorization, `Bearer ${FAKE_KEY}`);
   const body = JSON.parse(String(calls[0].init.body));
-  assert.equal(body.from, "Loan some <hello@loanso.me>");
+  assert.equal(body.from, "Boxophil <hello@loanso.me>");
   assert.equal(body.to, "a@example.com");
 
   const failing = createMailer(loadConfig({ RESEND_API_KEY: FAKE_KEY }), { fetch: (async () => new Response("bad key re_test_not_a_real_key", { status: 401 })) as unknown as typeof fetch });

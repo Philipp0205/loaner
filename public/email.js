@@ -47,7 +47,7 @@ export function renderAddEmail(onDone, groupName = "") {
       }
     });
   });
-  const lead = groupName ? `To join ${groupName}, add your email first.` : "Loan some now asks for an email.";
+  const lead = groupName ? `To join ${groupName}, add your email first.` : "Boxophil now asks for an email.";
   return h("main", { class: "page gate" },
     h("div", { class: "intro" }, wordmarkHeading()),
     h("h2", null, "Add your email"),
@@ -127,7 +127,7 @@ export function renderLinkPage(kind) {
   const page = h("main", { class: "page gate" }, h("div", { class: "intro" }, wordmarkHeading()));
   const message = (title, text, ...extra) => page.append(h("h2", null, title), text ? h("p", { class: "muted" }, text) : null, ...extra);
   if (!token) {
-    message("This link is not complete", "Open it again from the email, or ask for a new one.", h("a", { class: "btn", href: "/app" }, "Open Loan some"));
+    message("This link is not complete", "Open it again from the email, or ask for a new one.", h("a", { class: "btn", href: "/app" }, "Open Boxophil"));
     return page;
   }
   const error = h("p", { class: "error-text", role: "alert" });
@@ -138,7 +138,7 @@ export function renderLinkPage(kind) {
       if (verify) {
         await api("POST", "/api/auth/verify", { token });
         history.replaceState(null, "", location.pathname);
-        page.replaceChildren(h("div", { class: "intro" }, wordmarkHeading()), h("h2", null, "Email confirmed"), h("p", { class: "muted" }, "Thanks, you are all set."), h("a", { class: "btn", id: "open-app", href: "/app" }, "Open Loan some"));
+        page.replaceChildren(h("div", { class: "intro" }, wordmarkHeading()), h("h2", null, "Email confirmed"), h("p", { class: "muted" }, "Thanks, you are all set."), h("a", { class: "btn", id: "open-app", href: "/app" }, "Open Boxophil"));
         return;
       }
       const res = await api("POST", "/api/auth/lost-code/consume", { token });
@@ -151,7 +151,7 @@ export function renderLinkPage(kind) {
       error.textContent = e.message;
     }
   }));
-  message(verify ? "Confirm your email" : "Sign in to Loan some", verify ? "Press the button to confirm this address." : "Press the button to sign in on this phone.", error, button);
+  message(verify ? "Confirm your email" : "Sign in to Boxophil", verify ? "Press the button to confirm this address." : "Press the button to sign in on this phone.", error, button);
   return page;
 }
 

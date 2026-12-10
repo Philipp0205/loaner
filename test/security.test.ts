@@ -3,7 +3,7 @@ import http from "node:http";
 import test from "node:test";
 import { api, makeGroup, makeItem, signUp, TINY_PNG, withApp, type AppCtx } from "./http.js";
 
-/** The header Loan some sends: everything from this origin only. No CDN, no workers, no wasm. */
+/** The header Boxophil sends: everything from this origin only. No CDN, no workers, no wasm. */
 const EXPECTED =
   "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self'; style-src-attr 'unsafe-inline'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
 
@@ -110,13 +110,13 @@ test("static: the app shell for app routes, the right types, GET and HEAD, nothi
     assert.equal(home.status, 200);
     assert.match(String(home.headers["content-type"]), /^text\/html/);
     assert.equal(home.headers["cache-control"], "no-cache");
-    assert.match(home.body, /<title>Loan some: lend things to your friends<\/title>/);
+    assert.match(home.body, /<title>Boxophil: lend things to your friends<\/title>/);
     assert.match(home.body, /<script src="\/landing\.js"><\/script>/);
 
     const join = await raw(app, "GET", "/join/ABC");
     assert.equal(join.status, 200);
     assert.match(String(join.headers["content-type"]), /^text\/html/);
-    assert.match(join.body, /<title>Loan some<\/title>/);
+    assert.match(join.body, /<title>Boxophil<\/title>/);
     assert.notEqual(join.body, home.body, "the home page and the app shell are different documents");
     const shell = await raw(app, "GET", "/app");
     assert.equal(shell.status, 200);
@@ -161,7 +161,7 @@ test("static: the app shell for app routes, the right types, GET and HEAD, nothi
   });
 });
 
-test("uploads: a body over the cap is a 413 with the Loan some message", async () => {
+test("uploads: a body over the cap is a 413 with the Boxophil message", async () => {
   await withApp(async (app) => {
     const person = await signUp(app, "Pat");
     const big = await api(app, "POST", "/api/groups", { token: person.token, body: { name: "x".repeat(20 * 1024) } });

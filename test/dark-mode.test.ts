@@ -5,7 +5,7 @@ import test from "node:test";
 const read = (file: string) => fs.readFileSync(new URL(`../public/${file}`, import.meta.url), "utf8");
 const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 
-/* A small CSS cascade for custom properties: the kit tokens first, then the Loan some tokens, resolved per scheme. */
+/* A small CSS cascade for custom properties: the kit tokens first, then the Boxophil tokens, resolved per scheme. */
 
 type Rule = { media: "light" | "dark" | null; selectors: string[]; vars: Record<string, string>; order: number };
 
@@ -90,7 +90,7 @@ const USED = [
   "ak-accent", "ak-accent-2", "ak-accent-strong", "ak-accent-ink", "ak-tab",
 ];
 
-test("the Loan some tokens load after the kit tokens and only recolour (and set the font) inside the scheme blocks", () => {
+test("the Boxophil tokens load after the kit tokens and only recolour (and set the font) inside the scheme blocks", () => {
   const allowed = /^--(ak-(accent|accent-2|accent-strong|accent-ink|font)|line-strong|teal-ink|teal-soft|amber-ink|amber-soft|red-soft)$/;
   const schemeBlocks = loanerRules.filter((rule) => rule.media || rule.selectors.some((s) => s.startsWith("html[data-ak-scheme")));
   assert.ok(schemeBlocks.length >= 3, "dark, light media and forced light blocks");
@@ -178,7 +178,7 @@ test("text tokens meet WCAG AA on their surfaces in both schemes", () => {
   }
 });
 
-test("the kit's own muted and danger text reach AA, so Loan some does not override them", () => {
+test("the kit's own muted and danger text reach AA, so Boxophil does not override them", () => {
   const kitScheme = (scheme: "light" | "dark") =>
     Object.assign({}, ...kitRules.filter((r) => r.selectors.includes(":root") && (r.media === null || r.media === scheme)).map((r) => r.vars));
   for (const scheme of ["light", "dark"] as const) {
@@ -191,7 +191,7 @@ test("the kit's own muted and danger text reach AA, so Loan some does not overri
         assert.ok(value >= 4.5, `${scheme}: kit ${name} on ${surface} is ${value.toFixed(2)}`);
       }
     }
-    // Loan some uses the kit values as they are.
+    // Boxophil uses the kit values as they are.
     assert.equal(t("muted"), kit["--ak-muted"], `${scheme}: muted is the kit's`);
     assert.equal(t("red"), kit["--ak-danger"], `${scheme}: danger is the kit's`);
   }
@@ -200,7 +200,7 @@ test("the kit's own muted and danger text reach AA, so Loan some does not overri
   }
 });
 
-test("every custom property the Loan some stylesheets read is defined somewhere", () => {
+test("every custom property the Boxophil stylesheets read is defined somewhere", () => {
   const declared = new Set<string>();
   const files = [...fs.readdirSync(new URL("../public/css/", import.meta.url)).map((f) => `css/${f}`), ...fs.readdirSync(new URL("../public/app-kit/", import.meta.url)).filter((f) => f.endsWith(".css")).map((f) => `app-kit/${f}`)];
   for (const file of files) for (const m of strip(read(file)).matchAll(/(--[\w-]+)\s*:/g)) declared.add(m[1]);
@@ -226,7 +226,7 @@ test("nothing still uses the pre-kit names, and no UI colours are hardcoded outs
   assert.match(strip(read("css/feedback.css")), /#ak-toasts\s*\{[^}]*pointer-events:\s*none/, "toasts never catch taps");
 });
 
-test("the kit's own sheet layer sits above its tab bar, so Loan some needs no z-index override", () => {
+test("the kit's own sheet layer sits above its tab bar, so Boxophil needs no z-index override", () => {
   const components = strip(read("app-kit/ak-components.css"));
   const tokens = strip(read("app-kit/ak-tokens.css"));
   const zToken = (name: string) => Number(new RegExp(`--${name}:\\s*(\\d+)`).exec(tokens)?.[1]);
@@ -279,7 +279,7 @@ test("index.html loads the kit in order, has the four theme-color metas, and the
   });
 
   const sheets = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(sheets.slice(0, 8), ["/app-kit/ak-tokens.css", "/app-kit/app-kit.css", "/app-kit/ak-components.css", "/app-kit/ak-native.css", "/app-kit/ak-view-transitions.css", "/app-kit/ak-chat.css", "/app-kit/install-prompt.css", "/css/tokens.css"], "kit first, then the Loan some tokens for overrides");
+  assert.deepEqual(sheets.slice(0, 8), ["/app-kit/ak-tokens.css", "/app-kit/app-kit.css", "/app-kit/ak-components.css", "/app-kit/ak-native.css", "/app-kit/ak-view-transitions.css", "/app-kit/ak-chat.css", "/app-kit/install-prompt.css", "/css/tokens.css"], "kit first, then the Boxophil tokens for overrides");
   assert.ok(!sheets.includes("/app-kit/ak-base.css"), "ak-base.css is not used");
   assert.ok(sheets.indexOf("/css/base.css") > sheets.indexOf("/css/tokens.css"));
 
@@ -299,19 +299,21 @@ test("the manifest colours are the dark page colour", () => {
   assert.equal(manifest.background_color.toLowerCase(), D("bg"));
 });
 
-test("logo.svg keeps the light ink and teal arrow, and lightens only the lettering in dark", () => {
+test("logo.svg keeps the light ink and teal crate mark, and lightens only the lettering in dark", () => {
   const svg = read("logo.svg");
   const letters = [...svg.matchAll(/<path class="ink" fill="#1A2E33"/g)];
-  assert.equal(letters.length, 7, "all seven letter paths carry the ink class and the light-mode fill");
+  assert.equal(letters.length, 8, "all eight letter paths carry the ink class and the light-mode fill");
   assert.match(svg, /@media \(prefers-color-scheme: dark\)\s*\{\s*\.ink\s*\{\s*fill:\s*#E8F0F0;\s*\}\s*\}/);
   const darkFill = /\.ink\s*\{\s*fill:\s*(#[0-9A-Fa-f]{6})/.exec(svg)?.[1] ?? "";
   assert.ok(contrast(darkFill, D("bg")) >= 4.5, "dark lettering is readable on the dark page");
   assert.ok(contrast("#1A2E33", L("bg")) >= 4.5, "light lettering is readable on the light page");
   assert.match(svg, /<stop offset="0%" stop-color="#2BB3A3"\/>/);
   assert.match(svg, /<stop offset="100%" stop-color="#00857A"\/>/);
-  const arrow = svg.slice(svg.indexOf('<path d="M76.17'));
-  assert.ok(!arrow.includes('class="ink"'), "the arrow is not tinted");
-  assert.equal([...svg.matchAll(/class="ink"/g)].length, 7);
+  const firstInk = svg.indexOf('class="ink"');
+  const mark = svg.slice(0, firstInk);
+  assert.ok(mark.includes('fill="url(#teal)"'), "the teal mark comes first");
+  assert.ok(!mark.includes('class="ink"'), "the mark paths are not tinted");
+  assert.equal([...svg.matchAll(/class="ink"/g)].length, 8);
 });
 
 test("the dark mode and app kit entries are in What's new", async () => {
@@ -321,7 +323,8 @@ test("the dark mode and app kit entries are in What's new", async () => {
   assert.equal(dark.title, "Dark mode");
   const kit = CHANGELOG.find((item) => item.id === "2026-11-15-app-kit");
   assert.ok(kit, "the app kit entry is kept");
-  assert.equal(CHANGELOG[0].id, "2026-11-30-item-comments-history", "the newest entry is the comments and history one");
+  assert.equal(CHANGELOG[0].id, "2026-12-10-boxophil", "the newest entry is the rename one");
+  assert.ok(CHANGELOG.some((item) => item.id === "2026-11-30-item-comments-history"), "the comments and history entry is kept");
   assert.ok(CHANGELOG.some((item) => item.id === "2026-11-30-wanted"), "the wanted entry is kept");
   assert.ok(CHANGELOG.some((item) => item.id === "2026-11-30-chat-ptr"), "the chat pull to refresh entry is kept");
   assert.ok(CHANGELOG.some((item) => item.id === "2026-11-21-chat-tab"), "the chat tab entry is kept");
