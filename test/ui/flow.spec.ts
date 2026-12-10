@@ -66,7 +66,7 @@ test("Alice lends a drill to Bob, from invite to return", { timeout: 120_000 }, 
   assert.equal(await bob.locator("#group-switch option:checked").textContent(), "Flat 3B");
 
   // Alice lists a drill with a photo and a donation, shared to the group.
-  await tab(alice, "My items");
+  await tab(alice, "Cellar");
   await alice.getByRole("button", { name: "Add an item" }).click();
   await alice.locator("#camera-type").click();
   await alice.locator("#item-name").fill("Cordless drill");
@@ -77,6 +77,7 @@ test("Alice lends a drill to Bob, from invite to return", { timeout: 120_000 }, 
   assert.equal(previewWidth, 1200, "photo is downscaled to 1200px");
   await alice.locator("#item-donation-on").check();
   await alice.locator("#item-donation").fill("5");
+  await alice.locator("#item-lendable").check();
   assert.equal(await alice.locator('input[data-group]').count(), 1);
   assert.equal(await alice.locator('input[data-group]').isChecked(), true, "the current group is pre-selected");
   await shot(alice, "alice-new-item");
@@ -139,7 +140,7 @@ test("Alice lends a drill to Bob, from invite to return", { timeout: 120_000 }, 
   // Alice hands it over: the item shows lent to Bob.
   await alice.locator("article.card", { hasText: "Bob wants Cordless drill" }).getByRole("button", { name: "Handed over" }).click();
   await alice.locator("article.card", { hasText: "Bob wants Cordless drill" }).locator(".pill", { hasText: "Lent out" }).waitFor();
-  await tab(alice, "My items");
+  await tab(alice, "Cellar");
   await alice.locator("article.card", { hasText: "Cordless drill" }).locator(".pill", { hasText: "Lent to Bob until" }).waitFor();
   await shot(alice, "alice-lent");
   await tab(bob, "Browse");
@@ -153,7 +154,7 @@ test("Alice lends a drill to Bob, from invite to return", { timeout: 120_000 }, 
   await tab(alice, "Requests");
   await alice.locator("article.card", { hasText: "Bob wants Cordless drill" }).getByRole("button", { name: "Returned" }).click();
   await alice.getByText("Earlier").waitFor();
-  await tab(alice, "My items");
+  await tab(alice, "Cellar");
   await alice.locator("article.card", { hasText: "Cordless drill" }).locator(".pill", { hasText: "Available" }).waitFor();
   await shot(alice, "alice-returned");
 

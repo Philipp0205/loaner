@@ -42,10 +42,11 @@ test("a friend adds an item and the other member gets an alert that opens it", {
   await bob.getByText("Nothing here yet").waitFor();
 
   // Alice adds an item the camera-add way (Type it in).
-  await tab(alice, "My items");
+  await tab(alice, "Cellar");
   await alice.getByRole("button", { name: "Add an item" }).click();
   await alice.locator("#camera-type").click();
   await alice.locator("#item-name").fill("Cordless drill");
+  await alice.locator("#item-lendable").check();
   await alice.getByRole("button", { name: "Add item" }).click();
   await alice.getByRole("heading", { level: 1, name: "Cordless drill" }).waitFor();
 

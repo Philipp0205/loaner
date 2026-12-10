@@ -25,8 +25,8 @@ async function seed() {
   const bob = await call("POST", "/api/auth/start", null, { name: "Bob", email: "bob@example.com" });
   const { group } = await call("POST", "/api/groups", alice.token, { name: "Flat 3B" });
   await call("POST", `/api/invites/${group.inviteCode}/join`, bob.token);
-  const drill = (await call("POST", "/api/items", alice.token, { name: "Cordless drill", note: "", donation: 5, groupIds: [group.id] })).item;
-  const tent = (await call("POST", "/api/items", alice.token, { name: "Four person tent", note: "", donation: 12.5, groupIds: [group.id] })).item;
+  const drill = (await call("POST", "/api/items", alice.token, { name: "Cordless drill", note: "", donation: 5, groupIds: [group.id], lendable: true })).item;
+  const tent = (await call("POST", "/api/items", alice.token, { name: "Four person tent", note: "", donation: 12.5, groupIds: [group.id], lendable: true })).item;
   const { today } = await call("GET", "/api/me", bob.token);
   const until = new Date(Date.parse(`${today}T00:00:00Z`) + 3 * 86_400_000).toISOString().slice(0, 10);
   const { request } = await call("POST", `/api/items/${tent.id}/requests`, bob.token, { from: today, until, message: "Camping" });
@@ -71,7 +71,7 @@ test("suggested donation shows as euros on the tile, the item page and the item 
   await browse.locator("[data-donation] strong", { hasText: "€5" }).waitFor();
   assert.equal(await browse.locator("[data-donation] strong").innerText(), "Suggested donation: €5");
 
-  // My items cards do not show the amount, so there is nothing to format there.
+  // Cellar cards do not show the amount, so there is nothing to format there.
   const owner = await signedIn(alice.token, { width: 390, height: 844 });
   await owner.goto(`${loaner.baseUrl}/#/mine`);
   await owner.locator("article.card", { hasText: "Four person tent" }).waitFor();

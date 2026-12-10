@@ -38,10 +38,10 @@ test("the tab bar has Chat and no Alerts, and the bell sits on every main tab", 
   const { ctx, page } = await open(ana, "#/browse");
 
   const labels = await page.locator(".ak-tabbar button").allInnerTexts();
-  assert.deepEqual(labels.map((text) => text.replace(/\d+/g, "").trim()), ["Browse", "My items", "Requests", "Chat", "You"]);
+  assert.deepEqual(labels.map((text) => text.replace(/\d+/g, "").trim()), ["Browse", "Cellar", "Requests", "Chat", "You"]);
   assert.equal(await tab(page, "Alerts").count(), 0, "no Alerts tab");
 
-  for (const name of ["Browse", "My items", "Requests", "Chat", "You"]) {
+  for (const name of ["Browse", "Cellar", "Requests", "Chat", "You"]) {
     await tab(page, name).click();
     await h1(page, name).waitFor();
     assert.equal(await page.locator("[data-alerts-bell]").count(), 1, `the bell is on ${name}`);

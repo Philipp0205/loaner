@@ -20,7 +20,7 @@ async function seed(suffix: string) {
   const ben = await call("POST", "/api/auth/start", null, { name: `Ben${suffix}`, email: `ben${suffix.toLowerCase()}@example.com` });
   const { group } = await call("POST", "/api/groups", ana.token, { name: "Flat 3B" });
   await call("POST", `/api/invites/${group.inviteCode}/join`, ben.token);
-  const add = (token: string, name: string) => call("POST", "/api/items", token, { name, note: "", donation: null, groupIds: [group.id] });
+  const add = (token: string, name: string) => call("POST", "/api/items", token, { name, note: "", donation: null, groupIds: [group.id], lendable: true });
   const drill = (await add(ana.token, "Cordless drill")).item;
   return { ana: ana.token as string, ben: ben.token as string, group, drill, add };
 }

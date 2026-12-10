@@ -59,8 +59,8 @@ function requireThread(ctx: Ctx, user: User, itemId: string, asked: string | nul
     ctx.db,
     `SELECT 1 AS x WHERE EXISTS (SELECT 1 FROM messages WHERE item_id = ? AND borrower_id = ?)
         OR EXISTS (SELECT 1 FROM requests WHERE item_id = ? AND borrower_id = ?)
-        OR EXISTS (SELECT 1 FROM item_groups ig JOIN memberships m ON m.group_id = ig.group_id WHERE ig.item_id = ? AND m.user_id = ?)`,
-    item.id, borrower.id, item.id, borrower.id, item.id, borrower.id,
+        OR (? = 1 AND EXISTS (SELECT 1 FROM item_groups ig JOIN memberships m ON m.group_id = ig.group_id WHERE ig.item_id = ? AND m.user_id = ?))`,
+    item.id, borrower.id, item.id, borrower.id, item.lendable, item.id, borrower.id,
   );
   if (!known) throw notFound();
   return { item, borrower };

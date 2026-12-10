@@ -40,7 +40,7 @@ test("comments and loan history on an item, for two members", { timeout: 150_000
   await alice.locator("#group-switch").waitFor();
   const groupId = await alice.locator("#group-switch").inputValue();
   const aliceToken = await alice.evaluate(() => localStorage.getItem("loaner_token"));
-  const itemId = (await call(aliceToken, "POST", "/api/items", { name: "Cordless drill", groupIds: [groupId] })).item.id;
+  const itemId = (await call(aliceToken, "POST", "/api/items", { name: "Cordless drill", groupIds: [groupId], lendable: true })).item.id;
   await tab(alice, "You");
   const invite = (await alice.locator(".invite-link").innerText()).trim();
   await bob.goto(invite);

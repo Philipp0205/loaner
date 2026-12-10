@@ -144,8 +144,9 @@ export async function joinWith(app: { port: number }, who: Person, inviteCode: s
   await ok(app, "POST", `/api/invites/${inviteCode}/join`, { token: who.token });
 }
 
+/** Makes an item through the API. Lendable by default, so other people can see it. Pass `{ lendable: false }` for a private one. */
 export async function makeItem(app: { port: number }, who: Person, groupIds: string[], extra: Record<string, unknown> = {}): Promise<string> {
-  const json = await ok(app, "POST", "/api/items", { token: who.token, status: 201, body: { name: "Cordless drill", note: "Battery lasts 30 min", groupIds, ...extra } });
+  const json = await ok(app, "POST", "/api/items", { token: who.token, status: 201, body: { name: "Cordless drill", note: "Battery lasts 30 min", groupIds, lendable: true, ...extra } });
   return json.item.id;
 }
 

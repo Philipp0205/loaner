@@ -128,7 +128,7 @@ test("groups: leaving removes your items from that group", async () => {
     const bob = await signUp(app, "Bob");
     const flat = await makeGroup(app, alice, "Flat 3B");
     await joinWith(app, bob, flat.inviteCode);
-    const item = (await ok(app, "POST", "/api/items", { token: bob.token, status: 201, body: { name: "Ladder", groupIds: [flat.id] } })).item.id;
+    const item = (await ok(app, "POST", "/api/items", { token: bob.token, status: 201, body: { name: "Ladder", groupIds: [flat.id], lendable: true } })).item.id;
     assert.equal((await api(app, "GET", `/api/items/${item}`, { token: alice.token })).status, 200);
     await ok(app, "POST", `/api/groups/${flat.id}/leave`, { token: bob.token });
     assert.equal((await api(app, "GET", `/api/items/${item}`, { token: alice.token })).status, 404);

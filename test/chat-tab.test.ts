@@ -9,9 +9,9 @@ const { closeTarget } = await load<{ closeTarget: (r: string | null, n: number) 
 const { bellLabel, ALERTS_COPY } = await load<any>("alerts/copy.js");
 const { CHAT_COPY } = await load<any>("chat/copy.js");
 
-test("tabs: Browse, My items, Requests, Chat, You, with no Alerts tab", () => {
+test("tabs: Browse, Cellar, Requests, Chat, You, with no Alerts tab", () => {
   assert.deepEqual(TABS.map(([id]) => id), ["browse", "mine", "requests", "chat", "you"]);
-  assert.deepEqual(TABS.map(([, label]) => label), ["Browse", "My items", "Requests", "Chat", "You"]);
+  assert.deepEqual(TABS.map(([, label]) => label), ["Browse", "Cellar", "Requests", "Chat", "You"]);
 });
 
 test("badges: the bar carries the Chat count only, never alerts", () => {

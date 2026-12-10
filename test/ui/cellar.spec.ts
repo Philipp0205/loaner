@@ -1,0 +1,131 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import type { BrowserContext, Page } from "playwright-core";
+import { useLoaner } from "./harness.js";
+import { skipWhatsNew } from "./whats-new-seen.js";
+
+const loaner = useLoaner();
+
+async function call(method: string, url: string, token: string | null, body?: unknown): Promise<any> {
+  const headers: Record<string, string> = token ? { authorization: `Bearer ${token}` } : {};
+  if (body !== undefined) headers["content-type"] = "application/json";
+  const res = await fetch(`${loaner.baseUrl}${url}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  assert.ok(res.ok, `${method} ${url} -> ${res.status}`);
+  return res.json();
+}
+
+/** A person (made through the API) signed in on a fresh phone context, on their Cellar. */
+async function person(name: string): Promise<{ token: string; ctx: BrowserContext; page: Page }> {
+  const made = await call("POST", "/api/auth/start", null, { name, email: `${name.toLowerCase()}@example.com` });
+  const ctx = await loaner.phone();
+  await ctx.addInitScript((t) => localStorage.setItem("loaner_token", t), made.token);
+  await skipWhatsNew(ctx);
+  const page = await ctx.newPage();
+  return { token: made.token, ctx, page };
+}
+
+const sections = (page: Page) => page.locator("section.cellar-shelf");
+const names = (page: Page) => sections(page).locator("h2").allTextContents();
+const section = (page: Page, name: string) => sections(page).filter({ has: page.getByRole("heading", { name, exact: true }) });
+
+test("the Cellar shows the default shelf and lets me create, rename, reorder and delete shelves", { timeout: 90_000 }, async () => {
+  const { ctx, page } = await person("Ida");
+  await page.goto(`${loaner.baseUrl}/app#/mine`);
+  await page.getByRole("heading", { level: 1, name: "Cellar" }).waitFor();
+  await sections(page).first().waitFor();
+  assert.deepEqual(await names(page), ["My shelf"]);
+  assert.equal(await page.locator("[data-shelf-delete]").count(), 0, "the last shelf cannot be deleted");
+  assert.equal(await page.getByText("Nothing on this shelf yet.").count(), 1);
+  assert.equal(await page.locator(".ak-tabbar").getByRole("button", { name: "Cellar" }).count(), 1);
+
+  await page.getByRole("button", { name: "New shelf" }).click();
+  await page.locator("[data-shelf-name]").fill("Garage");
+  await page.getByRole("button", { name: "Create shelf" }).click();
+  await section(page, "Garage").waitFor();
+  assert.deepEqual(await names(page), ["My shelf", "Garage"]);
+
+  const garage = sections(page).nth(1);
+  await garage.getByRole("button", { name: "Rename" }).click();
+  await garage.locator("[data-shelf-name]").fill("Cellar room");
+  await garage.getByRole("button", { name: "Save" }).click();
+  await section(page, "Cellar room").waitFor();
+  assert.deepEqual(await names(page), ["My shelf", "Cellar room"]);
+
+  await section(page, "Cellar room").getByRole("button", { name: "Move up" }).click();
+  await page.waitForFunction(() => document.querySelector("section.cellar-shelf h2")?.textContent === "Cellar room");
+  assert.deepEqual(await names(page), ["Cellar room", "My shelf"]);
+  assert.equal(await section(page, "Cellar room").getByRole("button", { name: "Move up" }).isDisabled(), true, "the top shelf cannot go higher");
+  await section(page, "Cellar room").getByRole("button", { name: "Move down" }).click();
+  await page.waitForFunction(() => document.querySelector("section.cellar-shelf h2")?.textContent === "My shelf");
+
+  await section(page, "Cellar room").getByRole("button", { name: "Delete" }).click();
+  await section(page, "Cellar room").waitFor({ state: "detached" });
+  assert.deepEqual(await names(page), ["My shelf"]);
+  assert.equal(await page.locator("[data-shelf-delete]").count(), 0);
+  await ctx.close();
+});
+
+test("a shelf with an insert has no Delete, and the insert is tagged Private until it is lent", { timeout: 90_000 }, async () => {
+  const { token, ctx, page } = await person("Jan");
+  const { group } = await call("POST", "/api/groups", token, { name: "Flat" });
+  const second = (await call("POST", "/api/shelves", token, { name: "Tools" })).shelf;
+  await call("POST", "/api/items", token, { name: "Saw", groupIds: [group.id], shelfId: second.id });
+  await call("POST", "/api/items", token, { name: "Drill", groupIds: [group.id], shelfId: second.id, lendable: true });
+  await page.goto(`${loaner.baseUrl}/app#/mine`);
+  await section(page, "Tools").waitFor();
+  assert.equal(await section(page, "Tools").locator("[data-shelf-delete]").count(), 0, "a shelf with inserts keeps no Delete");
+  assert.equal(await section(page, "My shelf").locator("[data-shelf-delete]").count(), 1, "the empty shelf can go");
+  const saw = section(page, "Tools").locator("article.card", { hasText: "Saw" });
+  assert.equal(await saw.locator("[data-lend-tag]").getAttribute("data-lend-tag"), "private");
+  assert.match(await saw.locator("[data-lend-tag]").innerText(), /Private/);
+  assert.equal(await saw.locator("[data-lend-tag] svg").count(), 1, "a lock glyph marks it");
+  const drill = section(page, "Tools").locator("article.card", { hasText: "Drill" });
+  assert.match(await drill.locator("[data-lend-tag]").innerText(), /Lendable/);
+  await ctx.close();
+});
+
+test("a private item is hidden from another member on Browse until I switch on Lend to my groups", { timeout: 120_000 }, async () => {
+  const alice = await person("Alice");
+  const bob = await person("Bob");
+  const { group } = await call("POST", "/api/groups", alice.token, { name: "Flat 3B" });
+  await call("POST", `/api/invites/${group.inviteCode}/join`, bob.token);
+  await bob.page.goto(`${loaner.baseUrl}/app#/browse`);
+  await bob.page.getByText("Nothing here yet").waitFor();
+
+  // Alice adds an item and leaves Lend to my groups off. The Cellar works, and no group was needed to be picked.
+  await alice.page.goto(`${loaner.baseUrl}/app#/mine`);
+  await alice.page.getByRole("button", { name: "Add an item" }).click();
+  await alice.page.locator("#camera-type").click();
+  await alice.page.locator("#item-name").fill("Cordless drill");
+  assert.equal(await alice.page.locator("#item-lendable").isChecked(), false, "private by default");
+  assert.equal(await alice.page.locator("[data-groups]").isVisible(), false, "no group picker while private");
+  assert.ok(await alice.page.locator("#item-shelf").inputValue(), "a shelf is preselected");
+  await alice.page.getByRole("button", { name: "Add item" }).click();
+  await alice.page.getByRole("heading", { level: 1, name: "Cordless drill" }).waitFor();
+  await alice.page.locator("[data-lend-tag='private']").waitFor();
+
+  await bob.page.reload();
+  await bob.page.getByText("Nothing here yet").waitFor();
+  assert.equal(await bob.page.locator("button.tile").count(), 0, "Bob does not see a private item");
+
+  // Alice switches lending on from the edit form. The group picker shows, and Bob now sees it.
+  await alice.page.getByRole("button", { name: "Edit item" }).click();
+  await alice.page.locator("#item-lendable").check();
+  assert.equal(await alice.page.locator("[data-groups]").isVisible(), true);
+  await alice.page.getByRole("button", { name: "Save changes" }).click();
+  await alice.page.locator("[data-lend-tag='lendable']").waitFor();
+
+  await bob.page.reload();
+  await bob.page.locator("button.tile", { hasText: "Cordless drill" }).waitFor();
+
+  // Moving the insert to another shelf from the edit form.
+  const shelf = (await call("POST", "/api/shelves", alice.token, { name: "Garage" })).shelf;
+  await alice.page.getByRole("button", { name: "Edit item" }).click();
+  await alice.page.locator("#item-shelf").selectOption(shelf.id);
+  await alice.page.getByRole("button", { name: "Save changes" }).click();
+  await alice.page.locator("[data-lend-tag='lendable']").waitFor();
+  await alice.page.goto(`${loaner.baseUrl}/app#/mine`);
+  await section(alice.page, "Garage").locator("article.card", { hasText: "Cordless drill" }).waitFor();
+  await alice.ctx.close();
+  await bob.ctx.close();
+});

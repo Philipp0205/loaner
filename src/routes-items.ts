@@ -1,5 +1,6 @@
 import { ITEM_SELECT, isMember, requireOwnedItem, requireVisibleItem, requireMember, type ItemRow } from "./access.js";
 import { newId } from "./code.js";
+import { shelfForItem } from "./cellar/store.js";
 import { all, get, run, tx } from "./db.js";
 import { itemHistory } from "./history/store.js";
 import { addNote, flush, type PendingPush } from "./notify.js";
@@ -55,15 +56,46 @@ export function itemView(ctx: Ctx, item: ItemRow, viewerId: string) {
     photoIds: item.has_photo ? photoIds(ctx.db, item.id) : [],
     photoVersion: item.updated_at,
     groupIds: itemGroupIds(ctx, item.id, viewerId, item.owner_id),
+    lendable: !!item.lendable,
+    shelfId: item.owner_id === viewerId ? item.shelf_id : null,
   };
 }
 
-/** Validates the chosen groups: all must be groups the owner is in. */
+/** Validates the chosen groups: all must be groups the owner is in. An empty list is fine for a private item. */
 function ownerGroups(ctx: Ctx, userId: string, value: unknown): string[] {
   const ids = stringArray(value, "groupIds", 50);
-  if (ids.length === 0) throw new HttpError(400, "choose at least one group");
   for (const id of ids) if (!isMember(ctx, userId, id)) throw new HttpError(400, "you can only share with groups you are in");
   return ids;
+}
+
+/** The lendable flag of a body: absent keeps the fallback, anything but a boolean is a 400. */
+function lendableValue(body: Record<string, unknown>, fallback: boolean): boolean {
+  if (!("lendable" in body)) return fallback;
+  if (typeof body.lendable !== "boolean") throw new HttpError(400, "lendable must be true or false");
+  return body.lendable;
+}
+
+/** Tells the other members of the item's groups, once each, that it is now on the shelf. */
+function announce(ctx: Ctx, user: { id: string; name: string }, itemId: string, name: string, groupIds: string[], pending: PendingPush[]): void {
+  if (groupIds.length === 0) return;
+  const marks = groupIds.map(() => "?").join(", ");
+  const others = all<{ user_id: string }>(
+    ctx.db,
+    `SELECT DISTINCT user_id FROM memberships WHERE group_id IN (${marks}) AND user_id <> ? ORDER BY user_id`,
+    ...groupIds,
+    user.id,
+  );
+  for (const other of others) {
+    pending.push(addNote(ctx, { userId: other.user_id, type: "item_new", title: `${user.name} added ${name}`, body: "It's now on the shelf.", itemId }));
+  }
+  run(ctx.db, "UPDATE items SET announced_at = ? WHERE id = ?", ctx.now(), itemId);
+}
+
+/** Refuses turning an item private while a request on it is still open. */
+function requireNoOpenRequests(ctx: Ctx, itemId: string): void {
+  if (get(ctx.db, "SELECT 1 AS x FROM requests WHERE item_id = ? AND status IN ('pending', 'approved', 'lent')", itemId)) {
+    throw new HttpError(409, "close the open requests first");
+  }
 }
 
 function setGroups(ctx: Ctx, itemId: string, groupIds: string[]): void {
@@ -83,28 +115,21 @@ export function itemRoutes(): Route[] {
         const note = longText(body.note, "note", 280);
         const donation = resolveDonation(body, { cents: null, text: null });
         const category = "category" in body ? categoryValue(body.category) : null;
-        const groupIds = ownerGroups(req.ctx, user.id, body.groupIds);
+        const lendable = lendableValue(body, false);
+        const groupIds = "groupIds" in body ? ownerGroups(req.ctx, user.id, body.groupIds) : [];
+        if (lendable && groupIds.length === 0) throw new HttpError(400, "choose at least one group");
         const id = newId();
         const now = req.ctx.now();
         const pending: PendingPush[] = [];
         tx(req.ctx.db, () => {
+          const shelfId = shelfForItem(req.ctx, user.id, body.shelfId);
           run(
             req.ctx.db,
-            "INSERT INTO items (id, owner_id, name, note, category, available, donation_cents, donation_text, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?)",
-            id, user.id, name, note, category, donation.cents, donation.text, now, now,
+            "INSERT INTO items (id, owner_id, name, note, category, available, donation_cents, donation_text, lendable, shelf_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)",
+            id, user.id, name, note, category, donation.cents, donation.text, lendable ? 1 : 0, shelfId, now, now,
           );
           setGroups(req.ctx, id, groupIds);
-          // Everyone else in any of the item's groups hears about it once, however many groups they share.
-          const marks = groupIds.map(() => "?").join(", ");
-          const others = all<{ user_id: string }>(
-            req.ctx.db,
-            `SELECT DISTINCT user_id FROM memberships WHERE group_id IN (${marks}) AND user_id <> ? ORDER BY user_id`,
-            ...groupIds,
-            user.id,
-          );
-          for (const other of others) {
-            pending.push(addNote(req.ctx, { userId: other.user_id, type: "item_new", title: `${user.name} added ${name}`, body: "It's now on the shelf.", itemId: id }));
-          }
+          if (lendable) announce(req.ctx, user, id, name, groupIds, pending);
         });
         await flush(req.ctx, pending);
         return new Reply(201, { item: itemView(req.ctx, requireVisibleItem(req.ctx, user.id, id), user.id) });
@@ -127,7 +152,7 @@ export function itemRoutes(): Route[] {
         requireMember(req.ctx, user.id, req.params.id);
         const rows = all<ItemRow>(
           req.ctx.db,
-          `${ITEM_SELECT} WHERE EXISTS (SELECT 1 FROM item_groups ig WHERE ig.item_id = i.id AND ig.group_id = ?)
+          `${ITEM_SELECT} WHERE i.lendable = 1 AND EXISTS (SELECT 1 FROM item_groups ig WHERE ig.item_id = i.id AND ig.group_id = ?)
            ORDER BY i.created_at DESC, i.id`,
           req.params.id,
         );
@@ -160,7 +185,7 @@ export function itemRoutes(): Route[] {
     {
       method: "PATCH",
       path: "/api/items/:id",
-      handler(req) {
+      async handler(req) {
         const user = me(req);
         const item = requireOwnedItem(req.ctx, user.id, req.params.id);
         const body = jsonBody(req);
@@ -174,14 +199,22 @@ export function itemRoutes(): Route[] {
           available = body.available ? 1 : 0;
         }
         const groupIds = "groupIds" in body ? ownerGroups(req.ctx, user.id, body.groupIds) : null;
+        const lendable = lendableValue(body, !!item.lendable);
+        const pending: PendingPush[] = [];
         tx(req.ctx.db, () => {
+          const effective = groupIds ?? all<{ group_id: string }>(req.ctx.db, "SELECT group_id FROM item_groups WHERE item_id = ?", item.id).map((row) => row.group_id);
+          if (lendable && effective.length === 0) throw new HttpError(400, "choose at least one group");
+          if (item.lendable && !lendable) requireNoOpenRequests(req.ctx, item.id);
+          const shelfId = "shelfId" in body ? shelfForItem(req.ctx, user.id, body.shelfId) : item.shelf_id;
           run(
             req.ctx.db,
-            "UPDATE items SET name = ?, note = ?, category = ?, donation_cents = ?, donation_text = ?, available = ?, updated_at = ? WHERE id = ?",
-            name, note, category, donation.cents, donation.text, available, req.ctx.now(), item.id,
+            "UPDATE items SET name = ?, note = ?, category = ?, donation_cents = ?, donation_text = ?, available = ?, lendable = ?, shelf_id = ?, updated_at = ? WHERE id = ?",
+            name, note, category, donation.cents, donation.text, available, lendable ? 1 : 0, shelfId, req.ctx.now(), item.id,
           );
           if (groupIds) setGroups(req.ctx, item.id, groupIds);
+          if (lendable && item.announced_at === null) announce(req.ctx, user, item.id, name, effective, pending);
         });
+        await flush(req.ctx, pending);
         return { item: itemView(req.ctx, requireVisibleItem(req.ctx, user.id, item.id), user.id) };
       },
     },

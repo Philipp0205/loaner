@@ -44,7 +44,7 @@ test("Bo messages Tess about her drill, Tess replies from her request card", { t
   const made = await fetch(`${loaner.baseUrl}/api/items`, {
     method: "POST",
     headers: { authorization: `Bearer ${tessToken}`, "content-type": "application/json" },
-    body: JSON.stringify({ name: "Cordless drill", note: "Battery lasts about 30 min", groupIds: [groupId] }),
+    body: JSON.stringify({ name: "Cordless drill", note: "Battery lasts about 30 min", groupIds: [groupId], lendable: true }),
   });
   assert.equal(made.status, 201);
   const itemId = ((await made.json()) as { item: { id: string } }).item.id;

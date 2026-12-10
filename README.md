@@ -47,7 +47,7 @@ Both admin routes answer 404 when `FEEDBACK_ADMIN_TOKEN` is unset. When it is se
 
 ## Add an item with the camera
 
-On My items, Add an item opens a full-screen camera. Take a photo, pick one or more from the gallery, or tap Type it in to skip the photos. The form then opens and you type the name and pick a category. Nothing is guessed from the photo, and no photo leaves the device except to be saved on the item.
+On Cellar, Add an item opens a full-screen camera. Take a photo, pick one or more from the gallery, or tap Type it in to skip the photos. The form then opens and you type the name and pick a category. Nothing is guessed from the photo, and no photo leaves the device except to be saved on the item.
 
 An item holds up to 6 photos (`item_photos`, shown in order). The item page shows one photo as before, or a swipeable gallery with a counter for several, and a tap opens a full-screen viewer. Photos are served by `GET /api/items/:id/photos/:pid` and added with `POST /api/items/:id/photos` (raw bytes, JPEG, PNG or WebP, 2 MB at most each, a 409 past 6). The older single photo routes (`PUT`, `GET`, `DELETE /api/items/:id/photo`) still work on the first photo. On start, an old single photo is copied into `item_photos` once and the old columns are cleared.
 

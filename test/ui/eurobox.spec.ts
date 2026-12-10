@@ -18,7 +18,7 @@ for (const scheme of ["light", "dark"] as const) {
     const lena = await call("POST", "/api/auth/start", null, { name: "Lena", email: "lena@example.com" });
     const { group } = await call("POST", "/api/groups", lena.token, { name: "WG Lissabon" });
     for (const name of ["Cordless drill", "2-person tent", "Aluminium ladder"]) {
-      await call("POST", "/api/items", lena.token, { name, note: "", donation: null, groupIds: [group.id] });
+      await call("POST", "/api/items", lena.token, { name, note: "", donation: null, groupIds: [group.id], lendable: true });
     }
     const ctx = await loaner.phone({ colorScheme: scheme });
     await ctx.addInitScript((t) => localStorage.setItem("loaner_token", t), lena.token);
