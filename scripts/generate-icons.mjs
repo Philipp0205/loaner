@@ -2,7 +2,7 @@
 // Rasterises icon.svg with Chromium (via playwright-core, already a devDependency)
 // so the PNGs match the SVG exactly. No extra runtime or dev dependencies.
 // Outputs: icon-192/512.png (rounded, transparent corners), icon-maskable-192/512.png
-// (full-bleed teal, artwork at 70 percent), apple-touch-icon.png (180, full bleed).
+// (full-bleed Eurobox gray, artwork at 70 percent), apple-touch-icon.png (180, full bleed).
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,7 +10,7 @@ import { chromium } from "playwright-core";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "public", "icons");
-const TEAL = "#00857A";
+const BG = "#8F969B"; // Eurobox gray, about RAL 7001, the icon background
 const CORNER = 0.22; // rounded-square radius for "any" icons, as a fraction of size
 const MASKABLE_SCALE = 0.7; // artwork share of the maskable canvas, inside the 80 percent safe circle
 
@@ -52,7 +52,7 @@ function pageHtml(size, kind) {
           ctx.clip();
         }
         if (kind === "maskable") {
-          ctx.fillStyle = ${JSON.stringify(TEAL)};
+          ctx.fillStyle = ${JSON.stringify(BG)};
           ctx.fillRect(0, 0, size, size);
           const inner = size * ${MASKABLE_SCALE};
           const offset = (size - inner) / 2;

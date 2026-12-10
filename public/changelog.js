@@ -12,7 +12,7 @@ const RAW = [
     title: "Loan some is now Boxophil",
     bullets: [
       "New name, same app. Your groups and things are all still here, and there is nothing to do.",
-      "New icon: a gray Eurobox crate on teal. The home screen icon updates by itself, or after you reinstall the app on some phones.",
+      "New icon: a light Eurobox crate on Eurobox gray. The home screen icon updates by itself, or after you reinstall the app on some phones.",
     ],
   },
   {

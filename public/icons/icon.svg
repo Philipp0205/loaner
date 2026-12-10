@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
   <defs>
-  <linearGradient id="gplastic" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d5d8db"/><stop offset=".55" stop-color="#b9bdc1"/><stop offset="1" stop-color="#a3a7ab"/></linearGradient>
+  <linearGradient id="gplastic" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef0f1"/><stop offset=".55" stop-color="#d6d9dc"/><stop offset="1" stop-color="#c3c7ca"/></linearGradient>
   <linearGradient id="gcol" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9ea2a6"/><stop offset=".4" stop-color="#d6d9dc"/><stop offset="1" stop-color="#9ea2a6"/></linearGradient>
 </defs>
-  <rect width="512" height="512" fill="#00857a"/>
+  <rect width="512" height="512" fill="#8f969b"/>
   
-    <rect x="36" y="92" width="440" height="52" rx="14" fill="#e1e4e6" stroke="#5f6368" stroke-width="6"/>
+    <rect x="36" y="92" width="440" height="52" rx="14" fill="#f4f5f6" stroke="#5f6368" stroke-width="6"/>
     <path d="M56 144 h400 v226 a22 22 0 0 1 -22 22 h-356 a22 22 0 0 1 -22 -22z" fill="url(#gplastic)" stroke="#5f6368" stroke-width="6"/>
     <rect x="62" y="150" width="40" height="232" rx="6" fill="url(#gcol)" opacity=".85"/>
     <rect x="410" y="150" width="40" height="232" rx="6" fill="url(#gcol)" opacity=".85"/>
