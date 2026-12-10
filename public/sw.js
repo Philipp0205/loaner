@@ -1,8 +1,9 @@
 // The shell, caching and update flow come from the app kit worker. This file adds the push handlers.
 importScripts("/app-kit/ak-sw.js");
 
-const VERSION = "v33"; // loaner-v33
+const VERSION = "v34"; // loaner-v34
 const SHELL = [
+  "/eurobox/copy.js", "/eurobox/insert.js",
   "/", "/app", "/welcome",
   "/landing.js", "/css/landing.css", "/landing/phone-light.png", "/landing/phone-dark.png", "/landing/shelf-light.png", "/landing/shelf-dark.png", "/icons/mark.svg",
   "/app-kit/ak-tokens.css", "/app-kit/app-kit.css", "/app-kit/ak-components.css", "/app-kit/ak-native.css", "/app-kit/ak-view-transitions.css", "/app-kit/ak-chat.css", "/app-kit/install-prompt.css",

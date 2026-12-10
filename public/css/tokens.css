@@ -1,6 +1,6 @@
 /*
  * Boxophil design tokens. The kit tokens (/app-kit/ak-tokens.css) load first, this file comes after
- * them, so the teal accent, the Inter font and the few colour fixes below win. Every other stylesheet
+ * them, so the Eurobox blue accent, the Inter font and the few colour fixes below win. Every other stylesheet
  * reads the short names (--bg, --ink, --teal ...), which are aliases onto the kit's --ak-* variables.
  */
 @font-face {
@@ -19,47 +19,84 @@
 :root,
 html[data-ak-scheme="dark"] {
   --ak-font: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --ak-accent: #2bb3a3;
-  --ak-accent-2: #2bb3a3;
-  --ak-accent-strong: #2bb3a3;
+  --ak-accent: #78aee8;
+  --ak-accent-2: #78aee8;
+  --ak-accent-strong: #78aee8;
   --ak-accent-ink: #000000;
 
   --line-strong: var(--ak-faint);
   --teal-ink: var(--ak-accent);
-  --teal-soft: #0b2d2a;
+  --teal-soft: #102338;
   --amber-ink: #f2c46d;
   --amber-soft: #3a2c10;
   --red-soft: #40201e;
+
+  /* Eurobox plastic, dark. The label strip stays cream with dark ink in both schemes. */
+  --crate: #5c6267;
+  --crate-hi: #737a80;
+  --crate-lo: #44494d;
+  --crate-line: #2c3034;
+  --rib: rgb(0 0 0 / 0.16);
+  --label: #e9e7df;
+  --label-ink: #1c1f22;
+  --label-muted: #4a4f54;
+  --label-accent: #1a4f86;
+  --shelf-board: #6b5a3e;
+  --rack-post: #4b5157;
 }
 
 @media (prefers-color-scheme: light) {
   :root {
-    --ak-accent: #00857a;
-    --ak-accent-2: #00857a;
-    --ak-accent-strong: #00857a;
+    --ak-accent: #1f5e9e;
+    --ak-accent-2: #1f5e9e;
+    --ak-accent-strong: #1f5e9e;
     --ak-accent-ink: #ffffff;
 
     --line-strong: #8e8e93;
-    --teal-ink: #006b62;
-    --teal-soft: #e3f3f1;
+    --teal-ink: #1a4f86;
+    --teal-soft: #e7eef7;
     --amber-ink: #7a4e00;
     --amber-soft: #fdf0d5;
     --red-soft: #fbe7e5;
+
+    --crate: #c3c7ca;
+    --crate-hi: #dde0e2;
+    --crate-lo: #a4a9ad;
+    --crate-line: #5f6368;
+    --rib: rgb(0 0 0 / 0.09);
+    --label: #fbfaf5;
+    --label-ink: #1c1f22;
+    --label-muted: #4a4f54;
+    --label-accent: #1a4f86;
+    --shelf-board: #d9c7a3;
+    --rack-post: #8f969b;
   }
 }
 
 html[data-ak-scheme="light"] {
-  --ak-accent: #00857a;
-  --ak-accent-2: #00857a;
-  --ak-accent-strong: #00857a;
+  --ak-accent: #1f5e9e;
+  --ak-accent-2: #1f5e9e;
+  --ak-accent-strong: #1f5e9e;
   --ak-accent-ink: #ffffff;
 
   --line-strong: #8e8e93;
-  --teal-ink: #006b62;
-  --teal-soft: #e3f3f1;
+  --teal-ink: #1a4f86;
+  --teal-soft: #e7eef7;
   --amber-ink: #7a4e00;
   --amber-soft: #fdf0d5;
   --red-soft: #fbe7e5;
+
+  --crate: #c3c7ca;
+  --crate-hi: #dde0e2;
+  --crate-lo: #a4a9ad;
+  --crate-line: #5f6368;
+  --rib: rgb(0 0 0 / 0.09);
+  --label: #fbfaf5;
+  --label-ink: #1c1f22;
+  --label-muted: #4a4f54;
+  --label-accent: #1a4f86;
+  --shelf-board: #d9c7a3;
+  --rack-post: #8f969b;
 }
 
 :root {
@@ -75,7 +112,7 @@ html[data-ak-scheme="light"] {
   --soft: var(--ak-panel);
   --fill: var(--ak-btn-fill);
   --fill-ink: var(--ak-btn-ink);
-  --teal: var(--ak-accent);
+  --teal: var(--ak-accent); /* name kept to avoid churn, the colour is Eurobox blue */
   --red: var(--ak-danger);
   --grey-ink: var(--ak-muted);
   --grey-soft: var(--ak-panel);

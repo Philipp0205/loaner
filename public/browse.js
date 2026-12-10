@@ -6,6 +6,7 @@ import { commentsSection } from "./comments/section.js";
 import { createGroupForm } from "./groups.js";
 import { historySection } from "./history/section.js";
 import { photoEl } from "./photo.js";
+import { insertFrame, insertFront, shelf } from "./eurobox/insert.js";
 import { photoGallery } from "./photos/gallery.js";
 import { messageButton } from "./messages.js";
 import { requestCard } from "./requests.js";
@@ -34,7 +35,7 @@ export async function renderBrowse() {
     `browse:${state.user.id}:${group.id}:${state.availableOnly ? 1 : 0}`,
     () => api("GET", `/api/groups/${group.id}/items${state.availableOnly ? "?available=1" : ""}`),
     ({ items }) => (items.length
-      ? h("div", { class: "grid" }, items.map(tile))
+      ? shelf(items.map(tile))
       : state.availableOnly
         ? emptyState("Nothing available right now", "Everything in this group is lent out or paused. Uncheck the filter to see it all.")
         : emptyState("Nothing here yet", "Nobody has shared an item with this group. Be the first from the My items tab.")),
@@ -47,20 +48,20 @@ export async function renderBrowse() {
     grid);
 }
 
+/** One item as a small Eurobox insert: photo in the bin, name and status on the cream label strip. */
 function tile(item) {
   const lent = item.status === "lent";
-  return h("button", { class: "tile", type: "button", "data-item": item.id, onclick: () => go(`#/item/${item.id}`) },
-    h("span", { class: "shot" }, photoEl(item), lent ? h("span", { class: "lent-badge" }, "Lent") : null),
-    h("span", { class: "info" },
-      h("span", { class: "name" }, item.name),
-      lent ? h("span", { class: "who" }, `With ${item.lent.to.name} \u00b7 back ${fmtDate(item.lent.until)}`) : null,
-      hasDonation(item)
-        ? h("span", { class: "donation" }, `${DONATION_COPY.prefix}${donationLabel(item)}`)
-        : lent ? null : h("span", { class: "free" }, "Free to borrow"),
-      h("span", { class: "who" }, item.mine ? "Yours" : `From ${item.owner.name}`),
-      statusPill(item, true),
-    ),
+  const shot = h("span", { class: "shot" }, photoEl(item), lent ? h("span", { class: "lent-badge" }, "Lent") : null);
+  const info = h("span", { class: "info" },
+    h("span", { class: "name" }, item.name),
+    lent ? h("span", { class: "who" }, `With ${item.lent.to.name} \u00b7 back ${fmtDate(item.lent.until)}`) : null,
+    hasDonation(item)
+      ? h("span", { class: "donation" }, `${DONATION_COPY.prefix}${donationLabel(item)}`)
+      : lent ? null : h("span", { class: "free" }, "Free to borrow"),
+    h("span", { class: "who" }, item.mine ? "Yours" : `From ${item.owner.name}`),
+    statusPill(item, true),
   );
+  return h("button", { class: "tile", type: "button", "data-item": item.id, onclick: () => go(`#/item/${item.id}`) }, insertFront(shot, info));
 }
 
 export async function renderItem(id) {
@@ -68,10 +69,10 @@ export async function renderItem(id) {
   const { item, history, myRequestIds, unreadMessages } = await api("GET", `/api/items/${id}`);
   const parts = [
     h("div", { class: "hero" },
-      photoGallery(item),
+      insertFrame(photoGallery(item), "hero-frame"),
       h("button", { class: "fab", type: "button", "aria-label": "Back", onclick: () => history_back(item) }, icon("back")),
     ),
-    h("h1", null, item.name),
+    h("div", { class: "title-label", "data-insert-label": "" }, h("h1", null, item.name)),
     h("div", { class: "row" }, statusPill(item), item.category ? h("span", { class: "muted small", "data-category": "" }, item.category) : null, item.mine ? h("span", { class: "muted small" }, "Yours") : null),
     h("hr", { class: "rule" }),
     h("div", { class: "host" },

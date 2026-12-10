@@ -15,16 +15,74 @@
   background: var(--fill); color: var(--fill-ink); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.01em;
   display: inline-flex; align-items: center;
 }
-.tile .info { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: var(--s2) 0 0; }
+.tile .info { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 0; }
 .tile .name { font-size: var(--fs-md); font-weight: 600; letter-spacing: -0.015em; line-height: 1.25; overflow-wrap: anywhere; }
-.tile .donation, .tile .free { font-size: 0.6875rem; font-weight: 600; letter-spacing: -0.01em; color: var(--teal); overflow-wrap: anywhere; }
+.tile .donation, .tile .free { font-size: 0.6875rem; font-weight: 600; letter-spacing: -0.01em; color: var(--label-accent); overflow-wrap: anywhere; }
 .tile .free { white-space: nowrap; }
-.tile .who { font-size: var(--fs-xs); color: var(--muted); overflow-wrap: anywhere; }
+.tile .who { font-size: var(--fs-xs); color: var(--label-muted); overflow-wrap: anywhere; }
 .tile .pill { margin: 2px 0; }
+
+/* Eurobox insert from the front: gradient plastic, thick ribbed walls, a lip with a handle slot, a recessed square photo window, a paper label */
+.insert {
+  position: relative; display: flex; flex-direction: column; min-width: 0; margin-top: 4px;
+  background:
+    repeating-linear-gradient(90deg, var(--rib) 0 2px, transparent 2px 5px) left 0 top 0 / 8px 100% no-repeat,
+    repeating-linear-gradient(90deg, var(--rib) 0 2px, transparent 2px 5px) right 0 top 0 / 8px 100% no-repeat,
+    linear-gradient(180deg, var(--crate-hi), var(--crate-lo));
+  border: 1px solid var(--crate-line); border-radius: 0 0 16px 16px;
+  padding: 0 8px 12px;
+}
+.ins-rim {
+  display: flex; justify-content: center; align-items: center; height: 14px; margin: -4px -4px 8px;
+  background: var(--crate-hi); border: 1px solid var(--crate-line); border-radius: 5px 5px 2px 2px;
+}
+.ins-notch { width: 40%; height: 6px; border-radius: 3px; background: var(--crate-line); }
+.ins-bin {
+  display: block; border-radius: 4px; overflow: hidden; background: var(--crate-lo);
+  box-shadow: inset 0 3px 6px rgb(0 0 0 / 0.35), 0 0 0 1px var(--crate-line);
+}
+.ins-bin .photo { aspect-ratio: 1 / 1; border-radius: 0; }
+.ins-bin .photo.none { background: var(--crate); color: var(--ink); }
+.ins-label {
+  display: block; margin: 6px -5px 0; padding: 3px 4px; border-radius: 2px; min-width: 0;
+  background: var(--label); color: var(--label-ink); border: 1px solid var(--crate-line);
+}
+.ins-label .info { gap: 1px; }
+.ins-label .donation { font-size: 0.625rem; letter-spacing: -0.02em; }
+.ins-label .name { font-weight: 700; font-size: var(--fs-sm); line-height: 1.2; }
+.ins-frame {
+  position: relative; border: 1px solid var(--crate-line); border-top: 0;
+  border-radius: 0 0 16px 16px; padding: 8px 8px 12px; overflow: hidden;
+  background:
+    repeating-linear-gradient(90deg, var(--rib) 0 2px, transparent 2px 5px) left 0 top 0 / 8px 100% no-repeat,
+    repeating-linear-gradient(90deg, var(--rib) 0 2px, transparent 2px 5px) right 0 top 0 / 8px 100% no-repeat,
+    linear-gradient(180deg, var(--crate-hi), var(--crate-lo));
+}
+.ins-frame .photo, .ins-frame .gallery { border-radius: 4px; box-shadow: inset 0 3px 6px rgb(0 0 0 / 0.3); }
+.req-head .thumb .ins-frame { padding: 3px; border-radius: 0 0 6px 6px; }
+.req-head .thumb .ins-frame .photo { width: 100%; height: 100%; }
+
+/* Shelf: gray uprights at both ends, inset by the gutter, and a 10px birch board with a dark front edge under every row */
+.shelf { position: relative; padding: 0 6px; }
+.shelf::before, .shelf::after {
+  content: ""; position: absolute; top: 0; bottom: 0; width: 6px; background: var(--rack-post);
+  border: 1px solid var(--crate-line); border-radius: 2px; box-sizing: border-box;
+}
+.shelf::before { left: 0; }
+.shelf::after { right: 0; }
+.shelf .grid { gap: 0; }
+.shelf .grid > * { padding-left: 0; padding-right: 0; }
+.shelf .grid > *, .shelf .stack > * { position: relative; margin-bottom: 0; padding-top: 10px; padding-bottom: 20px; }
+.shelf .grid > *::after, .shelf .stack > *::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 10px;
+  background: var(--shelf-board); border-bottom: 3px solid var(--crate-line); border-radius: 1px; box-sizing: border-box;
+}
+.shelf .stack > .card { padding: 14px 14px 26px; margin: 0; background: transparent; border: 0; }
 
 /* Item detail */
 .detail { padding-bottom: 0; }
 .hero { position: relative; margin: calc(-1 * (var(--s4) + env(safe-area-inset-top))) calc(-1 * var(--gutter)) var(--s4); }
+.hero .ins-frame { border-radius: 0 0 16px 16px; border-width: 0 0 1px; padding: calc(env(safe-area-inset-top) + 8px) 10px 12px; }
 .hero .photo.none { aspect-ratio: 4 / 3; border-radius: 0; }
 .fab {
   position: absolute; top: calc(10px + env(safe-area-inset-top)); left: var(--gutter);
@@ -32,7 +90,9 @@
   background: var(--card); box-shadow: 0 1px 4px rgb(0 0 0 / 0.18);
 }
 .fab svg { width: 20px; height: 20px; fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.detail h1 { font-size: 1.5rem; letter-spacing: -0.03em; margin-bottom: var(--s2); }
+.detail h1 { font-size: 1.5rem; letter-spacing: -0.03em; margin-bottom: 0; }
+.title-label { background: var(--label); color: var(--label-ink); border: 1px solid var(--crate-line); border-radius: 2px; padding: 4px 10px; margin: 0 0 var(--s2); }
+.title-label h1 { color: var(--label-ink); font-size: 1.25rem; font-weight: 700; margin: 0; }
 .rule { height: 1px; background: var(--line); margin: var(--s4) 0; border: 0; }
 .host { display: flex; align-items: center; gap: var(--s3); }
 .host b { display: block; font-size: var(--fs-md); font-weight: 600; }
