@@ -1,5 +1,6 @@
 import { ITEM_SELECT, isMember, requireOwnedItem, requireVisibleItem, requireMember, type ItemRow } from "./access.js";
 import { newId } from "./code.js";
+import { boxSharedWith } from "./boxes/store.js";
 import { shelfForItem } from "./cellar/store.js";
 import { all, get, run, tx } from "./db.js";
 import { itemHistory } from "./history/store.js";
@@ -58,7 +59,15 @@ export function itemView(ctx: Ctx, item: ItemRow, viewerId: string) {
     groupIds: itemGroupIds(ctx, item.id, viewerId, item.owner_id),
     lendable: !!item.lendable,
     shelfId: item.owner_id === viewerId ? item.shelf_id : null,
+    boxId: visibleBoxId(ctx, item, viewerId),
   };
+}
+
+/** The item's box id for the owner, or for another viewer only when that box is shown to them. Never leaks a hidden box. */
+function visibleBoxId(ctx: Ctx, item: ItemRow, viewerId: string): string | null {
+  if (!item.box_id) return null;
+  if (item.owner_id === viewerId) return item.box_id;
+  return boxSharedWith(ctx, viewerId, item.box_id) ? item.box_id : null;
 }
 
 /** Validates the chosen groups: all must be groups the owner is in. An empty list is fine for a private item. */
@@ -206,6 +215,8 @@ export function itemRoutes(): Route[] {
           if (lendable && effective.length === 0) throw new HttpError(400, "choose at least one group");
           if (item.lendable && !lendable) requireNoOpenRequests(req.ctx, item.id);
           const shelfId = "shelfId" in body ? shelfForItem(req.ctx, user.id, body.shelfId) : item.shelf_id;
+          // An insert in a box sits on its box's shelf, so only the boxes routes may move it.
+          if (item.box_id && shelfId !== item.shelf_id) throw new HttpError(409, "take it out of its box first");
           run(
             req.ctx.db,
             "UPDATE items SET name = ?, note = ?, category = ?, donation_cents = ?, donation_text = ?, available = ?, lendable = ?, shelf_id = ?, updated_at = ? WHERE id = ?",

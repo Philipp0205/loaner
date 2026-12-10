@@ -16,6 +16,7 @@ import {
 } from "./app-kit/index.ts";
 import { sqliteAuthStore } from "./auth-store.js";
 import { cellarRoutes } from "./cellar/routes.js";
+import { boxRoutes } from "./boxes/routes.js";
 import { chatRoutes } from "./chat/routes.js";
 import { createGroupChat, type GroupChat } from "./chat/service.js";
 import { commentRoutes } from "./comments/routes.js";
@@ -96,6 +97,7 @@ export function createApp(deps: AppDeps): http.RequestListener {
     ...chatRoutes(groupChat),
     ...itemRoutes(),
     ...cellarRoutes(),
+    ...boxRoutes(),
     ...commentRoutes(),
     ...photoRoutes(),
     ...requestRoutes(),

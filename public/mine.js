@@ -5,6 +5,7 @@ import { DONATION_COPY } from "./donation/copy.js";
 import { donationInputValue, hasDonation } from "./donation/label.js";
 import { donationFields, parseDonation } from "./donation/parse.js";
 import { insertFrame } from "./eurobox/insert.js";
+import { boxSavePlan } from "./boxes/pure.js";
 import { lendControls } from "./cellar/lend.js";
 import { photoEl } from "./photo.js";
 import { PHOTO_COPY } from "./photos/copy.js";
@@ -60,10 +61,16 @@ export async function renderItemForm(id) {
           if (parsed.error) throw new Error(parsed.error);
           fields = donationFields(parsed);
         }
-        const body = { name: name.value, note: note.value, category: category.value || null, ...fields, ...lend.values() };
+        const { boxId, ...lendValues } = lend.values();
+        const plan = boxSavePlan(existing ? existing.boxId : null, boxId);
+        if (!plan.sendShelf) delete lendValues.shelfId;
+        const body = { name: name.value, note: note.value, category: category.value || null, ...fields, ...lendValues };
         let itemId = id;
+        // Taking an insert out of its box comes first, so its shelf can change in the same save.
+        if (existing && plan.box === null) await api("PUT", `/api/items/${id}/box`, { boxId: null });
         if (existing) await api("PATCH", `/api/items/${id}`, body);
         else itemId = (await api("POST", "/api/items", body)).item.id;
+        if (plan.box && plan.box !== "keep") await api("PUT", `/api/items/${itemId}/box`, { boxId: plan.box });
         const failed = await syncPhotos(itemId, picker);
         if (!existing) clearDraft();
         if (failed) {

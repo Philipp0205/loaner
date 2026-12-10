@@ -1,6 +1,9 @@
 import { api } from "../api.js";
 import { tabHead } from "../alerts/bell.js";
 import { icon } from "../icons.js";
+import { BOXES_COPY } from "../boxes/copy.js";
+import { newBoxForm } from "../boxes/form.js";
+import { crateTile } from "../boxes/tile.js";
 import { insertFrame, shelf as shelfBoard } from "../eurobox/insert.js";
 import { photoEl } from "../photo.js";
 import { go, redraw, state } from "../state.js";
@@ -54,24 +57,30 @@ function nameForm(value, label, onSave, onCancel) {
   return form;
 }
 
-/** One shelf: its name and actions on top, the board with my inserts below. */
+/** One shelf: its name and actions on top, then its boxes as crate fronts, then its loose inserts. */
 function shelfSection(shelf, shelves, rerender) {
   const head = h("div", { class: "shelf-head" });
-  const showHead = () => head.replaceChildren(h("h2", null, shelf.name), shelfActions(shelf, shelves, rerender, showRename));
+  const boxForm = h("div", { class: "box-new" });
+  const showHead = () => head.replaceChildren(h("h2", null, shelf.name), shelfActions(shelf, shelves, rerender, showRename, showBoxForm));
+  const showBoxForm = () => boxForm.replaceChildren(newBoxForm(shelf, async () => {
+    toast(BOXES_COPY.boxCreated);
+    await rerender();
+  }, () => boxForm.replaceChildren()));
   const showRename = () => head.replaceChildren(nameForm(shelf.name, COPY.save, async (name) => {
     await api("PATCH", `/api/shelves/${shelf.id}`, { name });
     toast(COPY.shelfRenamed);
     await rerender();
   }, showHead));
   showHead();
-  const board = shelf.inserts.length
-    ? shelfBoard(shelf.inserts.map((item) => insertCard(item, rerender)), "stack")
-    : h("p", { class: "muted shelf-empty" }, COPY.emptyShelf);
-  return h("section", { class: "cellar-shelf", "data-shelf-id": shelf.id, "aria-label": shelf.name }, head, board);
+  const boxes = shelf.boxes || [];
+  const crates = boxes.length ? shelfBoard(boxes.map((box) => crateTile(box)), "crates") : null;
+  const loose = shelf.inserts.length ? shelfBoard(shelf.inserts.map((item) => insertCard(item, rerender)), "stack") : null;
+  const empty = !crates && !loose ? h("p", { class: "muted shelf-empty" }, COPY.emptyShelf) : null;
+  return h("section", { class: "cellar-shelf", "data-shelf-id": shelf.id, "aria-label": shelf.name }, head, boxForm, crates, loose, empty);
 }
 
-/** Rename, move up, move down and delete. Delete shows only for an empty shelf that is not the last. */
-function shelfActions(shelf, shelves, rerender, showRename) {
+/** Rename, New box, move up, move down and delete. Delete shows only for an empty shelf that is not the last. */
+function shelfActions(shelf, shelves, rerender, showRename, showBoxForm) {
   const ids = shelves.map((s) => s.id);
   const move = (delta, label) => {
     const button = h("button", { type: "button", "data-shelf-move": delta < 0 ? "up" : "down", disabled: moveId(ids, shelf.id, delta).join() === ids.join(), onclick: () => busy(button, async () => {
@@ -81,7 +90,9 @@ function shelfActions(shelf, shelves, rerender, showRename) {
     return button;
   };
   const rename = h("button", { type: "button", "data-shelf-rename": "", onclick: showRename }, COPY.rename);
-  const actions = [rename, move(-1, COPY.up), move(1, COPY.down)];
+  const newBox = h("button", { type: "button", "data-new-box": "", onclick: showBoxForm }, BOXES_COPY.newBox);
+  const actions = [rename, newBox, move(-1, COPY.up), move(1, COPY.down)];
+
   if (canDeleteShelf(shelf, shelves)) {
     const del = h("button", { class: "danger", type: "button", "data-shelf-delete": "", onclick: () => {
       if (!confirm(COPY.removeConfirm(shelf.name))) return;

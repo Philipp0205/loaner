@@ -1,14 +1,15 @@
 // The shell, caching and update flow come from the app kit worker. This file adds the push handlers.
 importScripts("/app-kit/ak-sw.js");
 
-const VERSION = "v35"; // loaner-v35
+const VERSION = "v36"; // loaner-v36
 const SHELL = [
   "/cellar/copy.js", "/cellar/pure.js", "/cellar/lend.js", "/cellar/screen.js",
+  "/boxes/copy.js", "/boxes/pure.js", "/boxes/crate.js", "/boxes/tile.js", "/boxes/form.js", "/boxes/select.js", "/boxes/screen.js",
   "/eurobox/copy.js", "/eurobox/insert.js",
   "/", "/app", "/welcome",
   "/landing.js", "/css/landing.css", "/landing/phone-light.png", "/landing/phone-dark.png", "/landing/shelf-light.png", "/landing/shelf-dark.png", "/icons/mark.svg",
   "/app-kit/ak-tokens.css", "/app-kit/app-kit.css", "/app-kit/ak-components.css", "/app-kit/ak-native.css", "/app-kit/ak-view-transitions.css", "/app-kit/ak-chat.css", "/app-kit/install-prompt.css",
-  "/css/tokens.css", "/css/base.css", "/css/layout.css", "/css/items.css", "/css/forms.css", "/css/requests.css", "/css/messages.css", "/css/feedback.css", "/css/sheet.css", "/css/camera.css", "/css/photo-viewer.css", "/css/photos.css", "/css/native.css", "/css/chat.css",
+  "/css/tokens.css", "/css/base.css", "/css/layout.css", "/css/items.css", "/css/boxes.css", "/css/forms.css", "/css/requests.css", "/css/messages.css", "/css/feedback.css", "/css/sheet.css", "/css/camera.css", "/css/photo-viewer.css", "/css/photos.css", "/css/native.css", "/css/chat.css",
   "/fonts/inter-latin-var.woff2",
   "/app-kit/theme-color.js", "/app-kit/install-prompt.js", "/app-kit/ak-dom.js", "/app-kit/ak-nav.js", "/app-kit/ak-sheet.js", "/app-kit/ak-donate.js", "/app-kit/ak-tabbar.js", "/app-kit/ak-toast.js",
   "/app-kit/ak-native.js", "/app-kit/ak-transition.js", "/app-kit/ak-swr.js", "/app-kit/ak-sw-register.js", "/app-kit/ak-chat.js",

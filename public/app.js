@@ -4,6 +4,7 @@ import { confirmBanner, emailCard, linkKindFromPath, renderAddEmail, renderLinkP
 import { renderBrowse, renderItem } from "./browse.js";
 import { renderItemForm } from "./mine.js";
 import { renderCellar } from "./cellar/screen.js";
+import { renderBox } from "./boxes/screen.js";
 import { renderCamera, stopCamera } from "./camera.js";
 import { renderChat, stopChat } from "./chat/screen.js";
 import { renderChatList } from "./chat/list.js";
@@ -90,6 +91,7 @@ const ROUTES = [
   [/^#\/mine\/new$/, "mine", () => renderCamera(), 1],
   [/^#\/mine\/new\/form$/, "mine", () => renderItemForm(null), 2],
   [/^#\/mine\/edit\/([^/]+)$/, "mine", (m) => renderItemForm(m[1]), 1],
+  [/^#\/box\/([^/]+)$/, "mine", (m) => renderBox(m[1]), 1],
   [/^#\/requests$/, "requests", () => renderRequests(), 0],
   [/^#\/chat$/, "chat", () => renderChatList(), 0],
   [/^#\/alerts$/, null, () => renderAlerts(), 1],
@@ -212,12 +214,14 @@ async function show() {
     titleHandle = null;
     root.replaceChildren(h("main", { class: "page ak-screen" }, confirmBanner(), screen));
     // Moving the highlight restores the scroll the tab had, for a tab tap. Anything else starts at the top.
-    updateBar(tab);
+    // A screen can name its own tab (a box page is under Cellar for the owner and Browse for anyone else).
+    const shownTab = screen.dataset?.tab || tab;
+    updateBar(shownTab);
     if (!tapped) window.scrollTo(0, 0);
     const title = root.querySelector(".ak-large-title");
     if (title) titleHandle = AppKit.largeTitle(title, { navbar: root.querySelector(".ak-navbar") });
     lastDepth = depth;
-    setSwipe(depth, tab);
+    setSwipe(depth, shownTab);
     pull.screenShown();
   }, { direction });
   if (mine !== serial) return;

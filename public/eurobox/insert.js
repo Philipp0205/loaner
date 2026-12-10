@@ -3,10 +3,12 @@ import { EUROBOX_COPY } from "./copy.js";
 
 /**
  * A shelf: a wrapper that stands its children (insert tiles) on birch boards between two rack posts.
- * Pure CSS does the boards, so it works for any number of tiles. `layout` is "grid" (Browse) or "stack" (Cellar).
+ * Pure CSS does the boards, so it works for any number of tiles. `layout` is "grid" (Browse), "stack" (Cellar)
+ * or "crates" (box fronts, always two per row).
  */
 export function shelf(children, layout = "grid") {
-  return h("div", { class: `shelf shelf-${layout}`, "data-shelf": "", role: "group", "aria-label": EUROBOX_COPY.shelfLabel }, h("div", { class: layout === "grid" ? "grid" : "stack" }, children));
+  const inner = layout === "grid" ? "grid" : layout === "crates" ? "grid crates" : "stack";
+  return h("div", { class: `shelf shelf-${layout}`, "data-shelf": "", role: "group", "aria-label": EUROBOX_COPY.shelfLabel }, h("div", { class: inner }, children));
 }
 
 /**

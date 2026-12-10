@@ -58,6 +58,7 @@ export function reorderShelves(ctx: Ctx, userId: string, ids: string[]): void {
 export function deleteShelf(ctx: Ctx, userId: string, shelfId: string): void {
   requireShelf(ctx, userId, shelfId);
   if (get(ctx.db, "SELECT 1 AS x FROM items WHERE shelf_id = ?", shelfId)) throw new HttpError(409, "move or remove the inserts first");
+  if (get(ctx.db, "SELECT 1 AS x FROM boxes WHERE shelf_id = ?", shelfId)) throw new HttpError(409, "move or remove the boxes first");
   if (listShelves(ctx, userId).length <= 1) throw new HttpError(409, "you need at least one shelf");
   run(ctx.db, "DELETE FROM shelves WHERE id = ?", shelfId);
 }

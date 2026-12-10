@@ -11,9 +11,9 @@ export function moveId(ids, id, delta) {
   return next;
 }
 
-/** Whether a shelf can be deleted: it holds no inserts and it is not the last shelf. */
+/** Whether a shelf can be deleted: it holds no inserts and no boxes, and it is not the last shelf. */
 export function canDeleteShelf(shelf, shelves) {
-  return shelf.inserts.length === 0 && shelves.length > 1;
+  return shelf.inserts.length === 0 && (shelf.boxes || []).length === 0 && shelves.length > 1;
 }
 
 /** "private" or "lendable", for the tag on an insert. */

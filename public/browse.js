@@ -1,5 +1,8 @@
 import { api } from "./api.js";
 import { CELLAR_COPY } from "./cellar/copy.js";
+import { BOXES_COPY } from "./boxes/copy.js";
+import { crateTile } from "./boxes/tile.js";
+import { itemBoxPicker } from "./boxes/select.js";
 import { lendTag } from "./cellar/screen.js";
 import { alertsBell, tabHead } from "./alerts/bell.js";
 import { DONATION_COPY } from "./donation/copy.js";
@@ -35,12 +38,12 @@ export async function renderBrowse() {
   swrList(
     grid,
     `browse:${state.user.id}:${group.id}:${state.availableOnly ? 1 : 0}`,
-    () => api("GET", `/api/groups/${group.id}/items${state.availableOnly ? "?available=1" : ""}`),
-    ({ items }) => (items.length
-      ? shelf(items.map(tile))
+    () => api("GET", `/api/groups/${group.id}/shelf${state.availableOnly ? "?available=1" : ""}`),
+    ({ boxes, loose }) => (boxes.length || loose.length
+      ? groupShelf(boxes, loose)
       : state.availableOnly
         ? emptyState("Nothing available right now", "Everything in this group is lent out or paused. Uncheck the filter to see it all.")
-        : emptyState("Nothing here yet", CELLAR_COPY.browseEmpty)),
+        : emptyState("Nothing here yet", BOXES_COPY.shelfEmptyBrowse)),
     () => skeletonList("tile", 6),
   );
   return h("div", null,
@@ -50,8 +53,17 @@ export async function renderBrowse() {
     grid);
 }
 
+/** The group Shelf: a rack of the visible boxes as crate fronts, then "Loose stuff" with the loose inserts. */
+function groupShelf(boxes, loose) {
+  return [
+    boxes.length ? shelf(boxes.map((box) => crateTile(box)), "crates") : null,
+    loose.length ? h("h2", { class: "loose-heading", "data-loose": "" }, BOXES_COPY.looseHeading) : null,
+    loose.length ? shelf(loose.map(tile)) : null,
+  ];
+}
+
 /** One item as a small Eurobox insert: photo in the bin, name and status on the cream label strip. */
-function tile(item) {
+export function tile(item) {
   const lent = item.status === "lent";
   const shot = h("span", { class: "shot" }, photoEl(item), lent ? h("span", { class: "lent-badge" }, "Lent") : null);
   const info = h("span", { class: "info" },
@@ -90,6 +102,8 @@ export async function renderItem(id) {
   if (item.mine) {
     bar = stickyBar(item, h("button", { class: "primary", type: "button", onclick: () => go(`#/mine/edit/${item.id}`) }, "Edit item"));
     const incoming = (await api("GET", "/api/requests")).requests.filter((r) => r.item.id === item.id && ["pending", "approved", "lent"].includes(r.status));
+    const boxPicker = await itemBoxPicker(item, rerender);
+    if (boxPicker) parts.push(boxPicker);
     parts.push(h("h2", null, "Requests"));
     parts.push(incoming.length ? incoming.map((r) => requestCard(r, "owner", rerender)) : h("p", { class: "muted" }, "No open requests."));
   } else if (item.status === "paused") {

@@ -1,0 +1,151 @@
+import { ITEM_SELECT, VISIBLE, requireMember, type ItemRow } from "../access.js";
+import { all } from "../db.js";
+import { itemView } from "../routes-items.js";
+import { HttpError, Reply, jsonBody, me, type Ctx, type Route } from "../types.js";
+import { longText, text } from "../validate.js";
+import { BOX_COLORS, boxById, boxGroupIds, boxSharedWith, colorValue, createBox, deleteBox, groupBoxes, ownerGroupIds, putInBox, updateBox, type BoxChanges, type BoxRow } from "./store.js";
+
+type InsertView = ReturnType<typeof itemView>;
+
+/** The lendable flag of a body: absent keeps the fallback, anything but a boolean is a 400. */
+function lendableValue(body: Record<string, unknown>): boolean | undefined {
+  if (!("lendable" in body)) return undefined;
+  if (typeof body.lendable !== "boolean") throw new HttpError(400, "lendable must be true or false");
+  return body.lendable;
+}
+
+/** What the API shows about one box to one viewer, with the inserts the caller already chose to show. */
+export function boxView(ctx: Ctx, box: BoxRow, viewerId: string, inserts: InsertView[]) {
+  const owner = box.owner_id === viewerId;
+  return {
+    id: box.id,
+    name: box.name,
+    note: box.note,
+    color: box.color,
+    lendable: !!box.lendable,
+    mine: owner,
+    owner: ownerOf(ctx, box.owner_id),
+    shelfId: owner ? box.shelf_id : null,
+    position: box.position,
+    groupIds: boxGroupIds(ctx, box.id, viewerId, box.owner_id),
+    count: inserts.length,
+    inserts,
+  };
+}
+
+function ownerOf(ctx: Ctx, userId: string): { id: string; name: string } {
+  const rows = all<{ id: string; name: string }>(ctx.db, "SELECT id, name FROM users WHERE id = ?", userId);
+  return rows[0] ?? { id: userId, name: "?" };
+}
+
+/** My boxes' inserts: every insert in the box for the owner, filtered by the visibility rule for anyone else. */
+function insertsOf(ctx: Ctx, boxId: string, viewerId: string): InsertView[] {
+  const rows = all<ItemRow>(ctx.db, `${ITEM_SELECT} WHERE i.box_id = ? AND ${VISIBLE} ORDER BY i.created_at DESC, i.id`, boxId, viewerId, viewerId);
+  return rows.map((row) => itemView(ctx, row, viewerId));
+}
+
+/**
+ * The group Shelf for one group: the boxes shown in it with their shown inserts, and the shown inserts that
+ * do not sit inside a shown box as loose. An insert's own lendable flag and groups decide if it shows at all.
+ */
+function groupShelf(ctx: Ctx, viewerId: string, groupId: string, availableOnly: boolean) {
+  const rows = all<ItemRow>(
+    ctx.db,
+    `${ITEM_SELECT} WHERE i.lendable = 1 AND EXISTS (SELECT 1 FROM item_groups ig WHERE ig.item_id = i.id AND ig.group_id = ?)
+     ORDER BY i.created_at DESC, i.id`,
+    groupId,
+  );
+  let views = rows.map((row) => ({ row, view: itemView(ctx, row, viewerId) }));
+  if (availableOnly) views = views.filter((entry) => entry.view.status === "available");
+  const boxes = groupBoxes(ctx, groupId);
+  const shown = new Set(boxes.map((box) => box.id));
+  return {
+    boxes: boxes.map((box) => boxView(ctx, box, viewerId, views.filter((entry) => entry.row.box_id === box.id).map((entry) => entry.view))),
+    loose: views.filter((entry) => !entry.row.box_id || !shown.has(entry.row.box_id)).map((entry) => entry.view),
+  };
+}
+
+/** One box for one viewer: the owner sees all of it, a member only a box shared with them, and only the inserts they may see. */
+function boxPage(ctx: Ctx, viewerId: string, boxId: string) {
+  const box = boxById(ctx, boxId);
+  if (!box || (box.owner_id !== viewerId && !boxSharedWith(ctx, viewerId, box.id))) throw new HttpError(404, "box not found");
+  return boxView(ctx, box, viewerId, insertsOf(ctx, box.id, viewerId));
+}
+
+/** The changes a PATCH body asks for. Each field is optional and validated. */
+function changesFrom(ctx: Ctx, userId: string, body: Record<string, unknown>): BoxChanges {
+  const changes: BoxChanges = {};
+  if ("name" in body) changes.name = text(body.name, "name", 1, 40);
+  if ("note" in body) changes.note = longText(body.note, "note", 280);
+  if ("color" in body) changes.color = colorValue(body.color);
+  const lendable = lendableValue(body);
+  if (lendable !== undefined) changes.lendable = lendable;
+  if ("groupIds" in body) changes.groupIds = ownerGroupIds(ctx, userId, body.groupIds);
+  if ("shelfId" in body) {
+    if (typeof body.shelfId !== "string") throw new HttpError(400, "shelfId must be text");
+    changes.shelfId = body.shelfId;
+  }
+  return changes;
+}
+
+/** Box routes. Everything that changes data is owner only, and other people's boxes and inserts are 404. */
+export function boxRoutes(): Route[] {
+  return [
+    {
+      method: "POST",
+      path: "/api/boxes",
+      handler(req) {
+        const user = me(req);
+        const body = jsonBody(req);
+        const name = text(body.name, "name", 1, 40);
+        const color = "color" in body ? colorValue(body.color) : BOX_COLORS[0];
+        const lendable = lendableValue(body) ?? false;
+        const groupIds = "groupIds" in body ? ownerGroupIds(req.ctx, user.id, body.groupIds) : [];
+        const box = createBox(req.ctx, user.id, { name, color, lendable, groupIds, shelfId: body.shelfId });
+        return new Reply(201, { box: boxView(req.ctx, box, user.id, []) });
+      },
+    },
+    {
+      method: "GET",
+      path: "/api/boxes/:id",
+      handler: (req) => ({ box: boxPage(req.ctx, me(req).id, req.params.id) }),
+    },
+    {
+      method: "PATCH",
+      path: "/api/boxes/:id",
+      handler(req) {
+        const user = me(req);
+        updateBox(req.ctx, user.id, req.params.id, changesFrom(req.ctx, user.id, jsonBody(req)));
+        return { box: boxPage(req.ctx, user.id, req.params.id) };
+      },
+    },
+    {
+      method: "DELETE",
+      path: "/api/boxes/:id",
+      handler(req) {
+        deleteBox(req.ctx, me(req).id, req.params.id);
+        return { ok: true };
+      },
+    },
+    {
+      method: "PUT",
+      path: "/api/items/:id/box",
+      handler(req) {
+        const user = me(req);
+        const { boxId } = jsonBody(req);
+        if (boxId !== null && typeof boxId !== "string") throw new HttpError(400, "boxId must be text or null");
+        putInBox(req.ctx, user.id, req.params.id, boxId);
+        return { ok: true };
+      },
+    },
+    {
+      method: "GET",
+      path: "/api/groups/:id/shelf",
+      handler(req) {
+        const user = me(req);
+        requireMember(req.ctx, user.id, req.params.id);
+        return groupShelf(req.ctx, user.id, req.params.id, req.query.get("available") === "1");
+      },
+    },
+  ];
+}

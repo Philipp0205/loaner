@@ -61,7 +61,7 @@ test("pull to refresh on Browse: the spinner follows the finger, a new item appe
   assert.equal(await tiles(page).count(), 1, "nothing refreshes by itself");
 
   // Slow the list a little so the loading spinner can be seen.
-  await page.route("**/api/groups/*/items*", async (route) => {
+  await page.route("**/api/groups/*/shelf*", async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 700));
     await route.continue();
   });
@@ -94,7 +94,7 @@ test("a short pull springs back without refreshing, and a pull from a scrolled p
   const { ctx, page, cdp } = await open(ben, "#/browse");
   await tiles(page).first().waitFor();
   let fetches = 0;
-  await page.route("**/api/groups/*/items*", async (route) => {
+  await page.route("**/api/groups/*/shelf*", async (route) => {
     fetches++;
     await route.continue();
   });
@@ -176,7 +176,7 @@ test("a pull inside a group chat does nothing, and pull to refresh still works o
   await page.locator(".ak-chat-composer").waitFor();
   await page.locator(".ak-chat-msg").first().waitFor();
   let refreshes = 0;
-  await page.route("**/api/groups/*/items*", async (route) => {
+  await page.route("**/api/groups/*/shelf*", async (route) => {
     refreshes++;
     await route.continue();
   });

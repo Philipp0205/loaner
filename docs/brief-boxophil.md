@@ -11,6 +11,7 @@ Philipp's friend group jokingly calls its main group the "Eurobox fetishists". A
 - **Inserts are today's items.** An insert is a small bin or tray that sits inside a Eurobox or stands alone. The thing you lend is still one insert, with the same requests, dates, comments and history as today.
 - **Cellar.** Each person has their own cellar. The cellar holds that person's shelves, and the shelves hold their boxes and loose inserts.
 - **Boxes are new and optional.** A box holds inserts, for example a "Camping box" or a "Raclette box". People name their boxes freely.
+- **Box colors.** Each box has one of the seven Eurobox colors: gray, blue, red, green, yellow, black or natural. The owner chooses it per box, and the crate front is drawn in that color. The label stays cream in every color.
 - **Lending is opt-in at two levels.** Each box is lendable or private. Each insert is lendable or private. A private insert inside a lendable box stays private. New boxes and inserts are private by default.
 - **Two ways to borrow from a box.** You can borrow the whole box, or one insert out of it.
 - **What a whole-box loan leaves out.** It leaves out any insert that is out on its own loan, and any private insert. The loan covers the rest of the box.
@@ -68,12 +69,15 @@ CREATE TABLE boxes (
   shelf_id TEXT NOT NULL REFERENCES shelves(id),
   name TEXT NOT NULL,
   note TEXT NOT NULL DEFAULT '',
+  color TEXT NOT NULL DEFAULT 'gray',    -- gray, blue, red, green, yellow, black or natural
   lendable INTEGER NOT NULL DEFAULT 0,   -- 0 private (default), 1 lendable
   position INTEGER NOT NULL,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
 );
 ```
+
+The color is validated against the seven names. The palette for each color lives in one place in the client, `public/boxes/pure.js`.
 
 **Inserts.** Keep the `items` table as the insert. Add three columns:
 
