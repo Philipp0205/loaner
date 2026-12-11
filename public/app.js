@@ -26,8 +26,11 @@ import { icon } from "./icons.js";
 import { considerWhatsNew } from "./whats-new-ui.js";
 import { REFRESH_COPY } from "./refresh/copy.js";
 import { createPullRefresh } from "./refresh/pull.js";
+import { startKeyboardViewport } from "./keyboard/viewport.js";
 
 const { AppKit } = window;
+
+startKeyboardViewport();
 
 AppKit.themeColor.start();
 AppKit.installPrompt.init({
