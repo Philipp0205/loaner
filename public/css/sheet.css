@@ -4,6 +4,21 @@
 .ak-sheet-dock { box-shadow: 0 -1px 0 var(--line); padding-top: var(--s3); }
 .ak-grabber { background: var(--line-strong); }
 
+/*
+ * On-screen keyboard. Android Chrome shrinks only the visual viewport, so the sheet rides up by --kb-inset
+ * and is capped to the visible height. The vars come from keyboard/viewport.js; the fallbacks are the old look.
+ */
+:root { --kb-inset: 0px; --vv-top: 0px; --vv-height: 100dvh; --ak-sheet-max: 1; }
+.ak-sheet {
+  bottom: var(--kb-inset);
+  max-height: calc(var(--vv-height) - var(--ak-sheet-margin, 12px) - var(--ak-safe-top, 0px));
+}
+.ak-sheet.ak-sheet-snaps {
+  height: min(calc(var(--ak-sheet-max) * var(--vv-height)), calc(var(--vv-height) - var(--ak-sheet-margin, 12px) - var(--ak-safe-top, 0px)));
+}
+/* The keyboard covers the home indicator area, so the sheet needs no safe-area padding above it. */
+html.kb-open .ak-sheet { padding-bottom: 20px; }
+
 /* What's new entries */
 .wn-entry + .wn-entry { margin-top: var(--s4); padding-top: var(--s4); border-top: 1px solid var(--line); }
 .wn-date { margin: 0; font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--teal-ink); }
