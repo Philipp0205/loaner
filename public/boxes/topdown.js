@@ -1,0 +1,45 @@
+import { go } from "../state.js";
+import { h } from "../util.js";
+import { BOXES_COPY as COPY } from "./copy.js";
+import { palette, slotColumns } from "./pure.js";
+import { isDark } from "./tile.js";
+
+/** "out · Jonas" for an insert that is out, "in the box" otherwise. Names are text, so h() escapes them. */
+function slotLine(insert) {
+  return insert.slot && insert.slot.state === "out" ? COPY.slotOut(insert.slot.to.name) : COPY.slotIn;
+}
+
+/** The per-insert button: Borrow, Ask when it is out, or Open for the owner. Opens the insert page or its thread. */
+function slotButton(insert, box) {
+  const out = insert.slot && insert.slot.state === "out";
+  if (box.mine) return h("button", { type: "button", "data-slot-open": insert.id, onclick: () => go(`#/item/${insert.id}`) }, COPY.openInsert);
+  if (out) return h("button", { type: "button", class: "slot-ask", "data-slot-ask": insert.id, onclick: () => go(`#/item/${insert.id}/messages`) }, COPY.ask);
+  return h("button", { type: "button", class: "slot-borrow", "data-slot-borrow": insert.id, onclick: () => go(`#/item/${insert.id}`) }, COPY.borrow);
+}
+
+/** One slot of the crate: name, state line, and the button. An insert that is out is an empty dashed slot. */
+function slot(insert, box) {
+  const out = insert.slot && insert.slot.state === "out";
+  return h("div", { class: `slot${out ? " out" : ""}`, "data-slot": insert.id, "data-state": out ? "out" : "in" },
+    h("strong", { class: "slot-name" }, insert.name),
+    h("span", { class: "slot-line" }, slotLine(insert)),
+    box.mine && !insert.lendable ? h("span", { class: "slot-tag", "data-slot-private": "" }, COPY.slotPrivate) : null,
+    slotButton(insert, box),
+  );
+}
+
+/**
+ * The crate seen from above: a frame in the box color with every insert as a tile in a slot. Pure CSS grid, so
+ * it scales with the screen. The colors come from the one palette in pure.js.
+ */
+export function topDown(box) {
+  const p = palette(box.color, isDark());
+  const frame = h("div", {
+    class: "topdown", "data-topdown": "",
+    style: `--td-hi:${p.hi};--td-mid:${p.mid};--td-low:${p.low};--td-edge:${p.edge};--td-cols:${slotColumns(box.inserts.length)}`,
+  }, box.inserts.map((insert) => slot(insert, box)));
+  return h("section", { class: "inside", "data-inside": "" },
+    h("div", { class: "inside-head" }, h("h2", null, COPY.insideHeading), h("span", { class: "muted small" }, COPY.topView)),
+    box.inserts.length ? frame : h("p", { class: "muted" }, box.mine ? COPY.emptyBox : COPY.emptyBoxOther),
+  );
+}

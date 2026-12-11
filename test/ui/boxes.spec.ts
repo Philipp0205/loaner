@@ -142,9 +142,9 @@ test("Browse: a member sees a lendable box with only its lendable inserts, and a
   // The box page: the crate on top and only the insert Bob may see, no owner actions.
   await crate.click();
   await bob.page.getByRole("heading", { level: 1, name: "Raclette box" }).waitFor();
-  const inside = bob.page.locator("[data-box-insert] button.tile");
+  const inside = bob.page.locator("[data-slot]");
   await inside.first().waitFor();
-  assert.deepEqual(await inside.locator(".name").allTextContents(), ["Grill"]);
+  assert.deepEqual(await inside.locator(".slot-name").allTextContents(), ["Grill"]);
   assert.equal(await bob.page.locator("[data-take-out], [data-put-in], [data-box-delete]").count(), 0, "no actions for a non-owner");
   assert.match(await bob.page.locator("main").innerText(), /From Alice/);
 

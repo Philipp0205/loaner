@@ -32,6 +32,7 @@ import { itemRoutes } from "./routes-items.js";
 import { messageRoutes } from "./routes-messages.js";
 import { notificationRoutes } from "./routes-notifications.js";
 import { photoRoutes } from "./photos/routes.js";
+import { loanRoutes } from "./loans/routes.js";
 import { requestRoutes } from "./routes-requests.js";
 import { wantedRoutes } from "./wanted/routes.js";
 import { HttpError, Reply, bearerToken, type Ctx, type Route, type User } from "./types.js";
@@ -101,6 +102,7 @@ export function createApp(deps: AppDeps): http.RequestListener {
     ...commentRoutes(),
     ...photoRoutes(),
     ...requestRoutes(),
+    ...loanRoutes(),
     ...messageRoutes(),
     ...notificationRoutes(),
     ...feedbackRoutes(),

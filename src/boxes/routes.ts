@@ -1,11 +1,12 @@
 import { ITEM_SELECT, VISIBLE, requireMember, type ItemRow } from "../access.js";
 import { all } from "../db.js";
+import { boxHistory } from "../history/store.js";
 import { itemView } from "../routes-items.js";
 import { HttpError, Reply, jsonBody, me, type Ctx, type Route } from "../types.js";
 import { longText, text } from "../validate.js";
 import { BOX_COLORS, boxById, boxGroupIds, boxSharedWith, colorValue, createBox, deleteBox, groupBoxes, ownerGroupIds, putInBox, updateBox, type BoxChanges, type BoxRow } from "./store.js";
 
-type InsertView = ReturnType<typeof itemView>;
+type InsertView = ReturnType<typeof itemView> & { slot?: { state: string; to?: { id: string; name: string }; until?: string } };
 
 /** The lendable flag of a body: absent keeps the fallback, anything but a boolean is a 400. */
 function lendableValue(body: Record<string, unknown>): boolean | undefined {
@@ -20,7 +21,7 @@ export function boxView(ctx: Ctx, box: BoxRow, viewerId: string, inserts: Insert
   return {
     id: box.id,
     name: box.name,
-    note: box.note,
+    note: box.note ?? "",
     color: box.color,
     lendable: !!box.lendable,
     mine: owner,
@@ -38,10 +39,18 @@ function ownerOf(ctx: Ctx, userId: string): { id: string; name: string } {
   return rows[0] ?? { id: userId, name: "?" };
 }
 
-/** My boxes' inserts: every insert in the box for the owner, filtered by the visibility rule for anyone else. */
+/**
+ * My boxes' inserts: every insert in the box for the owner, filtered by the visibility rule for anyone else
+ * (private inserts never reach a non-owner). Each carries its slot for the open-box screen: "in" (free now) or
+ * "out" with who has it and until when.
+ */
 function insertsOf(ctx: Ctx, boxId: string, viewerId: string): InsertView[] {
   const rows = all<ItemRow>(ctx.db, `${ITEM_SELECT} WHERE i.box_id = ? AND ${VISIBLE} ORDER BY i.created_at DESC, i.id`, boxId, viewerId, viewerId);
-  return rows.map((row) => itemView(ctx, row, viewerId));
+  return rows.map((row) => {
+    const view = itemView(ctx, row, viewerId);
+    const slot = view.lent ? { state: "out", to: view.lent.to, until: view.lent.until } : { state: "in" };
+    return { ...view, slot };
+  });
 }
 
 /**
@@ -65,11 +74,11 @@ function groupShelf(ctx: Ctx, viewerId: string, groupId: string, availableOnly: 
   };
 }
 
-/** One box for one viewer: the owner sees all of it, a member only a box shared with them, and only the inserts they may see. */
+/** One box for one viewer: the owner sees all of it, a member only a box shared with them, and only the inserts they may see. Adds the loan history. */
 function boxPage(ctx: Ctx, viewerId: string, boxId: string) {
   const box = boxById(ctx, boxId);
   if (!box || (box.owner_id !== viewerId && !boxSharedWith(ctx, viewerId, box.id))) throw new HttpError(404, "box not found");
-  return boxView(ctx, box, viewerId, insertsOf(ctx, box.id, viewerId));
+  return { ...boxView(ctx, box, viewerId, insertsOf(ctx, box.id, viewerId)), history: boxHistory(ctx, box.id) };
 }
 
 /** The changes a PATCH body asks for. Each field is optional and validated. */

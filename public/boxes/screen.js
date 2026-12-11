@@ -6,8 +6,10 @@ import { go, redraw } from "../state.js";
 import { busy, h, toast } from "../util.js";
 import { BOXES_COPY as COPY } from "./copy.js";
 import { colorPicker, groupLend, renameForm } from "./form.js";
-import { looseInserts } from "./pure.js";
+import { looseInserts, slotCounts } from "./pure.js";
 import { crateFront } from "./tile.js";
+import { historyCard, loanBar } from "./loan.js";
+import { topDown } from "./topdown.js";
 
 /** Back to where the person came from, else to the Cellar. */
 function back(box) {
@@ -16,32 +18,39 @@ function back(box) {
 }
 
 /**
- * The box page, #/box/:id. The owner gets the crate, the inserts and every action. Anyone else sees the crate
- * and only the inserts they may see, with no actions (the open-box screen comes later).
+ * The open-box screen, #/box/:id. Everyone sees the crate header, the top-down view of the inserts they may see
+ * and the loan history. A non-owner gets the sticky Borrow whole box bar. The owner keeps the management actions
+ * below the top-down view.
  */
 export async function renderBox(id) {
   const { box } = await api("GET", `/api/boxes/${id}`);
   const rerender = () => redraw(`#/box/${id}`);
   const head = h("div", { class: "box-head" }, h("button", { class: "link", type: "button", "data-back": "", onclick: () => back(box) }, "\u2190 Back"), h("div", { class: "box-hero" }, crateFront(box)));
   const title = h("div", { class: "box-title" });
-  const parts = [head, title, insertsSection(box, rerender)];
+  const parts = [head, title, topDown(box)];
   showTitle(title, box, rerender);
   if (box.mine) {
     const { shelves } = await api("GET", "/api/cellar");
-    parts.push(putInSection(box, shelves, rerender), actionsSection(box, shelves, rerender));
+    parts.push(insertsSection(box, rerender), putInSection(box, shelves, rerender), actionsSection(box, shelves, rerender));
   }
-  const page = h("div", { class: "detail box-page", "data-box-page": box.id }, parts);
+  parts.push(historyCard(box));
+  const page = h("div", { class: "detail box-page", "data-box-page": box.id }, parts, box.mine ? null : loanBar(box));
   page.dataset.tab = box.mine ? "mine" : "browse";
   return page;
 }
 
-/** The name with the color and who it is from, plus the Rename action for the owner. */
+/** The name with the color, the count line and who it is from, plus the Rename action for the owner. */
 function showTitle(title, box, rerender) {
-  const normal = () => title.replaceChildren(
+  const { total, inside } = slotCounts(box.inserts);
+  // replaceChildren turns a null argument into the text "null", so empty parts are filtered out first.
+  const normal = () => title.replaceChildren(...[
+    h("div", { class: "eyebrow muted small" }, COPY.eyebrow),
     h("div", { class: "title-label" }, h("h1", { "data-box-title": "" }, box.name)),
+    h("p", { class: "muted", "data-box-count": "" }, COPY.headline(total, inside)),
     h("div", { class: "row" }, h("span", { class: "muted small", "data-box-color": box.color }, COPY.colorName[box.color] || box.color), box.mine ? lendTag(box) : null, h("span", { class: "muted small" }, box.mine ? COPY.yours : COPY.from(box.owner.name))),
+    typeof box.note === "string" && box.note.trim() ? h("p", { class: "note", "data-box-note": "" }, box.note) : null,
     box.mine ? h("div", { class: "shelf-actions" }, h("button", { type: "button", "data-box-rename": "", onclick: rename }, COPY.rename)) : null,
-  );
+  ].filter(Boolean));
   const rename = () => title.replaceChildren(renameForm(box.name, async (name) => {
     await api("PATCH", `/api/boxes/${box.id}`, { name });
     toast(COPY.renamed);

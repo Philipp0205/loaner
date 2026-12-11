@@ -106,12 +106,12 @@ test("the shipped changelog is newest first, well formed, and free of em dashes"
   assert.equal(CHANGELOG[0].date, "2026-12-11");
 });
 
-test("the service worker is built on the kit worker at v36 and caches every kit and app file that index.html and landing.html load", () => {
+test("the service worker is built on the kit worker at v37 and caches every kit and app file that index.html and landing.html load", () => {
   const sw = fs.readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
-  assert.equal(/const VERSION = "([^"]+)"/.exec(sw)?.[1], "v36");
-  assert.match(sw, /\/\/ loaner-v36/);
+  assert.equal(/const VERSION = "([^"]+)"/.exec(sw)?.[1], "v37");
+  assert.match(sw, /\/\/ loaner-v37/);
   const paths = [...(/const SHELL = \[([^\]]*)\]/.exec(sw)?.[1] ?? "").matchAll(/"([^"]+)"/g)].map((m) => m[1]);
-  for (const file of ["/cellar/copy.js", "/cellar/pure.js", "/cellar/lend.js", "/cellar/screen.js", "/boxes/copy.js", "/boxes/pure.js", "/boxes/crate.js", "/boxes/tile.js", "/boxes/form.js", "/boxes/select.js", "/boxes/screen.js", "/css/boxes.css", "/eurobox/copy.js", "/eurobox/insert.js", "/whats-new.js", "/changelog.js", "/whats-new-ui.js", "/overlay.js", "/feedback-ui.js", "/css/sheet.css", "/logo.svg", "/messages.js", "/css/messages.css", "/photo-viewer.js", "/css/photo-viewer.css", "/email.js", "/wanted/copy.js", "/wanted/ui.js", "/wanted/detail.js", "/comments/copy.js", "/comments/section.js", "/history/copy.js", "/history/section.js"]) assert.ok(paths.includes(file), file);
+  for (const file of ["/cellar/copy.js", "/cellar/pure.js", "/cellar/lend.js", "/cellar/screen.js", "/boxes/copy.js", "/boxes/pure.js", "/boxes/crate.js", "/boxes/tile.js", "/boxes/form.js", "/boxes/select.js", "/boxes/screen.js", "/boxes/topdown.js", "/boxes/loan.js", "/css/boxes.css", "/eurobox/copy.js", "/eurobox/insert.js", "/whats-new.js", "/changelog.js", "/whats-new-ui.js", "/overlay.js", "/feedback-ui.js", "/css/sheet.css", "/logo.svg", "/messages.js", "/css/messages.css", "/photo-viewer.js", "/css/photo-viewer.css", "/email.js", "/wanted/copy.js", "/wanted/ui.js", "/wanted/detail.js", "/comments/copy.js", "/comments/section.js", "/history/copy.js", "/history/section.js"]) assert.ok(paths.includes(file), file);
   for (const file of ["/", "/app", "/welcome", "/landing.js", "/css/landing.css", "/landing/phone-light.png", "/landing/phone-dark.png", "/landing/shelf-light.png", "/landing/shelf-dark.png", "/icons/mark.svg"]) assert.ok(paths.includes(file), file);
   const loadedBy = (name: string) => {
     const html = fs.readFileSync(new URL(`../public/${name}`, import.meta.url), "utf8");

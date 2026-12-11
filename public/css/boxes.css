@@ -22,3 +22,18 @@
 .box-insert { display: flex; flex-direction: column; align-items: stretch; gap: var(--s1); }
 .box-insert > button:not(.tile) { min-height: 36px; margin: 0 8px; }
 .box-actions { margin-top: var(--s4); }
+/* Open box: the crate seen from above, with the inserts as tiles in slots */
+.eyebrow { letter-spacing: .12em; text-transform: uppercase; font-weight: 700; }
+.inside { margin: var(--s4) 0 var(--s3); }
+.inside-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s2); }
+.topdown { --td-cols: 3; --td-hi: var(--soft); --td-mid: var(--soft); --td-low: var(--soft); --td-edge: var(--line-strong); display: grid; grid-template-columns: repeat(var(--td-cols), minmax(0, 1fr)); gap: var(--s2); padding: var(--s3); border: 3px solid var(--td-edge); border-radius: 10px; background: linear-gradient(var(--td-hi), var(--td-mid)); }
+.slot { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 120px; padding: var(--s2); text-align: center; border: 2px solid var(--td-edge); border-radius: 8px; background: var(--card); color: var(--ink); overflow-wrap: anywhere; }
+.slot.out { border-style: dashed; border-color: var(--ink); opacity: .85; }
+.slot-line { font-size: .8rem; color: var(--muted); }
+.slot-tag { font-size: .7rem; font-weight: 700; text-transform: uppercase; }
+.slot button { min-height: 36px; padding: 0 14px; border-radius: 18px; }
+.slot-borrow { background: var(--fill); color: var(--fill-ink); border: 0; }
+.slot-ask { background: transparent; color: var(--ink); border: 2px solid var(--ink); }
+.box-history { margin-top: var(--s3); }
+.box-chip { display: block; width: 100%; height: 100%; min-height: 48px; border: 2px solid; border-radius: 6px; box-sizing: border-box; }
+.plan-lines p { margin: 0 0 var(--s2); }
