@@ -14,6 +14,8 @@ import { commentsSection } from "./comments/section.js";
 import { createGroupForm } from "./groups.js";
 import { historySection } from "./history/section.js";
 import { photoEl } from "./photo.js";
+import { goBack } from "./nav/back.js";
+import { itemParent } from "./nav/parent.js";
 import { insertFrame, insertFront, shelf } from "./eurobox/insert.js";
 import { photoGallery } from "./photos/gallery.js";
 import { messageButton } from "./messages.js";
@@ -85,7 +87,7 @@ export async function renderItem(id) {
   const parts = [
     h("div", { class: "hero" },
       insertFrame(photoGallery(item), "hero-frame"),
-      h("button", { class: "fab", type: "button", "aria-label": "Back", onclick: () => history_back(item) }, icon("back")),
+      h("button", { class: "fab", type: "button", "aria-label": "Back", onclick: () => goBack(itemParent(item)) }, icon("back")),
     ),
     h("div", { class: "title-label", "data-insert-label": "" }, h("h1", null, item.name)),
     h("div", { class: "row" }, statusPill(item), item.mine ? lendTag(item) : null, item.category ? h("span", { class: "muted small", "data-category": "" }, item.category) : null, item.mine ? h("span", { class: "muted small" }, "Yours") : null),
@@ -122,7 +124,9 @@ export async function renderItem(id) {
 
   parts.push(historySection(history));
   parts.push(commentsSection(item.id));
-  return h("div", { class: "detail" }, parts, bar);
+  const page = h("div", { class: "detail" }, parts, bar);
+  page.dataset.parent = itemParent(item);
+  return page;
 }
 
 /** Sticky bar above the tab bar: the suggested amount on the left, the main action on the right. */
@@ -131,11 +135,6 @@ function stickyBar(item, action) {
     ? h("div", { class: "left" }, h("div", { class: "amt" }, donationLabel(item)), h("div", { class: "sub" }, DONATION_COPY.shortLabel))
     : h("div", { class: "left" }, h("div", { class: "amt" }, "Free"), h("div", { class: "sub" }, "to borrow"));
   return h("div", { class: "bar", "data-bar": "" }, left, action);
-}
-
-function history_back() {
-  if (window.history.length > 1) window.history.back();
-  else go("#/shelf");
 }
 
 function donationNote(item) {

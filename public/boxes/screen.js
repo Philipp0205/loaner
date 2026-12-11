@@ -1,5 +1,7 @@
 import { api } from "../api.js";
 import { lendTag } from "../cellar/screen.js";
+import { goBack } from "../nav/back.js";
+import { boxParent } from "../nav/parent.js";
 import { go, redraw } from "../state.js";
 import { LABELS_COPY } from "../labels/copy.js";
 import { openLabelSheet } from "../labels/sheet.js";
@@ -12,10 +14,9 @@ import { crateFront } from "./tile.js";
 import { historyCard, loanBar, openSheet } from "./loan.js";
 import { topDown } from "./topdown.js";
 
-/** Back to where the person came from, else to the Cellar. */
+/** Back to where the person came from, else to the Cellar (owner) or the Shelf. */
 function back(box) {
-  if (window.history.length > 1) window.history.back();
-  else go(box.mine ? "#/mine" : "#/shelf");
+  goBack(boxParent(box));
 }
 
 /**
@@ -42,6 +43,7 @@ export async function renderBox(id, { borrow = false } = {}) {
   parts.push(historyCard(box));
   const page = h("div", { class: "detail box-page", "data-box-page": box.id }, parts, box.mine ? null : loanBar(box));
   page.dataset.tab = box.mine ? "mine" : "shelf";
+  page.dataset.parent = boxParent(box);
   if (borrow && !box.mine && box.lendable) afterMount(page, () => openSheet(box));
   return page;
 }

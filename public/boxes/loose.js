@@ -2,23 +2,18 @@ import { api } from "../api.js";
 import { tile } from "../browse.js";
 import { insertCard } from "../cellar/screen.js";
 import { shelf as shelfBoard } from "../eurobox/insert.js";
-import { currentGroup, go, redraw } from "../state.js";
+import { goBack } from "../nav/back.js";
+import { currentGroup, redraw } from "../state.js";
 import { h } from "../util.js";
 import { BOXES_COPY as COPY } from "./copy.js";
 import { looseBox } from "./pure.js";
 import { crateFront } from "./tile.js";
 import { topDown } from "./topdown.js";
 
-/** Back to where the person came from, else to `fallback`. */
-function back(fallback) {
-  if (window.history.length > 1) window.history.back();
-  else go(fallback);
-}
-
 /** The crate header of a virtual box: back link, the gray crate, and the name with the count line. No actions. */
 function looseHead(box, fallback) {
   const hero = h("div", { class: "box-head" },
-    h("button", { class: "link", type: "button", "data-back": "", onclick: () => back(fallback) }, COPY.back),
+    h("button", { class: "link", type: "button", "data-back": "", onclick: () => goBack(fallback) }, COPY.back),
     h("div", { class: "box-hero" }, crateFront(box)));
   const title = h("div", { class: "box-title" },
     h("div", { class: "eyebrow muted small" }, COPY.eyebrow),
@@ -47,6 +42,7 @@ export async function renderLooseShelf() {
   const box = looseBox(loose, COPY.looseBox) || { virtual: true, name: COPY.looseBox, color: "gray", mine: false, count: 0, inserts: [] };
   const page = h("div", { class: "detail box-page", "data-virtual-page": "shelf" }, looseHead(box, "#/shelf"), topDown(box), tilesSection(loose));
   page.dataset.tab = "shelf";
+  page.dataset.parent = "#/shelf";
   return page;
 }
 
@@ -65,5 +61,6 @@ export async function renderLooseCellar(shelfId) {
     : h("p", { class: "muted" }, COPY.looseEmpty);
   const page = h("div", { class: "detail box-page", "data-virtual-page": "cellar" }, looseHead(box, "#/mine"), list);
   page.dataset.tab = "mine";
+  page.dataset.parent = "#/mine";
   return page;
 }
