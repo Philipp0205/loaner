@@ -3,7 +3,7 @@ import { photoEl } from "../photo.js";
 import { go } from "../state.js";
 import { busy, h, toast } from "../util.js";
 import { BOXES_COPY as COPY } from "./copy.js";
-import { palette, slotColumns } from "./pure.js";
+import { palette, placeholderLetter, slotColumns } from "./pure.js";
 import { isDark } from "./tile.js";
 
 /** "out · Jonas" for an insert that is out, "in the box" otherwise. Names are text, so h() escapes them. */
@@ -29,14 +29,27 @@ function takeOutButton(insert, rerender) {
   return out;
 }
 
-/** One slot of the crate: thumbnail, name, state line, and the buttons. An insert that is out is an empty dashed slot. */
+/** The square top of a bin: the 480px thumbnail, or a tinted block with the first letter when there is no photo. */
+function binPhoto(insert) {
+  const inner = insert.hasPhoto ? photoEl(insert, "slot-photo", true) : h("span", { class: "slot-letter", "aria-hidden": "true" }, placeholderLetter(insert.name));
+  return h("div", { class: `slot-ph${insert.hasPhoto ? "" : " empty"}`, ...(insert.hasPhoto ? {} : { "data-slot-placeholder": "" }) }, inner);
+}
+
+/** The label strip under the photo: name, state line, and the private tag for the owner. */
+function binLabel(insert, box) {
+  return h("div", { class: "slot-label" },
+    h("strong", { class: "slot-name" }, insert.name),
+    h("small", { class: "slot-line" }, slotLine(insert)),
+    box.mine && !insert.lendable ? h("span", { class: "slot-tag", "data-slot-private": "" }, COPY.slotPrivate) : null,
+  );
+}
+
+/** One photo bin of the crate: square photo, label strip, then the buttons. An insert that is out is dashed and grey. */
 function slot(insert, box, rerender) {
   const out = insert.slot && insert.slot.state === "out";
   return h("div", { class: `slot${out ? " out" : ""}`, "data-slot": insert.id, "data-state": out ? "out" : "in" },
-    insert.hasPhoto ? photoEl(insert, "slot-photo", true) : null,
-    h("strong", { class: "slot-name" }, insert.name),
-    h("span", { class: "slot-line" }, slotLine(insert)),
-    box.mine && !insert.lendable ? h("span", { class: "slot-tag", "data-slot-private": "" }, COPY.slotPrivate) : null,
+    binPhoto(insert),
+    binLabel(insert, box),
     slotButton(insert, box),
     box.mine ? takeOutButton(insert, rerender) : null,
   );

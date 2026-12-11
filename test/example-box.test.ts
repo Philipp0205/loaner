@@ -25,7 +25,7 @@ test("example: a new group gets the Camping box with 6 inserts, owned by the cre
     assert.equal(box.count, 6);
     assert.deepEqual(box.inserts.map((i: any) => i.name).sort(), NAMES);
     assert.equal(box.inserts.find((i: any) => i.name === "Sleeping mats").note, "2 pcs");
-    assert.ok(box.inserts.every((i: any) => i.category === "Camping" && i.photoIds.length === 0));
+    assert.ok(box.inserts.every((i: any) => i.category === "Camping" && i.photoIds.length === 1));
     assert.deepEqual(shelf.loose, []);
     const page = (await ok(app, "GET", `/api/boxes/${box.id}`, { token: alice.token })).box;
     assert.equal(page.example, true);
