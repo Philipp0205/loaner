@@ -1,0 +1,345 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import type { BrowserContext, Page } from "playwright-core";
+import { useLoaner } from "./harness.js";
+import { skipWhatsNew } from "./whats-new-seen.js";
+
+const loaner = useLoaner();
+
+async function call(method: string, url: string, token: string | null, body?: unknown): Promise<any> {
+  const headers: Record<string, string> = token ? { authorization: `Bearer ${token}` } : {};
+  if (body !== undefined) headers["content-type"] = "application/json";
+  const res = await fetch(`${loaner.baseUrl}${url}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  assert.ok(res.ok, `${method} ${url} -> ${res.status}`);
+  return res.json();
+}
+
+type Who = { token: string; ctx: BrowserContext; page: Page };
+
+async function person(name: string, init?: () => void): Promise<Who> {
+  const made = await call("POST", "/api/auth/start", null, { name, email: `${name.toLowerCase()}@example.com` });
+  const ctx = await loaner.phone();
+  await ctx.addInitScript((t) => localStorage.setItem("loaner_token", t), made.token);
+  if (init) await ctx.addInitScript(init);
+  await skipWhatsNew(ctx);
+  return { token: made.token, ctx, page: await ctx.newPage() };
+}
+
+/** Ana owns a lendable Camping box with two inserts, shared with Flat. Ben is in Flat. Cleo is in no group. */
+async function world(init?: () => void) {
+  const ana = await person("Ana", init);
+  const ben = await person("Ben", init);
+  const cleo = await person("Cleo", init);
+  const { group } = await call("POST", "/api/groups", ana.token, { name: "Flat" });
+  await call("POST", `/api/invites/${group.inviteCode}/join`, ben.token);
+  const box = (await call("POST", "/api/boxes", ana.token, { name: "Camping box", color: "green", lendable: true, groupIds: [group.id] })).box;
+  for (const name of ["Zelt", "Lampe"]) {
+    const id = (await call("POST", "/api/items", ana.token, { name, lendable: true, groupIds: [group.id] })).item.id as string;
+    await call("PUT", `/api/items/${id}/box`, ana.token, { boxId: box.id });
+  }
+  const { label } = await call("GET", `/api/boxes/${box.id}/label`, ana.token);
+  return { ana, ben, cleo, group, box, label: label as { token: string; code: string; url: string } };
+}
+
+const app = (hash: string) => `${loaner.baseUrl}/app${hash}`;
+
+test("Owner opens the QR label on a box, sees the code, prints a new one, and the old link stops working", { timeout: 120_000 }, async () => {
+  const w = await world();
+  const { page } = w.ana;
+  const asked: string[] = [];
+  page.on("dialog", (dialog) => asked.push(dialog.message()));
+  await page.goto(app(`#/box/${w.box.id}`));
+  await page.locator("[data-box-label]").click();
+  const sheet = page.locator("[data-label-sheet]");
+  await sheet.waitFor();
+  assert.equal(await sheet.locator("[data-label-code]").innerText(), `Code: ${w.label.code}`);
+  assert.equal(await sheet.locator(".label-qr").getAttribute("data-token"), w.label.token);
+  assert.ok(await sheet.locator(".label-qr svg path").count(), "the QR is drawn");
+  assert.ok(await sheet.getByRole("button", { name: "Print" }).isVisible());
+
+  await sheet.locator("[data-label-new]").click();
+  await page.waitForFunction((old) => document.querySelector("[data-label-code]")?.textContent !== `Code: ${old}`, w.label.code);
+  assert.match(asked.join(" "), /old sticker .*stops working/);
+  const fresh = (await call("GET", `/api/boxes/${w.box.id}/label`, w.ana.token)).label;
+  assert.notEqual(fresh.token, w.label.token);
+  assert.equal(await sheet.locator("[data-label-code]").innerText(), `Code: ${fresh.code}`);
+  assert.equal(await sheet.locator(".label-qr").getAttribute("data-token"), fresh.token);
+
+  // The old sticker: a plain dead end with a link to Scan. The new one opens the box.
+  await page.goto(app(`#/b/${w.label.token}`));
+  await page.reload();
+  const dead = page.locator("[data-dead-label]");
+  await dead.waitFor();
+  assert.equal((await dead.locator("h1").innerText()).trim(), "This label does not work any more or is not shared with you");
+  await dead.locator("[data-dead-scan]").click();
+  await page.locator("[data-scan-page]").waitFor();
+
+  await page.goto(app(`#/b/${fresh.token}`));
+  await page.reload();
+  await page.getByRole("heading", { level: 1, name: "Camping box" }).waitFor();
+  assert.match(page.url(), new RegExp(`#/box/${w.box.id}$`));
+
+  // A member sees the box through the new label, a person outside the group sees the dead end.
+  await w.ben.page.goto(app(`#/b/${fresh.token}`));
+  await w.ben.page.getByRole("heading", { level: 1, name: "Camping box" }).waitFor();
+  await w.cleo.page.goto(app(`#/b/${fresh.token}`));
+  await w.cleo.page.locator("[data-dead-label]").waitFor();
+  for (const who of [w.ana, w.ben, w.cleo]) await who.ctx.close();
+});
+
+test("Print labels: one sticker per ticked box with an svg QR, and an A4 print layout of 2 by 5", { timeout: 120_000 }, async () => {
+  const ana = await person("Ana", () => {
+    (window as any).__prints = 0;
+    window.print = () => { (window as any).__prints += 1; };
+  });
+  const names = Array.from({ length: 11 }, (_, i) => `Box ${i + 1}`);
+  const ids: string[] = [];
+  for (const name of names) ids.push((await call("POST", "/api/boxes", ana.token, { name, color: ["gray", "blue", "red"][ids.length % 3] })).box.id);
+  const { page } = ana;
+  await page.goto(app("#/mine"));
+  await page.locator("[data-print-labels]").click();
+  await page.locator("[data-sticker]").first().waitFor();
+  assert.equal(await page.locator("[data-sticker]").count(), 11, "all ticked by default");
+  assert.equal(await page.locator("[data-sticker-page]").count(), 2, "ten to a page");
+  assert.equal(await page.locator("[data-sticker] .sticker-qr svg path").count(), 11);
+  const first = page.locator("[data-sticker]").first();
+  assert.match(await first.locator("[data-sticker-code]").innerText(), /^Code: [23456789A-HJKMNP-Z]{6}$/);
+  assert.equal(await first.locator(".sticker-name").innerText(), "Box 1");
+  assert.equal(await first.locator(".sticker-brand").innerText(), "Boxophil");
+  assert.ok(await first.locator(".sticker-chip").count(), "a crate color chip");
+  assert.equal(await page.locator("[data-label-count]").innerText(), "11 stickers");
+
+  await page.locator("[data-label-tick]").nth(1).uncheck();
+  await page.waitForFunction(() => document.querySelectorAll("[data-sticker]").length === 10);
+  assert.ok(!(await page.locator("[data-sticker] .sticker-name").allInnerTexts()).includes("Box 2"));
+  await page.locator("[data-tick-none]").click();
+  await page.waitForFunction(() => document.querySelectorAll("[data-sticker]").length === 0);
+  assert.equal(await page.locator("[data-print-sheet]").isDisabled(), true);
+  await page.locator("[data-tick-all]").click();
+  await page.waitForFunction(() => document.querySelectorAll("[data-sticker]").length === 11);
+
+  await page.locator("[data-print-sheet]").click();
+  assert.equal(await page.evaluate(() => (window as any).__prints), 1, "Print calls window.print()");
+
+  // Paper: A4, a 2 by 5 grid of 95 x 54 mm stickers with a 34 mm QR, and no app chrome.
+  await page.emulateMedia({ media: "print" });
+  const layout = await page.evaluate(() => {
+    const px = 96 / 25.4;
+    const grid = document.querySelector("[data-sticker-page]")!;
+    const stickers = [...grid.querySelectorAll<HTMLElement>("[data-sticker]")];
+    const rects = stickers.map((el) => el.getBoundingClientRect());
+    const qr = stickers[0].querySelector(".sticker-qr")!.getBoundingClientRect();
+    const pageRules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]).map((rule) => rule.cssText).filter((text) => text.startsWith("@page"));
+    return {
+      count: stickers.length,
+      columns: new Set(rects.map((r) => Math.round(r.left))).size,
+      rows: new Set(rects.map((r) => Math.round(r.top))).size,
+      width: rects[0].width / px,
+      height: rects[0].height / px,
+      qr: qr.width / px,
+      pageRules,
+      tabbar: [...document.querySelectorAll("nav.ak-tabbar")].some((el) => getComputedStyle(el).display !== "none"),
+      controls: [...document.querySelectorAll("#root .no-print")].some((el) => getComputedStyle(el).display !== "none"),
+    };
+  });
+  assert.equal(layout.count, 10);
+  assert.equal(layout.columns, 2);
+  assert.equal(layout.rows, 5);
+  assert.ok(Math.abs(layout.width - 95) < 0.6 && Math.abs(layout.height - 54) < 0.6, `${layout.width} x ${layout.height} mm`);
+  assert.ok(Math.abs(layout.qr - 34) < 0.6, `${layout.qr} mm QR`);
+  assert.ok(layout.pageRules.some((text) => /size:\s*A4/i.test(text) && /margin/.test(text)), layout.pageRules.join());
+  assert.equal(layout.tabbar, false, "the tab bar is hidden when printing");
+  assert.equal(layout.controls, false, "the buttons are hidden when printing");
+  await ana.ctx.close();
+
+  // One box from its own page: only that sticker.
+  const one = await person("Olga");
+  const boxId = (await call("POST", "/api/boxes", one.token, { name: "Solo" })).box.id;
+  await call("POST", "/api/boxes", one.token, { name: "Other" });
+  await one.page.goto(app(`#/box/${boxId}`));
+  await one.page.locator("[data-box-label]").click();
+  await one.page.locator("[data-label-print]").click();
+  await one.page.locator("[data-sticker]").first().waitFor();
+  assert.deepEqual(await one.page.locator("[data-sticker] .sticker-name").allInnerTexts(), ["Solo"]);
+  assert.match(one.page.url(), new RegExp(`#/labels/${boxId}$`));
+  await one.ctx.close();
+});
+
+test("Scan: a member types the code, gets the box sheet, and opens the box", { timeout: 120_000 }, async () => {
+  const w = await world();
+  const { page } = w.ben;
+  await page.goto(app("#/browse"));
+  await page.locator("[data-scan-button]").click();
+  await page.locator("[data-scan-page]").waitFor();
+  assert.ok(await page.locator("[data-scan-form]").isVisible(), "the typed form is always there");
+  assert.equal(await page.locator("[data-scan-form] .field span").innerText(), "Type the code under the QR");
+
+  // Bad shapes and unknown codes show a message, never a sheet.
+  await page.locator("#scan-code").fill("K7M");
+  await page.locator("[data-scan-find]").click();
+  assert.equal(await page.locator("[data-scan-error]").innerText(), "A code has 6 letters and numbers.");
+  await page.locator("#scan-code").fill("ZZZZZZ");
+  await page.locator("[data-scan-find]").click();
+  await page.getByText("We could not find a box for that code").waitFor();
+  assert.equal(await page.locator("[data-scan-sheet]").count(), 0);
+
+  const typed = `${w.label.code.slice(0, 3)}-${w.label.code.slice(3)}`.toLowerCase();
+  await page.locator("#scan-code").fill(typed);
+  await page.locator("[data-scan-find]").click();
+  const sheet = page.locator("[data-scan-sheet]");
+  await sheet.waitFor();
+  assert.equal(await sheet.locator("[data-scan-name]").innerText(), "Camping box");
+  assert.equal(await sheet.locator("[data-scan-line]").innerText(), "2 inserts \u00b7 Ana's box");
+  assert.ok(await sheet.locator("[data-crate]").count(), "the crate front");
+  assert.deepEqual(await sheet.locator("button").allInnerTexts(), ["Open box", "Borrow whole box"]);
+
+  await sheet.getByRole("button", { name: "Open box" }).click();
+  await page.getByRole("heading", { level: 1, name: "Camping box" }).waitFor();
+  assert.match(page.url(), new RegExp(`#/box/${w.box.id}$`));
+  await page.locator("[data-scan-sheet]").waitFor({ state: "detached" });
+
+  // Borrow whole box opens the box page with the borrow sheet already open.
+  await page.goto(app("#/scan"));
+  await page.locator("#scan-code").fill(w.label.code);
+  await page.locator("[data-scan-find]").click();
+  await page.locator("[data-scan-sheet]").getByRole("button", { name: "Borrow whole box" }).click();
+  await page.locator("#box-request-form").waitFor();
+  assert.match(page.url(), new RegExp(`#/box/${w.box.id}/borrow$`));
+  assert.ok(await page.locator("[data-sheet-plan]").isVisible());
+
+  // The owner gets Open box only.
+  const owner = w.ana.page;
+  await owner.goto(app("#/mine"));
+  await owner.locator("[data-scan-button]").click();
+  await owner.locator("#scan-code").fill(w.label.code);
+  await owner.locator("[data-scan-find]").click();
+  const mine = owner.locator("[data-scan-sheet]");
+  await mine.waitFor();
+  assert.deepEqual(await mine.locator("button").allInnerTexts(), ["Open box"]);
+  assert.equal(await mine.locator("[data-scan-line]").innerText(), "2 inserts \u00b7 Your box");
+
+  // Someone outside the group learns nothing.
+  await w.cleo.page.goto(app("#/scan"));
+  await w.cleo.page.locator("#scan-code").fill(w.label.code);
+  await w.cleo.page.locator("[data-scan-find]").click();
+  await w.cleo.page.getByText("We could not find a box for that code").waitFor();
+  for (const who of [w.ana, w.ben, w.cleo]) await who.ctx.close();
+});
+
+/** Stubs of a camera (a canvas stream) and a QR detector. Set up before the page loads. */
+function cameraStubs(): void {
+  const w = window as any;
+  w.__streams = [] as MediaStream[];
+  w.__asked = 0;
+  w.__calls = 0;
+  navigator.mediaDevices.getUserMedia = async () => {
+    w.__asked += 1;
+    const canvas = document.createElement("canvas");
+    canvas.width = 64;
+    canvas.height = 48;
+    const g = canvas.getContext("2d")!;
+    g.fillStyle = "#246";
+    g.fillRect(0, 0, 64, 48);
+    setInterval(() => g.fillRect(0, 0, 64, 48), 50);
+    const stream = canvas.captureStream(15);
+    w.__streams.push(stream);
+    return stream;
+  };
+  w.BarcodeDetector = class {
+    static async getSupportedFormats() { return ["ean_13", "qr_code"]; }
+    async detect() {
+      w.__calls += 1;
+      // The first few frames show some other QR code, then the sticker.
+      return [{ rawValue: w.__calls <= 3 ? "https://example.org/menu" : w.__label }];
+    }
+  };
+}
+
+test("Scan: the camera path with stubbed getUserMedia and BarcodeDetector ends in the box sheet, and the camera stops on leaving", { timeout: 120_000 }, async () => {
+  const w = await world(cameraStubs);
+  const { page } = w.ben;
+  await page.addInitScript((url) => { (window as any).__label = url; }, w.label.url);
+  await page.goto(app("#/scan"));
+  await page.locator("[data-scan-page]").waitFor();
+  await page.getByText("That QR code is not a Boxophil label.").waitFor();
+  assert.equal(await page.locator("[data-scan-fallback]").isVisible(), false, "no fallback when the camera works");
+  const sheet = page.locator("[data-scan-sheet]");
+  await sheet.waitFor();
+  assert.equal(await sheet.locator("[data-scan-name]").innerText(), "Camping box");
+  assert.equal(await sheet.locator("[data-scan-line]").innerText(), "2 inserts \u00b7 Ana's box");
+  assert.deepEqual(await sheet.locator("button").allInnerTexts(), ["Open box", "Borrow whole box"]);
+  assert.equal(await page.evaluate(() => (window as any).__asked), 1, "the camera was opened once");
+  assert.ok(await page.locator("#scan-video").isVisible());
+  assert.deepEqual(await page.evaluate(() => (window as any).__streams.map((s: MediaStream) => s.getTracks().map((t) => t.readyState))), [["live"]]);
+
+  // While the sheet is up scanning pauses: the detector is not asked again and again.
+  const calls = await page.evaluate(() => (window as any).__calls);
+  await page.waitForTimeout(800);
+  assert.equal(await page.evaluate(() => (window as any).__calls), calls, "paused while the box is shown");
+
+  await sheet.getByRole("button", { name: "Open box" }).click();
+  await page.getByRole("heading", { level: 1, name: "Camping box" }).waitFor();
+  await page.waitForFunction(() => (window as any).__streams.every((s: MediaStream) => s.getTracks().every((t) => t.readyState === "ended")));
+  const after = await page.evaluate(() => (window as any).__calls);
+  await page.waitForTimeout(700);
+  assert.equal(await page.evaluate(() => (window as any).__calls), after, "no detection after leaving the route");
+
+  // The same camera path, leaving by a tab instead of a result, also stops the camera.
+  await page.goto(app("#/scan"));
+  await page.locator("#scan-video").waitFor({ state: "visible" });
+  await page.locator("nav.ak-tabbar").getByRole("button", { name: /You/ }).click();
+  await page.waitForFunction(() => (window as any).__streams.every((s: MediaStream) => s.getTracks().every((t) => t.readyState === "ended")));
+  for (const who of [w.ana, w.ben, w.cleo]) await who.ctx.close();
+});
+
+test("Scan: without BarcodeDetector, or with the camera refused, the fallback text and the typed form show", { timeout: 120_000 }, async () => {
+  // No BarcodeDetector: the camera is not even opened.
+  const plain = await world(() => {
+    const w = window as any;
+    delete w.BarcodeDetector;
+    w.__asked = 0;
+    navigator.mediaDevices.getUserMedia = async () => { w.__asked += 1; throw new Error("not expected"); };
+  });
+  const a = plain.ben.page;
+  await a.goto(app("#/scan"));
+  const fallback = a.locator("[data-scan-fallback]");
+  await fallback.waitFor();
+  assert.equal(await fallback.innerText(), "This browser cannot read QR codes from the camera. Type the code under the QR instead.");
+  assert.equal(await a.evaluate(() => (window as any).__asked), 0);
+  assert.equal(await a.locator("#scan-video").isVisible(), false);
+  await a.locator("#scan-code").fill(plain.label.code);
+  await a.locator("[data-scan-find]").click();
+  await a.locator("[data-scan-sheet]").waitFor();
+  for (const who of [plain.ana, plain.ben, plain.cleo]) await who.ctx.close();
+
+  // A detector but a refused camera.
+  const refused = await world(() => {
+    const w = window as any;
+    w.BarcodeDetector = class {
+      static async getSupportedFormats() { return ["qr_code"]; }
+      async detect() { return []; }
+    };
+    navigator.mediaDevices.getUserMedia = async () => { throw Object.assign(new Error("denied"), { name: "NotAllowedError" }); };
+  });
+  const b = refused.ben.page;
+  await b.goto(app("#/scan"));
+  await b.locator("[data-scan-fallback]").waitFor();
+  assert.equal(await b.locator("[data-scan-fallback]").innerText(), "We need permission to use the camera. Allow it in your browser settings, or type the code under the QR.");
+  assert.ok(await b.locator("[data-scan-form]").isVisible());
+  for (const who of [refused.ana, refused.ben, refused.cleo]) await who.ctx.close();
+
+  // A detector but no camera at all.
+  const none = await world(() => {
+    const w = window as any;
+    w.BarcodeDetector = class {
+      static async getSupportedFormats() { return ["qr_code"]; }
+      async detect() { return []; }
+    };
+    navigator.mediaDevices.getUserMedia = async () => { throw Object.assign(new Error("none"), { name: "NotFoundError" }); };
+  });
+  const c = none.ben.page;
+  await c.goto(app("#/scan"));
+  await c.locator("[data-scan-fallback]").waitFor();
+  assert.equal(await c.locator("[data-scan-fallback]").innerText(), "No camera found on this device. Type the code under the QR instead.");
+  for (const who of [none.ana, none.ben, none.cleo]) await who.ctx.close();
+});

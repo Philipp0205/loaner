@@ -4,6 +4,7 @@ import { BOXES_COPY } from "./boxes/copy.js";
 import { crateTile } from "./boxes/tile.js";
 import { itemBoxPicker } from "./boxes/select.js";
 import { lendTag } from "./cellar/screen.js";
+import { scanButton } from "./labels/scan.js";
 import { alertsBell, tabHead } from "./alerts/bell.js";
 import { DONATION_COPY } from "./donation/copy.js";
 import { donationLabel, hasDonation } from "./donation/label.js";
@@ -47,7 +48,7 @@ export async function renderBrowse() {
     () => skeletonList("tile", 6),
   );
   return h("div", null,
-    tabHead("Browse", h("span", { class: "switch" }, select)),
+    tabHead("Browse", scanButton(), h("span", { class: "switch" }, select)),
     h("div", { class: "chips" }, filter),
     wantedSection(group, () => redraw("#/browse")),
     grid);

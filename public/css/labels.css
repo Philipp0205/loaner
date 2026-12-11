@@ -1,0 +1,58 @@
+/* QR labels: the label sheet, the A4 sticker sheet, Scan and the dead label page. */
+.cellar-tools { margin: 0 0 var(--s3); }
+.cellar-tools button { min-height: 36px; padding: 0 12px; font-size: var(--fs-sm); }
+
+/* The label sheet on the box page */
+.label-sheet { text-align: center; }
+.label-qr .qr { display: inline-block; width: min(70vw, 260px); }
+.label-code { font-size: var(--fs-lg); font-weight: 700; letter-spacing: 0.08em; margin: var(--s2) 0; }
+.qr-svg { display: block; width: 100%; height: auto; }
+
+/* The sticker sheet: stacked and fluid on screen, an exact A4 grid on paper */
+.label-ticks { margin: 0 0 var(--s3); }
+.sticker-grid { display: grid; grid-template-columns: 1fr; gap: var(--s3); margin: 0 0 var(--s4); }
+.sticker {
+  display: flex; align-items: center; gap: 4%; padding: 4%; box-sizing: border-box;
+  aspect-ratio: 95 / 54; background: #fff; color: #000; border: 1px dashed #999; border-radius: 6px; overflow: hidden;
+}
+.sticker-qr { flex: none; width: 36%; }
+.sticker-text { min-width: 0; flex: 1; }
+.sticker-name { font-weight: 750; font-size: 1.1rem; line-height: 1.15; overflow-wrap: anywhere; max-height: 2.4em; overflow: hidden; }
+.sticker-code { font-weight: 800; font-size: 1.35rem; letter-spacing: 0.08em; margin: 0.3em 0; }
+.sticker-foot { display: flex; align-items: center; gap: 6px; font-size: 0.7rem; color: #444; }
+.sticker-chip { width: 14px; height: 10px; border-radius: 2px; border: 1px solid #555; flex: none; }
+
+/* Scan */
+.viewfinder { position: relative; aspect-ratio: 16 / 10; max-height: 38vh; width: 100%; background: var(--cam-bg, #111); border-radius: var(--r-card, 12px); overflow: hidden; display: flex; }
+.viewfinder video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.scan-frame { position: absolute; inset: 18%; border: 3px solid var(--teal, #1aa); border-radius: 14px; pointer-events: none; }
+.scan-fallback { position: relative; margin: auto var(--s4); padding: var(--s3); text-align: center; color: #fff; background: rgb(255 255 255 / 0.12); border-radius: var(--r-card, 12px); }
+.viewfinder:has(.scan-fallback:not(.hidden)) .scan-frame { display: none; }
+.scan-status { min-height: 1.45em; text-align: center; margin: var(--s2) 0; }
+.scan-code { margin: var(--s3) 0; }
+.scan-found-row { display: flex; align-items: center; gap: var(--s3); margin: 0 0 var(--s3); }
+.scan-found-row .crate { flex: none; width: 42%; }
+.scan-found-row h2 { margin: 0; }
+.scan-found .block { display: block; width: 100%; }
+
+.dead-label { text-align: center; padding: var(--s5) 0; }
+.dead-label .button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 var(--s4); text-decoration: none; }
+
+/* The sticker sheet prints on A4 with small margins. @page sits outside @media print, where every browser reads it. */
+@page { size: A4; margin: 8mm; }
+
+@media print {
+  html, body { background: #fff !important; }
+  html.ak-status-strip body::before { display: none; }
+  body > :not(#root) { display: none !important; }
+  #root .no-print, #root .ak-navbar, #root #confirm-banner { display: none !important; }
+  #root main.page { padding: 0 !important; margin: 0 !important; max-width: none !important; }
+  .sticker-grid { grid-template-columns: repeat(2, 95mm); grid-auto-rows: 54mm; gap: 2mm; justify-content: center; margin: 0; break-after: page; }
+  .sticker-grid:last-child { break-after: auto; }
+  .sticker { width: 95mm; height: 54mm; aspect-ratio: auto; padding: 4mm; gap: 4mm; border: 0.2mm dashed #bbb; border-radius: 0; break-inside: avoid; }
+  .sticker-qr { width: 34mm; }
+  .sticker-name { font-size: 14pt; }
+  .sticker-code { font-size: 20pt; }
+  .sticker-foot { font-size: 8pt; }
+  .sticker-chip { width: 5mm; height: 3.5mm; }
+}

@@ -20,6 +20,7 @@ import { boxRoutes } from "./boxes/routes.js";
 import { chatRoutes } from "./chat/routes.js";
 import { createGroupChat, type GroupChat } from "./chat/service.js";
 import { commentRoutes } from "./comments/routes.js";
+import { labelRoutes } from "./labels/routes.js";
 import type { Config } from "./config.js";
 import { get } from "./db.js";
 import { createMailer } from "./mail.js";
@@ -99,6 +100,7 @@ export function createApp(deps: AppDeps): http.RequestListener {
     ...itemRoutes(),
     ...cellarRoutes(),
     ...boxRoutes(),
+    ...labelRoutes(),
     ...commentRoutes(),
     ...photoRoutes(),
     ...requestRoutes(),

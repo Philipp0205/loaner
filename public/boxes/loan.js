@@ -47,7 +47,7 @@ function sheetForm(box, onSent, onDates) {
 }
 
 /** The sheet: which inserts come along for the chosen dates and which stay behind, then dates and a message. */
-function openSheet(box) {
+export function openSheet(box) {
   let control = null;
   const head = h("div", { class: "ak-sheet-head" }, h("div", { class: "ak-grabber" }), h("h2", { id: "box-sheet-title" }, COPY.sheetTitle(box.name)));
   const lines = h("div", { class: "plan-lines", "data-sheet-plan": "" });

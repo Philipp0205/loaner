@@ -75,7 +75,7 @@ function groupShelf(ctx: Ctx, viewerId: string, groupId: string, availableOnly: 
 }
 
 /** One box for one viewer: the owner sees all of it, a member only a box shared with them, and only the inserts they may see. Adds the loan history. */
-function boxPage(ctx: Ctx, viewerId: string, boxId: string) {
+export function boxPage(ctx: Ctx, viewerId: string, boxId: string) {
   const box = boxById(ctx, boxId);
   if (!box || (box.owner_id !== viewerId && !boxSharedWith(ctx, viewerId, box.id))) throw new HttpError(404, "box not found");
   return { ...boxView(ctx, box, viewerId, insertsOf(ctx, box.id, viewerId)), history: boxHistory(ctx, box.id) };

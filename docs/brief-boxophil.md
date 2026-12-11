@@ -163,6 +163,7 @@ Rules:
 ```sql
 CREATE TABLE box_labels (
   token TEXT PRIMARY KEY,          -- random, unguessable, printed as the QR content
+  code TEXT NOT NULL,              -- 6 characters to type, unique among active labels
   box_id TEXT NOT NULL REFERENCES boxes(id) ON DELETE CASCADE,
   created_at INTEGER NOT NULL,
   revoked_at INTEGER               -- set when the owner prints a new label
@@ -210,10 +211,11 @@ Each step is small and can ship on its own.
 - **Lendable insert in a private box.** It shows on the group Shelf on its own, as a loose insert. The private box itself stays hidden.
 - **Domain.** loanso.me stays for now. Nothing gets bought.
 - **Installed apps and push.** The manifest `id` is `/`. With `id`, `start_url`, the origin, the storage keys and the database file name unchanged, installed home-screen apps and push subscriptions keep working. Only the name and icon change. PR 1 does this.
+- **Camera and fallback.** Scan reads QR codes with `BarcodeDetector` where the browser has it (every 250 ms, back camera). Everywhere else, and when the camera is missing or refused, the app shows the camera fallback text. A typed 6 character code printed under the QR works in every browser, and the typed-code form is always shown below the viewfinder. The codes avoid look-alikes (no 0, O, 1, I, L).
+- **Sticker size.** A4 sheet, 2 columns by 5 rows, about 95 x 54 mm per sticker, QR about 34 mm, with the box name, the code, a small color chip and "Boxophil". The QR content is `<origin>/app#/b/<token>`. Printing a new label revokes the old token and code.
 
 ## Open questions
 
-- **QR sticker placement.** On the label slot on the front, as in the mockups, or on a short side next to the handle?
-- **Camera and fallback.** Scanning needs camera permission, and the browser shows a prompt the first time. The app already uses the camera for item photos (`public/camera.js`), so Scan can reuse that code and its fallback message. Is a typed short code printed under the QR enough as a fallback?
+- **QR sticker placement.** The QR sits in the label slot on the front, as in the mockups (decided in PR 6). The only part still open is whether a second sticker on the short side, next to the handle, is useful.
 - **Early return of one insert.** Can one insert from a whole-box loan be returned before the rest of the box?
 - **Requests on the Shelf.** Is it a section on the Shelf screen or a button that opens the current Requests screen?
