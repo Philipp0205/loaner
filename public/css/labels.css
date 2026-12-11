@@ -13,7 +13,7 @@
 .sticker-grid { display: grid; grid-template-columns: 1fr; gap: var(--s3); margin: 0 0 var(--s4); }
 .sticker {
   display: flex; align-items: center; gap: 4%; padding: 4%; box-sizing: border-box;
-  aspect-ratio: 95 / 54; background: #fff; color: #000; border: 1px dashed #999; border-radius: 6px; overflow: hidden;
+  aspect-ratio: 105 / 74.25; background: #fff; color: #000; border: 1px dashed #999; border-radius: 6px; overflow: hidden;
 }
 .sticker-qr { flex: none; width: 36%; }
 .sticker-text { min-width: 0; flex: 1; }
@@ -38,8 +38,8 @@
 .dead-label { text-align: center; padding: var(--s5) 0; }
 .dead-label .button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 var(--s4); text-decoration: none; }
 
-/* The sticker sheet prints on A4 with small margins. @page sits outside @media print, where every browser reads it. */
-@page { size: A4; margin: 8mm; }
+/* The sticker sheet prints on pre-cut A4 label stock (8 per sheet) with no page margins. @page sits outside @media print, where every browser reads it. */
+@page { size: A4; margin: 0; }
 
 @media print {
   html, body { background: #fff !important; }
@@ -47,12 +47,13 @@
   body > :not(#root) { display: none !important; }
   #root .no-print, #root .ak-navbar, #root #confirm-banner { display: none !important; }
   #root main.page { padding: 0 !important; margin: 0 !important; max-width: none !important; }
-  .sticker-grid { grid-template-columns: repeat(2, 95mm); grid-auto-rows: 54mm; gap: 2mm; justify-content: center; margin: 0; break-after: page; }
+  /* Two columns by four rows of 105 x 74.25 mm fill the page exactly: no gaps, no margins. */
+  .sticker-grid { grid-template-columns: repeat(2, 105mm); grid-auto-rows: 74.25mm; gap: 0; margin: 0; width: 210mm; break-after: page; }
   .sticker-grid:last-child { break-after: auto; }
-  .sticker { width: 95mm; height: 54mm; aspect-ratio: auto; padding: 4mm; gap: 4mm; border: 0.2mm dashed #bbb; border-radius: 0; break-inside: avoid; }
-  .sticker-qr { width: 34mm; }
-  .sticker-name { font-size: 14pt; }
-  .sticker-code { font-size: 20pt; }
-  .sticker-foot { font-size: 8pt; }
-  .sticker-chip { width: 5mm; height: 3.5mm; }
+  .sticker { width: 105mm; height: 74.25mm; aspect-ratio: auto; padding: 5mm; gap: 3mm; border: 0; border-radius: 0; break-inside: avoid; }
+  .sticker-qr { width: 60mm; }
+  .sticker-name { font-size: 13pt; max-height: 2.3em; }
+  .sticker-code { font-size: 16pt; margin: 2mm 0; }
+  .sticker-foot { font-size: 9pt; gap: 2mm; }
+  .sticker-chip { width: 6mm; height: 4mm; }
 }

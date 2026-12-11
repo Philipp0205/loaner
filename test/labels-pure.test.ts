@@ -36,10 +36,10 @@ test("scan support: the detector must list qr_code (or not say, in which case it
   assert.equal(cameraProblem(null), "none");
 });
 
-test("sticker sheet: ten per A4 page, ticking and borrowing rules", () => {
-  const boxes = Array.from({ length: 23 }, (_, i) => ({ id: `b${i}` }));
-  assert.equal(PER_PAGE, 10);
-  assert.deepEqual(pages(boxes).map((page: unknown[]) => page.length), [10, 10, 3]);
+test("sticker sheet: eight per A4 page, ticking and borrowing rules", () => {
+  const boxes = Array.from({ length: 19 }, (_, i) => ({ id: `b${i}` }));
+  assert.equal(PER_PAGE, 8);
+  assert.deepEqual(pages(boxes).map((page: unknown[]) => page.length), [8, 8, 3]);
   assert.deepEqual(pages([]), []);
   const some = toggled(new Set(["b1"]), "b2");
   assert.deepEqual([...some], ["b1", "b2"]);
@@ -56,4 +56,5 @@ test("copy: the code line, no em dashes anywhere", () => {
   assert.equal(LABELS_COPY.foundLine(1, "Lea"), "1 insert \u00b7 Lea's box");
   const all = JSON.stringify(Object.values(LABELS_COPY).map((v) => (typeof v === "function" ? (v as (...a: unknown[]) => string)(2, "x") : v)));
   assert.ok(!all.includes("\u2014"));
+  assert.match(LABELS_COPY.sheetHint, /A4.*8.*2 by 4.*100%.*actual size.*None/);
 });
