@@ -5,6 +5,7 @@ import test from "node:test";
 import type { Page } from "playwright-core";
 import { openWelcome, useLoaner } from "./harness.js";
 import { solidPng } from "./png.js";
+import { openCellarLoose } from "./loose-nav.js";
 
 const SHOTS = path.resolve("test/ui/screenshots/camera-add");
 // Fake-camera flags stay local to this spec, so no other spec's browser changes.
@@ -111,7 +112,10 @@ test("Add an item opens the camera, Type it in gives an empty form, a gallery ph
 
   // The owner's card shows the category quietly. Then a new camera view has no leftover draft.
   await page.locator(".ak-tabbar").getByRole("button", { name: "Cellar" }).click();
+  await page.locator(".ak-tabbar").getByRole("button", { name: "Cellar" }).click();
+  await openCellarLoose(page);
   await page.locator("article.card", { hasText: "Drill driver" }).locator("[data-category]", { hasText: "Household" }).waitFor();
+  await page.locator(".ak-tabbar").getByRole("button", { name: "Cellar" }).click();
   await page.getByRole("button", { name: "Add an item" }).click();
   await page.locator("#camera-type").click();
   assert.equal(await page.locator("#item-name").inputValue(), "", "the draft was cleared after the add");
@@ -120,6 +124,7 @@ test("Add an item opens the camera, Type it in gives an empty form, a gallery ph
 
   // Edit keeps working and also has the category field.
   await page.getByRole("button", { name: "Cancel" }).click();
+  await openCellarLoose(page);
   await page.locator("article.card", { hasText: "Drill driver" }).getByRole("button", { name: "Edit" }).click();
   assert.equal(await page.locator("#item-category").inputValue(), "Household");
 

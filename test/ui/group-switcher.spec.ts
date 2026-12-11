@@ -3,6 +3,7 @@ import test from "node:test";
 import type { BrowserContext, Page } from "playwright-core";
 import { useLoaner } from "./harness.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
+import { openShelfLoose } from "./loose-nav.js";
 
 const loaner = useLoaner();
 
@@ -68,7 +69,10 @@ test("the switcher is a button above the title, opens a menu with both groups, a
   const second = first === "Flat 3B" ? "Climbing club" : "Flat 3B";
   const firstItem = first === "Flat 3B" ? "Cordless drill" : "Rope";
   const secondItem = first === "Flat 3B" ? "Rope" : "Cordless drill";
+  await openShelfLoose(page);
   await page.locator("button.tile", { hasText: firstItem }).waitFor();
+  await page.goBack();
+  await button(page).waitFor();
 
   await button(page).click();
   await menu(page).waitFor();
@@ -82,8 +86,11 @@ test("the switcher is a button above the title, opens a menu with both groups, a
 
   await menu(page).getByRole("button", { name: second }).click();
   await menu(page).waitFor({ state: "detached" });
+  await openShelfLoose(page);
   await page.locator("button.tile", { hasText: secondItem }).waitFor();
   assert.equal(await page.locator("button.tile", { hasText: firstItem }).count(), 0, "the Shelf shows the other group");
+  await page.goBack();
+  await button(page).waitFor();
   assert.equal(await nameOf(page), second);
   assert.equal(await button(page).getAttribute("aria-expanded"), "false");
   await ctx.close();

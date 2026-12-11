@@ -107,6 +107,31 @@ export function loanPlan(inserts) {
   };
 }
 
+/**
+ * One insert shaped for the top-down view: a lent insert becomes an "out" slot, so it shows Ask instead of Borrow.
+ * The shelf API reports a lent insert as `status: "lent"` with `lent.to`.
+ */
+export function looseSlot(item) {
+  const out = item.status === "lent" && item.lent;
+  return out ? { ...item, slot: { state: "out", to: out.to } } : { ...item };
+}
+
+/**
+ * The virtual "Loose stuff" box for some loose inserts, or null when there are none. It is a view-only grouping:
+ * it has no id, is never stored and is never sent to the API. `name` comes from copy.js. `mine` says whether the
+ * viewer owns the inserts (the Cellar) so the screen can show owner actions.
+ */
+export function looseBox(inserts, name, mine = false) {
+  if (!inserts.length) return null;
+  return { virtual: true, name, color: "gray", mine, count: inserts.length, inserts: inserts.map(looseSlot) };
+}
+
+/** The crates of a rack: the real boxes first, then the virtual loose box last (only if there are loose inserts). */
+export function crateList(boxes, inserts, name, mine = false) {
+  const loose = looseBox(inserts, name, mine);
+  return loose ? [...boxes, loose] : [...boxes];
+}
+
 /** The columns of the top-down grid: 3 for most boxes, fewer for a tiny one. */
 export function slotColumns(count) {
   return Math.max(1, Math.min(3, count));

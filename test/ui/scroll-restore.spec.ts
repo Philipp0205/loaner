@@ -14,12 +14,12 @@ async function call(method: string, url: string, token: string | null, body?: un
   return res.json();
 }
 
-/** Someone with one group and 24 lendable inserts, so the Shelf and the Cellar both scroll. */
+/** Someone with one group and 24 lendable boxes, so the Shelf and the Cellar both scroll. */
 async function seed(name: string) {
   const token = (await call("POST", "/api/auth/start", null, { name, email: `${name.toLowerCase()}@example.com` })).token as string;
   const group = (await call("POST", "/api/groups", token, { name: "Flat 3B" })).group;
   for (let i = 1; i <= 24; i++) {
-    await call("POST", "/api/items", token, { name: `Insert ${String(i).padStart(2, "0")}`, groupIds: [group.id], lendable: true });
+    await call("POST", "/api/boxes", token, { name: `Box ${String(i).padStart(2, "0")}`, groupIds: [group.id], lendable: true });
   }
   return token;
 }
@@ -44,12 +44,12 @@ async function assertBackAt(page: Page, y: number, label: string) {
   assert.ok(Math.abs(now - y) <= 4, `${label}: back at ${now}, was ${y}`);
 }
 
-/** Scrolls down, opens an insert without moving the page, and returns the scroll position at the moment it opened. */
+/** Scrolls down, opens a box without moving the page, and returns the scroll position at the moment it opened. */
 async function scrollAndOpen(page: Page, target: number, opener: (page: Page) => Promise<number>) {
   await page.evaluate((y) => window.scrollTo(0, y), target);
   const before = await opener(page);
   assert.ok(before > 300, `the page scrolled (${before})`);
-  await page.locator(".hero").waitFor();
+  await page.locator("[data-box-page]").waitFor();
   await nearTop(page);
   return before;
 }
@@ -60,56 +60,58 @@ const clickAt = (el: Element) => {
   (el as HTMLElement).click();
   return y;
 };
-const openShelfItem = (page: Page) => page.locator("button.tile[data-item]").nth(10).evaluate(clickAt);
-const openCellarItem = (page: Page) => page.locator("article[data-item] button", { hasText: "Open" }).nth(8).evaluate(clickAt);
+const openShelfItem = (page: Page) => page.locator("button.crate-tile[data-box]").nth(10).evaluate(clickAt);
+const openCellarItem = (page: Page) => page.locator("button.crate-tile[data-box]").nth(8).evaluate(clickAt);
 
-/** The Shelf is done loading: the tiles and the Wanted list are in, so nothing above the tiles moves later. */
+/** The Shelf is done loading: the crates and the Wanted list are in, so nothing above the crates moves later. */
 async function shelfLoaded(page: Page) {
-  await page.locator("button.tile").nth(23).waitFor();
+  await page.locator("button.crate-tile").nth(23).waitFor();
   await page.locator("[data-wanted-section] .wanted-list > *").first().waitFor();
 }
+
+const back = (page: Page) => page.locator("[data-back]").click();
 
 test("the Shelf comes back at its scroll position after the page Back button, the browser back and a swipe-style history.back()", { timeout: 120_000 }, async () => {
   const { ctx, page } = await signedIn(await seed("Scrollshelf"), "#/shelf");
   await shelfLoaded(page);
 
-  // 1. The Back button on the item page.
+  // 1. The Back button on the box page.
   let before = await scrollAndOpen(page, 700, openShelfItem);
-  await page.getByRole("button", { name: "Back", exact: true }).click();
-  await page.locator("button.tile").first().waitFor();
+  await back(page);
+  await page.locator("button.crate-tile").first().waitFor();
   await assertBackAt(page, before, "Back button");
 
   // 2. The browser back.
   before = await scrollAndOpen(page, 1100, openShelfItem);
   await page.goBack();
-  await page.locator("button.tile").first().waitFor();
+  await page.locator("button.crate-tile").first().waitFor();
   await assertBackAt(page, before, "browser back");
 
   // 3. history.back() from script, which is what a swipe back calls.
   before = await scrollAndOpen(page, 500, openShelfItem);
   await page.evaluate(() => history.back());
-  await page.locator("button.tile").first().waitFor();
+  await page.locator("button.crate-tile").first().waitFor();
   await assertBackAt(page, before, "history.back()");
   await ctx.close();
 });
 
 test("the Cellar comes back at its scroll position after Back, browser back and history.back()", { timeout: 120_000 }, async () => {
   const { ctx, page } = await signedIn(await seed("Scrollcellar"), "#/mine");
-  await page.locator("article[data-item]").nth(23).waitFor();
+  await page.locator("button.crate-tile").nth(23).waitFor();
 
   let before = await scrollAndOpen(page, 900, openCellarItem);
-  await page.getByRole("button", { name: "Back", exact: true }).click();
-  await page.locator("article[data-item]").first().waitFor();
+  await back(page);
+  await page.locator("button.crate-tile").first().waitFor();
   await assertBackAt(page, before, "Back button");
 
   before = await scrollAndOpen(page, 1300, openCellarItem);
   await page.goBack();
-  await page.locator("article[data-item]").first().waitFor();
+  await page.locator("button.crate-tile").first().waitFor();
   await assertBackAt(page, before, "browser back");
 
   before = await scrollAndOpen(page, 600, openCellarItem);
   await page.evaluate(() => history.back());
-  await page.locator("article[data-item]").first().waitFor();
+  await page.locator("button.crate-tile").first().waitFor();
   await assertBackAt(page, before, "history.back()");
   await ctx.close();
 });
@@ -122,10 +124,10 @@ test("tabs still keep their own scroll, a tab tap on the active tab scrolls to t
   await page.evaluate(() => window.scrollTo(0, 800));
   const shelfY = await scrollY(page);
   await tab("Cellar").click();
-  await page.locator("article[data-item]").first().waitFor();
+  await page.locator("button.crate-tile").first().waitFor();
   assert.ok((await scrollY(page)) < 4, "the Cellar starts at the top");
   await tab("Shelf").click();
-  await page.locator("button.tile").first().waitFor();
+  await page.locator("button.crate-tile").first().waitFor();
   await assertBackAt(page, shelfY, "Shelf tab");
 
   await tab("Shelf").click();

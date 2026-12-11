@@ -4,6 +4,7 @@ import type { Page } from "playwright-core";
 import { useLoaner } from "./harness.js";
 import { solidPng } from "./png.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
+import { openShelfLoose } from "./loose-nav.js";
 
 const loaner = useLoaner();
 const SIZE = { width: 390, height: 844 };
@@ -135,6 +136,7 @@ test("a donation in words shows on the item page and the tile", { timeout: 90_00
   const page = await open(max.token, `#/item/${drill.id}`);
   await page.getByText("Suggested donation: a beer", { exact: true }).waitFor();
   await page.goto(`${loaner.baseUrl}/`);
+  await openShelfLoose(page);
   const tile = page.locator("button.tile", { hasText: "Cordless drill" });
   await tile.waitFor();
   assert.equal(await tile.locator(".donation").innerText(), "Suggested donation: a beer");

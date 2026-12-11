@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { Page } from "playwright-core";
 import { bellBadge, openAlerts, openWelcome, useLoaner } from "./harness.js";
+import { openShelfLoose } from "./loose-nav.js";
 
 const loaner = useLoaner();
 const tab = (page: Page, name: string) => page.locator(".ak-tabbar").getByRole("button", { name, exact: false }).click();
@@ -51,6 +52,7 @@ test("comments and loan history on an item, for two members", { timeout: 150_000
   const bobToken = await bob.evaluate(() => localStorage.getItem("loaner_token"));
 
   // Bob opens the item: no comments and no history yet.
+  await openShelfLoose(bob);
   await bob.locator("button.tile", { hasText: "Cordless drill" }).click();
   await bob.getByRole("heading", { level: 1, name: "Cordless drill" }).waitFor();
   await bob.locator("[data-comments-empty]").waitFor();

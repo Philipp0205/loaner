@@ -17,6 +17,19 @@ export function crateFront(box, count = box.count ?? (box.inserts || []).length)
   return holder;
 }
 
+/**
+ * The crate front for the virtual "Loose stuff" box. Looks like any crate (same renderer, gray) but opens `href`
+ * and carries data-virtual-box instead of a box id, because it is not a real box.
+ */
+export function virtualCrateTile(box, href) {
+  return h("button", { class: "crate-tile", type: "button", "data-virtual-box": "", "data-color": box.color, "aria-label": COPY.crateLabel(box.name, box.count), onclick: () => go(href) }, crateFront(box, box.count));
+}
+
+/** One crate of a rack: a real box opens #/box/:id, the virtual one opens `looseHref`. */
+export function rackCrate(box, looseHref) {
+  return box.virtual ? virtualCrateTile(box, looseHref) : crateTile(box);
+}
+
 /** A crate front you can tap to open the box (#/box/:id). */
 export function crateTile(box) {
   const count = box.count ?? (box.inserts || []).length;

@@ -5,6 +5,7 @@ import { renderBrowse, renderItem } from "./browse.js";
 import { renderItemForm } from "./mine.js";
 import { renderCellar } from "./cellar/screen.js";
 import { renderBox } from "./boxes/screen.js";
+import { renderLooseCellar, renderLooseShelf } from "./boxes/loose.js";
 import { renderLabels } from "./labels/sheet.js";
 import { renderLabelLink, renderScan, stopScan } from "./labels/scan.js";
 import { renderCamera, stopCamera } from "./camera.js";
@@ -90,6 +91,8 @@ function showBar() {
 // Requests opens from the Shelf header button, so it is one step deeper in the Shelf tab and highlights Shelf.
 const ROUTES = [
   [/^#\/shelf$/, "shelf", () => renderBrowse(), 0],
+  [/^#\/shelf\/loose$/, "shelf", () => renderLooseShelf(), 1],
+  [/^#\/mine\/shelf\/([^/]+)\/loose$/, "mine", (m) => renderLooseCellar(m[1]), 1],
   [/^#\/item\/([^/]+)\/messages\/([^/]+)$/, "shelf", (m) => renderMessages(m[1], m[2]), 2],
   [/^#\/item\/([^/]+)\/messages$/, "shelf", (m) => renderMessages(m[1], null), 2],
   [/^#\/item\/([^/]+)$/, "shelf", (m) => renderItem(m[1]), 1],

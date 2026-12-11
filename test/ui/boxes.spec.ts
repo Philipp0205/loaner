@@ -3,6 +3,7 @@ import test from "node:test";
 import type { BrowserContext, Page } from "playwright-core";
 import { useLoaner } from "./harness.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
+import { openCellarLoose, openShelfLoose } from "./loose-nav.js";
 
 const loaner = useLoaner();
 
@@ -29,7 +30,11 @@ test("Cellar: make a red box, put an insert in, take it out, delete the box and 
   await call("POST", "/api/items", token, { name: "Tent pegs" });
   await page.goto(`${loaner.baseUrl}/app#/mine`);
   const shelf = page.locator("section.cellar-shelf").first();
-  await shelf.locator("article.card", { hasText: "Tent pegs" }).waitFor();
+  await shelf.locator("[data-virtual-box]").waitFor();
+  await openCellarLoose(page);
+  await page.locator("article.card", { hasText: "Tent pegs" }).waitFor();
+  await page.goBack();
+  await shelf.locator("[data-virtual-box]").waitFor();
 
   await shelf.getByRole("button", { name: "New box" }).click();
   const swatches = shelf.locator("[data-color-swatch]");
@@ -38,7 +43,7 @@ test("Cellar: make a red box, put an insert in, take it out, delete the box and 
   await shelf.locator("[data-box-name]").fill("Camping <b>box</b>");
   await shelf.getByRole("radio", { name: "Red" }).check();
   await shelf.getByRole("button", { name: "Create box" }).click();
-  const crate = shelf.locator("button.crate-tile");
+  const crate = shelf.locator("button.crate-tile[data-box]");
   await crate.waitFor();
   assert.equal(await crate.getAttribute("data-color"), "red");
   assert.match((await crate.locator("svg").textContent()) ?? "", /Camping <b>box<\/b>/, "the name is shown as text, not parsed");
@@ -71,8 +76,10 @@ test("Cellar: make a red box, put an insert in, take it out, delete the box and 
   await page.getByRole("heading", { level: 1, name: "Cellar" }).waitFor();
   assert.match(message, /inserts stay in your Cellar as loose inserts/);
   const after = page.locator("section.cellar-shelf").first();
-  await after.locator("article.card", { hasText: "Tent pegs" }).waitFor();
-  assert.equal(await after.locator("button.crate-tile").count(), 0, "the box is gone");
+  await after.locator("[data-virtual-box]").waitFor();
+  assert.equal(await after.locator("button.crate-tile[data-box]").count(), 0, "the box is gone");
+  await openCellarLoose(page);
+  await page.locator("article.card", { hasText: "Tent pegs" }).waitFor();
   await ctx.close();
 });
 
@@ -110,7 +117,7 @@ test("Cellar: a box can change color, shelf and sharing, and the item form has a
   await ctx.close();
 });
 
-test("Shelf: a member sees a lendable box with only its lendable inserts, and a lendable insert of a private box under Loose stuff", { timeout: 120_000 }, async () => {
+test("Shelf: a member sees a lendable box with only its lendable inserts, and a lendable insert of a private box in the Loose stuff crate", { timeout: 120_000 }, async () => {
   const alice = await person("Alice");
   const bob = await person("Bob");
   const { group } = await call("POST", "/api/groups", alice.token, { name: "Flat 3B" });
@@ -125,19 +132,22 @@ test("Shelf: a member sees a lendable box with only its lendable inserts, and a 
   for (const [id, box] of [[grill, lendableBox.id], [diary, lendableBox.id], [lamp, privateBox.id], [hidden, privateBox.id]]) await call("PUT", `/api/items/${id}/box`, alice.token, { boxId: box });
 
   await bob.page.goto(`${loaner.baseUrl}/app#/shelf`);
-  const crate = bob.page.locator("button.crate-tile");
+  const crate = bob.page.locator("button.crate-tile[data-box]");
   await crate.waitFor();
   assert.equal(await crate.count(), 1, "only the shared lendable box");
   assert.equal(await crate.getAttribute("data-color"), "yellow");
   assert.match((await crate.textContent()) ?? "", /Raclette box/);
   assert.match((await crate.textContent()) ?? "", /1 insert\b/);
-  const loose = bob.page.locator("[data-loose]");
-  assert.equal(await loose.innerText(), "Loose stuff");
+  assert.equal(await bob.page.locator("[data-loose]").count(), 0, "no loose heading any more");
+  assert.equal(await bob.page.locator("[data-virtual-box]").getAttribute("aria-label"), "Loose stuff, 1 insert");
+  await openShelfLoose(bob.page);
   const tiles = bob.page.locator("button.tile");
   await tiles.first().waitFor();
   assert.deepEqual((await tiles.locator(".name").allTextContents()).sort(), ["Lamp"], "the lendable insert of the private box shows loose");
   const body = await bob.page.locator("main").innerText();
   assert.ok(!body.includes("Secret box") && !body.includes("Diary") && !body.includes("Hidden thing"), "nothing private leaks");
+  await bob.page.goBack();
+  await crate.waitFor();
 
   // The box page: the crate on top and only the insert Bob may see, no owner actions.
   await crate.click();

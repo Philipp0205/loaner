@@ -3,7 +3,8 @@ import { tabHead } from "../alerts/bell.js";
 import { icon } from "../icons.js";
 import { BOXES_COPY } from "../boxes/copy.js";
 import { newBoxForm } from "../boxes/form.js";
-import { crateTile } from "../boxes/tile.js";
+import { crateList } from "../boxes/pure.js";
+import { rackCrate } from "../boxes/tile.js";
 import { LABELS_COPY } from "../labels/copy.js";
 import { insertFrame, shelf as shelfBoard } from "../eurobox/insert.js";
 import { photoEl } from "../photo.js";
@@ -63,7 +64,7 @@ function nameForm(value, label, onSave, onCancel) {
   return form;
 }
 
-/** One shelf: its name and actions on top, then its boxes as crate fronts, then its loose inserts. */
+/** One shelf: its name and actions on top, then its boxes as crate fronts, the loose inserts in a virtual crate last. */
 function shelfSection(shelf, shelves, rerender) {
   const head = h("div", { class: "shelf-head" });
   const boxForm = h("div", { class: "box-new" });
@@ -78,11 +79,10 @@ function shelfSection(shelf, shelves, rerender) {
     await rerender();
   }, showHead));
   showHead();
-  const boxes = shelf.boxes || [];
-  const crates = boxes.length ? shelfBoard(boxes.map((box) => crateTile(box)), "crates") : null;
-  const loose = shelf.inserts.length ? shelfBoard(shelf.inserts.map((item) => insertCard(item, rerender)), "stack") : null;
-  const empty = !crates && !loose ? h("p", { class: "muted shelf-empty" }, COPY.emptyShelf) : null;
-  return h("section", { class: "cellar-shelf", "data-shelf-id": shelf.id, "aria-label": shelf.name }, head, boxForm, crates, loose, empty);
+  const crateBoxes = crateList(shelf.boxes || [], shelf.inserts, BOXES_COPY.looseBox, true);
+  const crates = crateBoxes.length ? shelfBoard(crateBoxes.map((box) => rackCrate(box, `#/mine/shelf/${shelf.id}/loose`)), "crates") : null;
+  const empty = !crates ? h("p", { class: "muted shelf-empty" }, COPY.emptyShelf) : null;
+  return h("section", { class: "cellar-shelf", "data-shelf-id": shelf.id, "aria-label": shelf.name }, head, boxForm, crates, empty);
 }
 
 /** Rename, New box, move up, move down and delete. Delete shows only for an empty shelf that is not the last. */
@@ -121,7 +121,7 @@ export function lendTag(item) {
 }
 
 /** One insert on a shelf, with its tag and the usual actions. */
-function insertCard(item, rerender) {
+export function insertCard(item, rerender) {
   const toggle = h("button", { type: "button", onclick: () => busy(toggle, async () => {
     await api("PATCH", `/api/items/${item.id}`, { available: !item.available });
     toast(item.available ? "Paused" : "Available again");
