@@ -1,7 +1,7 @@
 // The shell, caching and update flow come from the app kit worker. This file adds the push handlers.
 importScripts("/app-kit/ak-sw.js");
 
-const VERSION = "v32"; // loaner-v32
+const VERSION = "v33"; // loaner-v33
 const SHELL = [
   "/", "/app", "/welcome",
   "/landing.js", "/css/landing.css", "/landing/phone-light.png", "/landing/phone-dark.png", "/landing/shelf-light.png", "/landing/shelf-dark.png", "/icons/mark.svg",
@@ -21,11 +21,11 @@ const SHELL = [
   "/alerts/copy.js", "/alerts/return.js", "/alerts/bell.js", "/nav/tabs.js",
   "/wanted/copy.js", "/wanted/ui.js", "/wanted/detail.js",
   "/comments/copy.js", "/comments/section.js", "/history/copy.js", "/history/section.js",
-  "/manifest.webmanifest?v=1", "/logo.svg", "/icons/icon-192.png", "/icons/icon-512.png",
+  "/manifest.webmanifest?v=1", "/logo.svg", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/icon.svg", "/icons/apple-touch-icon.png",
 ];
 
 self.addEventListener("push", (event) => {
-  let data = { title: "Loan some", body: "You have a new alert", url: "/", tag: "loaner" };
+  let data = { title: "Boxophil", body: "You have a new alert", url: "/", tag: "loaner" };
   try {
     if (event.data) data = { ...data, ...event.data.json() };
   } catch {

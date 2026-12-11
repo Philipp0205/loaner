@@ -131,7 +131,7 @@ async function joinScreen(code) {
   try {
     group = (await api("GET", `/api/invites/${code}`)).group;
   } catch (e) {
-    return h("main", { class: "page gate" }, intro(), h("div", { class: "card" }, h("h2", null, "This invite link does not work"), h("p", { class: "muted" }, "Ask your friend for a new one."), h("a", { class: "btn", href: "/app" }, "Open Loan some")));
+    return h("main", { class: "page gate" }, intro(), h("div", { class: "card" }, h("h2", null, "This invite link does not work"), h("p", { class: "muted" }, "Ask your friend for a new one."), h("a", { class: "btn", href: "/app" }, "Open Boxophil")));
   }
   const signedIn = !!localStorage.getItem("loaner_token");
   if (signedIn) {

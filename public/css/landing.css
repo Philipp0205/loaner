@@ -1,5 +1,5 @@
 /*
- * Loan some home page. Loads after the kit tokens and /css/tokens.css, so the teal accent, the Inter font
+ * Boxophil home page. Loads after the kit tokens and /css/tokens.css, so the teal accent, the Inter font
  * and the light and dark colours come from there. Mobile first, wider layouts from 860px.
  */
 * { box-sizing: border-box; }

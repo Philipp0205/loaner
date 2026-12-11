@@ -29,9 +29,9 @@ test("the four app icons are PNGs at the sizes the manifest lists", () => {
   }
 });
 
-test("the wordmark heading keeps the name Loan some and hides the image from screen readers", () => {
+test("the wordmark heading keeps the name Boxophil and hides the image from screen readers", () => {
   const util = read("util.js").toString("utf8");
-  assert.match(util, /"aria-label": "Loan some"/);
+  assert.match(util, /"aria-label": "Boxophil"/);
   assert.match(util, /alt: ""/);
   for (const file of ["gate.js", "browse.js"]) assert.match(read(file).toString("utf8"), /wordmarkHeading\(\)/, file);
 });

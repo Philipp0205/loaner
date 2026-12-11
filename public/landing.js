@@ -1,5 +1,5 @@
 /*
- * Loan some home page: entry routing and the invite code form.
+ * Boxophil home page: entry routing and the invite code form.
  *
  * This is a classic script (not a module) and it is loaded in the head without defer or async, so a
  * signed-in or installed visitor is sent to the app before the home page body paints.

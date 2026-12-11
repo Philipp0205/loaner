@@ -108,7 +108,7 @@ test("the confirm link works after a press, the page never uses it on its own, a
   assert.equal(new URL(linkPage.url()).hash, "", "the token is removed from the address bar");
   assert.notEqual((loaner.db.prepare("SELECT email_verified_at AS at FROM users WHERE email = 'vera@example.com'").get() as { at: number | null }).at, null);
 
-  await linkPage.getByRole("link", { name: "Open Loan some" }).click();
+  await linkPage.getByRole("link", { name: "Open Boxophil" }).click();
   await tabbar(linkPage).waitFor();
   assert.equal(await banner(linkPage).count(), 0, "a confirmed address has no banner");
   await linkPage.locator(".ak-tabbar").getByRole("button", { name: "You" }).click();
@@ -293,7 +293,7 @@ test("a lost recovery code: the email link signs in on a new phone and shows a n
   // Open the link, press the button, get in.
   const linkPage = await second.newPage();
   await linkPage.goto(linkFrom(lost[0], "recover"));
-  await linkPage.getByRole("heading", { name: "Sign in to Loan some" }).waitFor();
+  await linkPage.getByRole("heading", { name: "Sign in to Boxophil" }).waitFor();
   assert.equal(await tabbar(linkPage).count(), 0, "opening the link does not sign anyone in");
   await linkPage.getByRole("button", { name: "Sign me in" }).click();
   await linkPage.getByRole("heading", { name: "You are back in" }).waitFor();

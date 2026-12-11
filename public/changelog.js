@@ -7,6 +7,15 @@ import { normalizeEntries } from "./whats-new.js";
  */
 const RAW = [
   {
+    id: "2026-12-10-boxophil",
+    date: "2026-12-10",
+    title: "Loan some is now Boxophil",
+    bullets: [
+      "New name, same app. Your groups and things are all still here, and there is nothing to do.",
+      "New icon: a light Eurobox crate on Eurobox gray. The home screen icon updates by itself, or after you reinstall the app on some phones.",
+    ],
+  },
+  {
     id: "2026-11-30-item-comments-history",
     date: "2026-11-30",
     title: "Comments and loan history",

@@ -45,15 +45,15 @@ const LOW_CONTRAST = `(() => {
   return bad;
 })()`;
 
-/** RGBA of the L stem and of the arrow head in the rendered wordmark image, drawn to a canvas at 2x. */
+/** RGBA of the B stem and of the crate mark in the rendered wordmark image, drawn to a canvas at 2x. */
 const WORDMARK_PIXELS = `(async () => {
   const img = document.querySelector("img.wordmark");
   if (!img.complete) await new Promise((done) => img.addEventListener("load", done, { once: true }));
   const canvas = document.createElement("canvas");
-  canvas.width = 974; canvas.height = 164;
+  canvas.width = 771; canvas.height = 164;
   const ctx = canvas.getContext("2d");
-  ctx.drawImage(img, 0, 0, 974, 164);
-  return { stem: [...ctx.getImageData(15, 80, 1, 1).data], arrow: [...ctx.getImageData(165, 92, 1, 1).data] };
+  ctx.drawImage(img, 0, 0, 771, 164);
+  return { stem: [...ctx.getImageData(232, 80, 1, 1).data], arrow: [...ctx.getImageData(40, 120, 1, 1).data] };
 })()`;
 
 type Pixels = { stem: number[]; arrow: number[] };

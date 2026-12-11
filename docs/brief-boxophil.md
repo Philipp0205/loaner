@@ -36,7 +36,7 @@ The mockups are static HTML drafts with fake example data. Their tab bar still s
 
 ### Icon
 
-Philipp picked variant A: a gray crate front on teal, with a small heart in the handle hole.
+Philipp picked variant A, a gray crate front with a small heart in the handle hole, and then asked for Eurobox gray instead of teal. The shipped icon is a light crate on Eurobox gray (#8f969b, about RAL 7001).
 
 ![Icon variants](mockups/boxophil/icon-variants.png)
 

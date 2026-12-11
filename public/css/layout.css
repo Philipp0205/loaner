@@ -7,7 +7,7 @@
 .page.gate { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
 .page:has(.bar) { padding-bottom: calc(var(--tab-h) + var(--bar-h) + 28px); }
 body:has(#ak-install-prompt) .page { padding-top: var(--s3); }
-/* The kit install banner, in the soft teal card Loan some always used. */
+/* The kit install banner, in the soft teal card Boxophil always used. */
 .ak-ip { --ak-ip-bg: var(--teal-soft); --ak-ip-accent: var(--teal-ink); --ak-ip-accent-fg: var(--ak-accent-ink); --ak-ip-radius: var(--r-card); font-family: var(--font); }
 
 .page-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin: 0 0 var(--s3); }
@@ -46,9 +46,9 @@ body:has(#ak-install-prompt) .page { padding-top: var(--s3); }
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px var(--s3); }
 @media (min-width: 560px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
-/* Tab bar: the kit's .ak-tabbar. Loan some tweaks only. */
+/* Tab bar: the kit's .ak-tabbar. Boxophil tweaks only. */
 .ak-tab svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ak-tab[aria-current="page"] { font-weight: 700; }
 .ak-tab:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ink); }
-/* The kit badge is crimson with white type. Loan some keeps its teal badge with the accent ink. */
+/* The kit badge is crimson with white type. Boxophil keeps its teal badge with the accent ink. */
 .ak-tabbar .ak-badge { background: var(--ak-accent); color: var(--ak-accent-ink); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; }

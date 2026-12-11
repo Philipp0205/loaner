@@ -25,9 +25,9 @@ const { AppKit } = window;
 
 AppKit.themeColor.start();
 AppKit.installPrompt.init({
-  appName: "Loan some",
+  appName: "Boxophil",
   iconUrl: "/icons/icon-192.png",
-  title: "Install Loan some",
+  title: "Install Boxophil",
   text: "Add it to your home screen so it is easy to open.",
   closeLabel: "Not now",
   iosNonSafari: "share-steps",

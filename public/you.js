@@ -37,7 +37,7 @@ function donateButton() {
   const button = kit.button({ url: DONATE_URL, label: "Donate" });
   button.id = "open-donate";
   button.classList.add("block");
-  button.addEventListener("click", () => kit.show({ url: DONATE_URL, appName: "Loan some" }));
+  button.addEventListener("click", () => kit.show({ url: DONATE_URL, appName: "Boxophil" }));
   return button;
 }
 

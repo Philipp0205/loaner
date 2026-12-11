@@ -6,7 +6,7 @@ import { openWelcome, signUp as signUpVia, useLoaner } from "./harness.js";
 const IPHONE_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
 const loaner = useLoaner();
 
-const bannerOf = (page: Page) => page.getByRole("region", { name: "Install Loan some" });
+const bannerOf = (page: Page) => page.getByRole("region", { name: "Install Boxophil" });
 
 /** Signs up through the UI and lands on the screen with no groups yet, a tabbed screen. */
 async function signUp(page: Page, name: string) {
@@ -39,7 +39,7 @@ test("after sign-up the install prompt is on screen, with a close button and a n
   const banner = bannerOf(page);
   await banner.waitFor();
   assert.equal(await page.locator("#ak-install-prompt").count(), 1);
-  await banner.getByText("Install Loan some", { exact: true }).waitFor();
+  await banner.getByText("Install Boxophil", { exact: true }).waitFor();
   await banner.getByRole("button", { name: "Not now" }).waitFor();
   // The app behind it still works: the tab bar buttons are there and the group button is clickable.
   await page.locator(".ak-tabbar").getByRole("button", { name: "You" }).click();

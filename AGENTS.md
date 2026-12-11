@@ -1,4 +1,4 @@
-# Loan some (formerly Loaner)
+# Boxophil (formerly Loan some, before that Loaner)
 
 Invite-only app for lending things to friends. Spec: `docs/brief.md`. Read it before changing anything.
 
