@@ -12,7 +12,10 @@ async function photoUrl(item, photoId, thumb) {
   const key = `${photoId ? photoId : item.id}:${item.photoVersion}:${thumb ? "thumb" : "full"}`;
   if (!urls.has(key)) {
     const base = photoId ? `/api/items/${item.id}/photos/${photoId}` : `/api/items/${item.id}/photo`;
-    urls.set(key, fetchBlob(thumb ? `${base}?thumb=1` : base).then((blob) => (blob ? URL.createObjectURL(blob) : null)));
+    const made = fetchBlob(thumb ? `${base}?thumb=1` : base).then((blob) => (blob ? URL.createObjectURL(blob) : null));
+    urls.set(key, made);
+    // A miss (offline, nothing saved) is not kept, so the next draw tries again.
+    made.then((url) => url || urls.delete(key));
   }
   return urls.get(key);
 }

@@ -1,5 +1,7 @@
 import { api } from "../api.js";
-import { h, toast } from "../util.js";
+import { moveBody } from "../offline/pure.js";
+import { toastSaved } from "../offline/status.js";
+import { h } from "../util.js";
 import { BOXES_COPY as COPY } from "./copy.js";
 import { allBoxes } from "./pure.js";
 
@@ -16,8 +18,8 @@ export async function itemBoxPicker(item, rerender) {
     boxes.map((b) => h("option", { value: b.id }, `${b.name} (${b.shelfName})`)));
   select.value = item.boxId || "";
   select.addEventListener("change", async () => {
-    await api("PUT", `/api/items/${item.id}/box`, { boxId: select.value || null });
-    toast(COPY.boxMoved);
+    const result = await api("PUT", `/api/items/${item.id}/box`, moveBody(item, select.value || null));
+    toastSaved(result, COPY.boxMoved);
     await rerender();
   });
   return h("label", { class: "field" }, h("span", null, COPY.boxSelect), select);

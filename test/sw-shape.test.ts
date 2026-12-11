@@ -9,7 +9,7 @@ test("sw.js imports the kit worker and sets it up for Boxophil", () => {
   const worker = loadWorker();
   assert.deepEqual(worker.imported, ["/app-kit/ak-sw.js"]);
   const options = worker.setupOptions()!;
-  assert.equal(options.version, "v50");
+  assert.equal(options.version, "v51");
   assert.equal(options.prefix, "loaner");
   assert.deepEqual([...options.networkOnly], ["/api/"]);
   assert.equal(options.offlineFallback, "/");
@@ -27,6 +27,31 @@ test("every shell URL is a real file in public/ or one of the server routes", ()
   for (const file of ["/app-kit/ak-native.css", "/app-kit/ak-view-transitions.css", "/app-kit/ak-chat.css", "/app-kit/ak-native.js", "/app-kit/ak-transition.js", "/app-kit/ak-swr.js", "/app-kit/ak-sw-register.js", "/app-kit/ak-chat.js", "/app-kit/ak-chat-links.js", "/kit-staging/chat-room/ak-chat-room.js", "/kit-staging/chat-room/ak-chat-room.css", "/css/native.css", "/css/chat.css", "/chat/copy.js", "/chat/pure.js", "/chat/screen.js", "/groups/copy.js", "/groups/pure.js", "/groups/switcher.js", "/scroll/pure.js", "/scroll/memory.js", "/alerts/copy.js", "/alerts/return.js", "/alerts/bell.js", "/nav/tabs.js", "/refresh/copy.js", "/refresh/pull.js", "/refresh/pure.js", "/wanted/copy.js", "/wanted/ui.js", "/wanted/detail.js", "/comments/copy.js", "/comments/section.js", "/history/copy.js", "/history/section.js", "/kit-staging/mascot/ak-mascot.js", "/kit-staging/mascot/ak-mascot.css", "/css/mascot.css", "/mascot/art.js", "/mascot/copy.js", "/mascot/needs.js", "/mascot/shelf.js"]) {
     assert.ok(shell.includes(file), file);
   }
+});
+
+/** The public paths a module imports statically (import/export ... from, bare import, import()), resolved from its own path. */
+function importsOf(path: string): string[] {
+  const source = fs.readFileSync(new URL(`../public${path}`, import.meta.url), "utf8");
+  const found = [...source.matchAll(/(?:import|export)\s[^"';]*?\sfrom\s*["']([^"']+)["']|import\s*["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/g)];
+  return found.map((m) => m[1] || m[2] || m[3]).filter((spec) => spec.startsWith(".") || spec.startsWith("/")).map((spec) => new URL(spec, `http://x${path}`).pathname);
+}
+
+test("every module reachable from /app.js by static imports is in the shell, so the app never opens blank offline", () => {
+  const shell = new Set<string>([...loadWorker().setupOptions()!.shell].map((url) => url.split("?")[0]));
+  const seen = new Set<string>();
+  const queue = ["/app.js"];
+  while (queue.length) {
+    const path = queue.pop()!;
+    if (seen.has(path)) continue;
+    seen.add(path);
+    queue.push(...importsOf(path));
+  }
+  assert.ok(seen.size > 60, `${seen.size} modules reached`);
+  const missing = [...seen].filter((path) => !shell.has(path));
+  assert.deepEqual(missing, [], "imported by the app but not in SHELL in public/sw.js");
+  const html = fs.readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+  const tags = [...html.matchAll(/(?:src|href)="(\/[^"]+\.(?:js|css))"/g)].map((m) => m[1]);
+  assert.deepEqual(tags.filter((path) => !shell.has(path)), [], "script and stylesheet tags of index.html are in SHELL");
 });
 
 test("install precaches the shell and does not skip waiting, so the page can offer the update", async () => {
@@ -53,7 +78,7 @@ test("activate deletes the old caches, including the pre-kit loaner-v23, and cla
   const worker = loadWorker({
     caches: {
       open: async () => ({ addAll: async () => {} }),
-      keys: async () => ["loaner-v23", "loaner-shell-v50", "loaner-shell-v22", "other-app-cache"],
+      keys: async () => ["loaner-v23", "loaner-shell-v51", "loaner-shell-v22", "other-app-cache"],
       delete: async (key: string) => { deleted.push(key); return true; },
     },
   });

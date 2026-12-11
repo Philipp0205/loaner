@@ -163,10 +163,16 @@ export function deleteBox(ctx: Ctx, userId: string, boxId: string): void {
 /**
  * Puts one of my inserts into one of my boxes (it takes the box's shelf), or takes it out with null (it stays
  * loose on the shelf it is on). Both must be mine, else 404. This and updateBox are the only writers of box_id.
+ * With expectBoxId (a queued offline move), an item that sits somewhere else than expected and is not already
+ * at the target is a 409: another phone moved it, so that change wins.
  */
-export function putInBox(ctx: Ctx, userId: string, itemId: string, boxId: string | null): void {
+export function putInBox(ctx: Ctx, userId: string, itemId: string, boxId: string | null, expectBoxId?: string | null): void {
   tx(ctx.db, () => {
-    if (!get(ctx.db, "SELECT 1 AS x FROM items WHERE id = ? AND owner_id = ?", itemId, userId)) throw new HttpError(404, "item not found");
+    const current = get<{ box_id: string | null }>(ctx.db, "SELECT box_id FROM items WHERE id = ? AND owner_id = ?", itemId, userId);
+    if (!current) throw new HttpError(404, "item not found");
+    if (expectBoxId !== undefined && current.box_id !== expectBoxId && current.box_id !== boxId) {
+      throw new HttpError(409, "changed on another phone");
+    }
     if (boxId === null) {
       run(ctx.db, "UPDATE items SET box_id = NULL WHERE id = ?", itemId);
       return;

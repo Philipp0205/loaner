@@ -142,9 +142,10 @@ export function boxRoutes(): Route[] {
       path: "/api/items/:id/box",
       handler(req) {
         const user = me(req);
-        const { boxId } = jsonBody(req);
+        const { boxId, expectBoxId } = jsonBody(req);
         if (boxId !== null && typeof boxId !== "string") throw new HttpError(400, "boxId must be text or null");
-        putInBox(req.ctx, user.id, req.params.id, boxId);
+        if (expectBoxId !== undefined && expectBoxId !== null && typeof expectBoxId !== "string") throw new HttpError(400, "expectBoxId must be text or null");
+        putInBox(req.ctx, user.id, req.params.id, boxId, expectBoxId);
         return { ok: true };
       },
     },

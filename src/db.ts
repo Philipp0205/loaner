@@ -153,6 +153,12 @@ CREATE TABLE IF NOT EXISTS feedback (
   photo_type TEXT
 );
 CREATE INDEX IF NOT EXISTS feedback_created ON feedback(created_at);
+
+-- The stored reply of a write that carried an Idempotency-Key, so a retry from a phone runs only once.
+CREATE TABLE IF NOT EXISTS idempotency_keys (
+  user_id TEXT NOT NULL, key TEXT NOT NULL, method TEXT NOT NULL, path TEXT NOT NULL,
+  status INTEGER NOT NULL, body TEXT NOT NULL, created_at INTEGER NOT NULL,
+  PRIMARY KEY (user_id, key));
 `;
 
 /** Opens (and creates) the database. ":memory:" for tests. */

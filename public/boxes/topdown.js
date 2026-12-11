@@ -1,7 +1,9 @@
 import { api } from "../api.js";
 import { photoEl } from "../photo.js";
+import { moveBody } from "../offline/pure.js";
+import { toastSaved } from "../offline/status.js";
 import { go } from "../state.js";
-import { busy, h, toast } from "../util.js";
+import { busy, h } from "../util.js";
 import { BOXES_COPY as COPY } from "./copy.js";
 import { palette, placeholderLetter, slotColumns } from "./pure.js";
 import { isDark } from "./tile.js";
@@ -19,11 +21,11 @@ function slotButton(insert, box) {
   return h("button", { type: "button", class: "slot-borrow", "data-slot-borrow": insert.id, onclick: () => go(`#/item/${insert.id}`) }, COPY.borrow);
 }
 
-/** The owner's Take out button: the insert goes loose, then the box is drawn again. */
-function takeOutButton(insert, rerender) {
+/** The owner's Take out button: the insert goes loose, then the box is drawn again. Offline it waits in the outbox. */
+function takeOutButton(insert, box, rerender) {
   const out = h("button", { type: "button", "data-take-out": insert.id, onclick: () => busy(out, async () => {
-    await api("PUT", `/api/items/${insert.id}/box`, { boxId: null });
-    toast(COPY.takenOut);
+    const result = await api("PUT", `/api/items/${insert.id}/box`, moveBody(insert, null, box.id));
+    toastSaved(result, COPY.takenOut);
     await rerender();
   }) }, COPY.takeOut);
   return out;
@@ -51,7 +53,7 @@ function slot(insert, box, rerender) {
     binPhoto(insert),
     binLabel(insert, box),
     slotButton(insert, box),
-    box.mine ? takeOutButton(insert, rerender) : null,
+    box.mine ? takeOutButton(insert, box, rerender) : null,
   );
 }
 
