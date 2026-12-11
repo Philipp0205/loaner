@@ -3,7 +3,7 @@ import test from "node:test";
 
 // Plain browser modules with no DOM at import time.
 // @ts-expect-error plain browser module without types
-import { actionCount, aliasFor } from "../public/nav/pure.js";
+import { actionCount, aliasFor, chatLinkGroup } from "../public/nav/pure.js";
 // @ts-expect-error plain browser module without types
 import { NAV_COPY } from "../public/nav/copy.js";
 
@@ -11,6 +11,12 @@ test("old routes are aliases: #/browse goes to #/shelf, #/cellar to #/mine, new 
   assert.equal(aliasFor("#/browse"), "#/shelf");
   assert.equal(aliasFor("#/cellar"), "#/mine");
   for (const hash of ["#/shelf", "#/mine", "#/requests", "#/scan", "#/browse/x"]) assert.equal(aliasFor(hash), null, hash);
+});
+
+test("a chat link names its group, and nothing else counts as one", () => {
+  assert.equal(chatLinkGroup("#/group/abc123/chat"), "abc123");
+  assert.equal(chatLinkGroup("#/group/abc123/chat/"), "abc123");
+  for (const hash of ["#/chat", "#/group/abc123", "#/group/abc123/chat/x", "#/group//chat", ""]) assert.equal(chatLinkGroup(hash), null, hash);
 });
 
 test("the Requests count is pending plus approved, and ignores lent, returned, declined and cancelled", () => {

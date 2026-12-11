@@ -39,7 +39,7 @@ test("Bo messages Tess about her drill, Tess replies from her request card", { t
   await tess.locator("#group-name").fill("Flat 3B");
   await tess.getByRole("button", { name: "Create group" }).click();
   await tess.locator("#group-switch").waitFor();
-  const groupId = await tess.locator("#group-switch").inputValue();
+  const groupId = (await tess.locator("#group-switch").getAttribute("data-group-id"))!;
   const tessToken = await tess.evaluate(() => localStorage.getItem("loaner_token"));
   const made = await fetch(`${loaner.baseUrl}/api/items`, {
     method: "POST",

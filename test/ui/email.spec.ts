@@ -48,7 +48,7 @@ async function recoverWith(page: Page, code: string) {
 async function assertJoined(page: Page, userId: string, group: string) {
   await tabbar(page).waitFor();
   await page.locator("#group-switch").waitFor();
-  assert.equal(await page.locator("#group-switch option:checked").textContent(), group);
+  assert.equal((await page.locator("#group-switch").textContent())?.trim(), group);
   const row = loaner.db.prepare("SELECT COUNT(*) AS n FROM memberships m JOIN groups g ON g.id = m.group_id WHERE m.user_id = ? AND g.name = ?").get(userId, group) as { n: number };
   assert.equal(row.n, 1, `${userId} is a member of ${group}`);
 }

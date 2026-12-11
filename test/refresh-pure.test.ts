@@ -6,10 +6,11 @@ import { inModal, onChatScreen } from "../public/refresh/pure.js";
 const within = (...selectors: string[]) => ({ closest: (selector: string) => (selectors.includes(selector) ? {} : null) });
 const root = (open: boolean) => ({ classList: { contains: (name: string) => open && name === "ak-sheet-open" } });
 
-test("onChatScreen: true on a group chat, false on Browse, the Chat tab list and other screens", () => {
+test("onChatScreen: true on the Chat tab and a group chat link, false on Shelf and other screens", () => {
   assert.equal(onChatScreen("#/group/abc123/chat"), true);
   assert.equal(onChatScreen("#/group/abc123/chat/"), true);
-  for (const hash of ["#/browse", "#/chat", "#/requests", "#/you", "#/group/abc123", "#/group/abc123/chat/x", ""]) {
+  assert.equal(onChatScreen("#/chat"), true);
+  for (const hash of ["#/browse", "#/requests", "#/you", "#/group/abc123", "#/group/abc123/chat/x", ""]) {
     assert.equal(onChatScreen(hash), false, hash);
   }
 });

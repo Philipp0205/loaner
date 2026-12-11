@@ -14,10 +14,8 @@ body:has(#ak-install-prompt) .page { --page-top: var(--s3); }
 #confirm-banner + div .native-head .ak-navbar { margin-top: 0; }
 .native-title-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0 var(--s3); margin: 0 0 var(--s3); }
 .native-title-row .ak-large-title { padding: var(--s1) 0 var(--s2); min-width: 0; overflow-wrap: anywhere; }
-/* The actions sit right of the title, and drop under it when the Shelf header (Requests, group, bell) is too wide. */
+/* The actions sit right of the title, and drop under it when the Shelf header (Requests, bell) is too wide. */
 .native-title-actions { display: flex; align-items: center; gap: var(--s2); padding-bottom: var(--s2); min-width: 0; max-width: 100%; margin-left: auto; }
-/* The group switcher shrinks with an ellipsis before the header can overflow. */
-.native-title-actions .switch { max-width: none; min-width: 0; }
 
 /* Skeletons: the kit's .ak-skeleton shimmer, shaped like a browse tile and a card. */
 .skel-pic { aspect-ratio: 4 / 3; border-radius: var(--r-card); }

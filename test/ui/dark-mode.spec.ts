@@ -149,7 +149,7 @@ test("dark mode: the main screens stay dark with readable text and no white chro
   await assertDark(page, "shelf, empty");
 
   // A listed item: the tile, then the item page with its sticky bar and back button.
-  const groupId = await page.locator("#group-switch").inputValue();
+  const groupId = (await page.locator("#group-switch").getAttribute("data-group-id"))!;
   const token = await page.evaluate(() => localStorage.getItem("loaner_token"));
   const made = await fetch(`${loaner.baseUrl}/api/items`, {
     method: "POST",
@@ -198,8 +198,8 @@ test("dark mode: the main screens stay dark with readable text and no white chro
   await assertDark(page, "scan");
   await tab(page, "Chat");
   await page.getByRole("heading", { level: 1, name: "Chat" }).waitFor();
-  await page.locator(".chat-row").waitFor();
-  await assertDark(page, "chat list");
+  await page.locator(".ak-chat-composer").waitFor();
+  await assertDark(page, "chat");
   await page.locator("[data-alerts-bell]").click();
   await page.getByRole("heading", { level: 1, name: "Alerts" }).waitFor();
   await assertDark(page, "alerts");

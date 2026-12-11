@@ -5,7 +5,8 @@ import { crateTile } from "./boxes/tile.js";
 import { itemBoxPicker } from "./boxes/select.js";
 import { lendTag } from "./cellar/screen.js";
 import { requestsButton } from "./nav/requests-button.js";
-import { alertsBell, tabHead } from "./alerts/bell.js";
+import { alertsBell, tabHeadWith } from "./alerts/bell.js";
+import { groupSwitcher } from "./groups/switcher.js";
 import { DONATION_COPY } from "./donation/copy.js";
 import { donationLabel, hasDonation } from "./donation/label.js";
 import { commentsSection } from "./comments/section.js";
@@ -16,7 +17,7 @@ import { insertFrame, insertFront, shelf } from "./eurobox/insert.js";
 import { photoGallery } from "./photos/gallery.js";
 import { messageButton } from "./messages.js";
 import { requestCard } from "./requests.js";
-import { go, currentGroup, redraw, setGroup, state } from "./state.js";
+import { go, currentGroup, redraw, state } from "./state.js";
 import { busy, emptyState, fmtDate, h, skeletonList, statusPill, swrList, toast, wordmarkHeading } from "./util.js";
 import { icon } from "./icons.js";
 import { wantedSection } from "./wanted/ui.js";
@@ -31,8 +32,6 @@ export async function renderBrowse() {
       h("div", { class: "card" }, h("h2", { style: "margin-top:0" }, "Start a group"), createGroupForm(() => go("#/shelf"))),
     );
   }
-  const select = h("select", { id: "group-switch", "aria-label": "Group", onchange: (event) => { setGroup(event.target.value); go("#/shelf"); } },
-    state.groups.map((g) => h("option", { value: g.id, selected: g.id === group.id }, g.name)));
   const filter = h("label", { class: "chip" },
     h("input", { type: "checkbox", id: "available-only", checked: state.availableOnly, onchange: (event) => { state.availableOnly = event.target.checked; go("#/shelf"); } }),
     "Available only");
@@ -49,7 +48,7 @@ export async function renderBrowse() {
     () => skeletonList("tile", 6),
   );
   return h("div", null,
-    tabHead("Shelf", requestsButton(), h("span", { class: "switch" }, select)),
+    tabHeadWith(groupSwitcher(() => go("#/shelf")), "Shelf", requestsButton()),
     h("div", { class: "chips" }, filter),
     wantedSection(group, () => redraw("#/shelf")),
     grid);

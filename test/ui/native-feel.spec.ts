@@ -58,7 +58,8 @@ test("native feel: html classes, glass tab bar, and a large title that collapses
   assert.equal(await page.locator(".ak-navbar.ak-collapsed").count(), 0, "at the top the navbar title is hidden");
   assert.ok(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight + 300), "Shelf is taller than the phone");
 
-  await page.evaluate(() => window.scrollTo(0, 400));
+  // 600, not 400: the group switcher row above the title pushes the title down by one row.
+  await page.evaluate(() => window.scrollTo(0, 600));
   await page.locator(".ak-navbar.ak-collapsed").waitFor();
   const bar = await page.locator(".ak-navbar").boundingBox();
   assert.ok(bar && Math.abs(bar.y) < 1, "the navbar stays pinned to the top");
@@ -194,7 +195,7 @@ test("a new service worker shows an update bar, and Reload swaps it in with one 
   // so the update check fetches the real sw.js: different bytes, a new worker, as after a deploy.
   await ctx.route("**/sw.js", async (route) => {
     const res = await route.fetch();
-    await route.fulfill({ response: res, body: (await res.text()).replace('const VERSION = "v39"', 'const VERSION = "v39-old"') });
+    await route.fulfill({ response: res, body: (await res.text()).replace('const VERSION = "v40"', 'const VERSION = "v40-old"') });
   });
   await ctx.addInitScript(() => sessionStorage.setItem("loads", String(Number(sessionStorage.getItem("loads") || 0) + 1)));
 
@@ -203,7 +204,7 @@ test("a new service worker shows an update bar, and Reload swaps it in with one 
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.waitForFunction(() => !!navigator.serviceWorker.controller, undefined, { timeout: 30_000 });
   assert.equal(await page.locator("#sw-update").count(), 0, "a first install is not an update");
-  assert.deepEqual(await page.evaluate(() => caches.keys()), ["loaner-shell-v39-old"]);
+  assert.deepEqual(await page.evaluate(() => caches.keys()), ["loaner-shell-v40-old"]);
 
   await ctx.unroute("**/sw.js");
   await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())!.update(); });
@@ -215,7 +216,7 @@ test("a new service worker shows an update bar, and Reload swaps it in with one 
   await bar.getByRole("button", { name: "Reload" }).click();
   await page.waitForFunction(() => sessionStorage.getItem("loads") === "2", undefined, { timeout: 30_000 });
   await page.locator("button.tile").first().waitFor();
-  await page.waitForFunction(async () => (await caches.keys()).join() === "loaner-shell-v39", undefined, { timeout: 30_000 });
+  await page.waitForFunction(async () => (await caches.keys()).join() === "loaner-shell-v40", undefined, { timeout: 30_000 });
   await page.waitForTimeout(800);
   assert.equal(await page.evaluate(() => sessionStorage.getItem("loads")), "2", "exactly one reload");
   assert.equal(await page.locator("#sw-update").count(), 0, "the bar is gone on the new version");

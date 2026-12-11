@@ -8,18 +8,18 @@ import { renderBox } from "./boxes/screen.js";
 import { renderLabels } from "./labels/sheet.js";
 import { renderLabelLink, renderScan, stopScan } from "./labels/scan.js";
 import { renderCamera, stopCamera } from "./camera.js";
-import { renderChat, stopChat } from "./chat/screen.js";
-import { renderChatList } from "./chat/list.js";
-import { totalUnread, chatSignature, UNREAD_EVENT } from "./chat/pure.js";
+import { renderChatTab, renderChat, stopChat } from "./chat/screen.js";
+import { totalUnread, UNREAD_EVENT } from "./chat/pure.js";
 import { renderRequests } from "./requests.js";
 import { renderMessages } from "./messages.js";
 import { renderAlerts } from "./alerts.js";
 import { renderWanted } from "./wanted/detail.js";
 import { syncBells } from "./alerts/bell.js";
 import { TABS, SCAN_TAB, tabBadges } from "./nav/tabs.js";
-import { aliasFor } from "./nav/pure.js";
+import { aliasFor, chatLinkGroup } from "./nav/pure.js";
+import { arrived, beginNav, manualScroll } from "./scroll/memory.js";
 import { renderYou } from "./you.js";
-import { go, loadGroups, loadMe, redraw, state } from "./state.js";
+import { go, loadGroups, loadMe, redraw, setGroup, state } from "./state.js";
 import { h, listsSettled, toast } from "./util.js";
 import { icon } from "./icons.js";
 import { considerWhatsNew } from "./whats-new-ui.js";
@@ -104,7 +104,7 @@ const ROUTES = [
   [/^#\/scan$/, "scan", () => renderScan(), 0],
   [/^#\/b\/([A-Za-z0-9_-]+)$/, null, (m) => renderLabelLink(m[1]), 1],
   [/^#\/requests$/, "shelf", () => renderRequests(), 1],
-  [/^#\/chat$/, "chat", () => renderChatList(), 0],
+  [/^#\/chat$/, "chat", () => renderChatTab(), 0],
   [/^#\/alerts$/, null, () => renderAlerts(), 1],
   [/^#\/you$/, "you", () => renderYou(), 0],
   [/^#\/group\/([^/]+)\/chat$/, "chat", (m) => renderChat(m[1]), 1],
@@ -201,6 +201,14 @@ async function show() {
     location.replace(renamed);
     return;
   }
+  // A chat link (from an alert or a push) selects that group and opens the Chat tab. A group that is not mine
+  // keeps its own route, which shows the usual error.
+  const linked = chatLinkGroup(hash);
+  if (linked && state.groups.some((group) => group.id === linked)) {
+    setGroup(linked);
+    location.replace("#/chat");
+    return;
+  }
   const found = ROUTES.map(([pattern, tab, view, depth]) => [pattern.exec(hash), tab, view, depth]).find(([match]) => match);
   if (!found) {
     location.replace("#/shelf");
@@ -212,6 +220,8 @@ async function show() {
   stopChat();
   const tapped = tappedTab;
   tappedTab = false;
+  // Remember where the screen we leave was scrolled, before anything below changes the page.
+  const kind = beginNav(tapped);
   const direction = directionFor(depth, tapped);
   // The old screen stays up while the next one loads. Only a first paint shows the spinner.
   if (!root.querySelector(".ak-screen")) {
@@ -231,11 +241,12 @@ async function show() {
     titleHandle?.destroy();
     titleHandle = null;
     root.replaceChildren(h("main", { class: "page ak-screen" }, confirmBanner(), screen));
-    // Moving the highlight restores the scroll the tab had, for a tab tap. Anything else starts at the top.
+    // Moving the highlight restores the scroll the tab had, for a tab tap. Going back restores the scroll the
+    // screen had when it was left. Anything else starts at the top (see scroll/memory.js).
     // A screen can name its own tab (a box page is under Cellar for the owner and Shelf for anyone else).
     const shownTab = screen.dataset?.tab || tab;
     updateBar(shownTab);
-    if (!tapped) window.scrollTo(0, 0);
+    arrived(kind, hash, root);
     const title = root.querySelector(".ak-large-title");
     if (title) titleHandle = AppKit.largeTitle(title, { navbar: root.querySelector(".ak-navbar") });
     lastDepth = depth;
@@ -270,11 +281,10 @@ async function pollUnread() {
   }
 }
 
-/** The unread group chat total now, or what we had if the call fails. A changed list refreshes the Chat tab. */
+/** The unread group chat total now, or what we had if the call fails. The list is kept for the switcher's unread dots. */
 async function pollChat() {
   try {
     const { chats } = await api("GET", "/api/chats");
-    if (location.hash === "#/chat" && chatSignature(chats) !== chatSignature(state.chats)) redraw("#/chat");
     state.chats = chats;
     return totalUnread(chats);
   } catch {
@@ -293,6 +303,7 @@ function showConfirmed() {
 const waitingForConfirm = () => !!state.user && !!state.user.email && !state.user.emailVerifiedAt;
 
 window.addEventListener("hashchange", show);
+manualScroll();
 setInterval(pollUnread, 30_000);
 // A lighter check while the banner is up, so confirming on another phone shows here within seconds.
 setInterval(() => waitingForConfirm() && pollUnread(), 6_000);

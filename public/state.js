@@ -7,7 +7,7 @@ const RECOVERY_KEY = "loaner_recovery";
 export const state = {
   user: null,
   groups: [],
-  // The last Chat tab list, so a poll can tell whether it changed.
+  // The last /api/chats poll, so the group switcher can show unread dots between full refreshes.
   chats: [],
   groupId: localStorage.getItem(GROUP_KEY),
   unread: 0,

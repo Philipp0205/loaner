@@ -1,7 +1,6 @@
 /** Every string the group chat shows. */
 export const CHAT_COPY = {
   title: "Group chat",
-  back: "Back",
   placeholder: "Message the group",
   send: "Send",
   sending: "Sending...",
@@ -13,12 +12,10 @@ export const CHAT_COPY = {
   unmuteHint: "Unmute this chat to get notifications again.",
   nowMuted: "Group chat muted",
   nowUnmuted: "Group chat unmuted",
-  // The Chat tab: the list of group chats.
+  // The Chat tab: its title and the state with no groups.
   listTitle: "Chat",
-  listEmpty: "No messages yet",
   listEmptyTitle: "No group chats yet",
   listEmptyText: "Create or join a group and its chat shows up here.",
-  you: "You",
 };
 
 /** The label of an unread badge, for assistive tech. */

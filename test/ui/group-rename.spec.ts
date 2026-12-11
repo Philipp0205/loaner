@@ -42,7 +42,7 @@ test("a group can be renamed from the You tab, and an empty name is rejected", {
 
   await page.locator(".ak-tabbar").getByRole("button", { name: "Shelf" }).click();
   await page.locator("#group-switch").waitFor();
-  assert.equal(await page.locator("#group-switch option:checked").textContent(), "Studio 4");
+  assert.equal((await page.locator("#group-switch").textContent())?.trim(), "Studio 4");
   assert.deepEqual(errors, []);
   await ctx.close();
 });

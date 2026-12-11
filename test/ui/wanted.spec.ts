@@ -78,7 +78,7 @@ test("a member asks the group, another says I have it, the author is alerted, op
   // The group chat is one tap away.
   await alex.locator("[data-open-chat]").click();
   await alex.locator(".ak-chat-composer").waitFor();
-  assert.match(alex.url(), /#\/group\/[^/]+\/chat$/);
+  assert.match(alex.url(), /#\/chat$/, "the chat link selects the group and shows the Chat tab");
   await alex.goBack();
   await alex.locator("[data-wanted-detail]").waitFor();
 

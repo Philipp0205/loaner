@@ -13,19 +13,8 @@
 /* The base textarea rule sets a tall minimum, which the one-line composer does not want. */
 .ak-chat-input { min-height: 44px; height: 44px; padding: 10px 14px; }
 
-/* The Chat tab list: one row per group, like a messaging inbox. */
-.chat-list { display: flex; flex-direction: column; gap: var(--s2); }
-.chat-row {
-  width: 100%; min-height: 64px; padding: var(--s2) var(--s3); gap: var(--s3);
-  justify-content: flex-start; text-align: left; font-weight: 400;
-  background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card);
-}
-.chat-row .avatar { flex: none; }
-.chat-row-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.chat-row-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chat-row-preview { font-size: var(--fs-sm); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chat-row.unread .chat-row-preview { color: var(--ink); font-weight: 600; }
-.row-badge { flex: none; background: var(--ak-accent); color: var(--ak-accent-ink); min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; }
+/* The Chat tab list is gone: the tab opens the selected group's chat, with the group switcher in its header. */
+.chat-screen .thread-head .grow { display: flex; align-items: center; }
 
 /* The bell in the title row: a 44px round icon button with the unread count on its corner. */
 .bell { position: relative; }

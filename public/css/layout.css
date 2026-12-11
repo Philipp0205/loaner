@@ -18,18 +18,37 @@ body:has(#ak-install-prompt) .page { padding-top: var(--s3); }
 .label { font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin: var(--s5) 0 var(--s2) 4px; }
 .label:first-of-type { margin-top: var(--s3); }
 
-/* Group switcher: a quiet teal control */
-.switch { position: relative; display: inline-flex; align-items: center; max-width: 60%; }
-.switch select {
-  appearance: none; -webkit-appearance: none;
-  width: auto; max-width: 100%; min-height: 44px; padding: 0 14px 0 0;
-  border: 0; background: none; box-shadow: none; border-radius: 0;
-  color: var(--teal); font: 600 var(--fs-sm)/1.2 var(--font);
-  text-align: right; text-overflow: ellipsis; cursor: pointer;
+/* Group switcher: the group name with a chevron above the large title, and a popover menu under it */
+.head-switch { margin: 0; min-width: 0; }
+.group-switch { position: relative; display: inline-block; max-width: 100%; }
+.group-switch-btn, .group-switch-name {
+  display: inline-flex; align-items: center; gap: 2px; max-width: 100%;
+  font: 600 var(--fs-md, 1rem)/1.2 var(--font); color: var(--ink);
 }
-.switch::after { content: "\25BE"; position: absolute; right: 0; color: var(--teal); font-size: var(--fs-sm); pointer-events: none; }
-.switch select:focus { box-shadow: none; }
-.switch:has(select:focus-visible) { border-radius: 8px; box-shadow: var(--ring); }
+.group-switch-btn {
+  appearance: none; -webkit-appearance: none; min-height: 44px; margin: 0; padding: 0 4px 0 0;
+  border: 0; background: none; box-shadow: none; border-radius: 8px; cursor: pointer;
+}
+.group-switch-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.group-switch:not(:has(button)) { min-height: 44px; display: inline-flex; align-items: center; }
+.group-switch-btn svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.group-switch-btn:focus-visible { box-shadow: var(--ring); }
+.group-switch-btn .unread-dot { margin-left: 4px; }
+.unread-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
+.group-menu {
+  position: absolute; z-index: 40; left: 0; top: calc(100% + 4px);
+  min-width: 220px; max-width: min(320px, calc(100vw - 2 * var(--gutter)));
+  display: flex; flex-direction: column; padding: 6px; border-radius: 14px;
+  background: var(--card); box-shadow: 0 12px 40px rgb(0 0 0 / 0.3), 0 0 0 1px var(--line);
+}
+.group-menu-item {
+  appearance: none; -webkit-appearance: none; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  width: 100%; min-height: 44px; margin: 0; padding: 10px 12px; border: 0; border-radius: 10px;
+  background: none; box-shadow: none; color: var(--ink); font: 500 1rem/1.2 var(--font); text-align: left; cursor: pointer;
+}
+.group-menu-item.on { background: var(--bg); font-weight: 700; }
+.group-menu-item:focus-visible { box-shadow: var(--ring); }
+.group-menu-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Chip toggle: a real checkbox laid over the chip */
 .chips { display: flex; gap: var(--s2); margin: 0 0 var(--s3); }
