@@ -91,7 +91,7 @@ const USED = [
 ];
 
 test("the Boxophil tokens load after the kit tokens and only recolour (and set the font) inside the scheme blocks", () => {
-  const allowed = /^--(ak-(accent|accent-2|accent-strong|accent-ink|font)|line-strong|teal-ink|teal-soft|amber-ink|amber-soft|red-soft)$/;
+  const allowed = /^--(ak-(accent|accent-2|accent-strong|accent-ink|font)|line-strong|teal-ink|teal-soft|amber-ink|amber-soft|red-soft|crate|crate-hi|crate-lo|crate-line|rib|label|label-ink|label-muted|label-accent|shelf-board|rack-post)$/;
   const schemeBlocks = loanerRules.filter((rule) => rule.media || rule.selectors.some((s) => s.startsWith("html[data-ak-scheme")));
   assert.ok(schemeBlocks.length >= 3, "dark, light media and forced light blocks");
   for (const rule of schemeBlocks) {
@@ -112,13 +112,13 @@ test("a page that forces a scheme gets the same colours as a phone in that schem
 });
 
 test("the teal accent and Inter font survive the kit, and the old names alias the kit tokens", () => {
-  assert.equal(L("ak-accent"), "#00857a");
-  assert.equal(L("ak-accent-2"), "#00857a");
-  assert.equal(L("ak-accent-strong"), "#00857a");
+  assert.equal(L("ak-accent"), "#1f5e9e");
+  assert.equal(L("ak-accent-2"), "#1f5e9e");
+  assert.equal(L("ak-accent-strong"), "#1f5e9e");
   assert.equal(L("ak-accent-ink"), "#ffffff");
-  assert.equal(D("ak-accent"), "#2bb3a3");
-  assert.equal(D("ak-accent-2"), "#2bb3a3");
-  assert.equal(D("ak-accent-strong"), "#2bb3a3");
+  assert.equal(D("ak-accent"), "#78aee8");
+  assert.equal(D("ak-accent-2"), "#78aee8");
+  assert.equal(D("ak-accent-strong"), "#78aee8");
   assert.equal(D("ak-accent-ink"), "#000000");
   for (const t of [L, D]) {
     assert.match(t("font"), /^Inter, /);
@@ -132,14 +132,14 @@ test("the teal accent and Inter font survive the kit, and the old names alias th
   }
   assert.equal(L("bg"), "#ffffff");
   assert.equal(L("ink"), "#000000");
-  assert.equal(L("teal-ink"), "#006b62");
-  assert.equal(L("teal-soft"), "#e3f3f1");
+  assert.equal(L("teal-ink"), "#1a4f86");
+  assert.equal(L("teal-soft"), "#e7eef7");
   assert.equal(D("bg"), "#000000");
   assert.equal(D("ink"), "#ffffff");
   assert.match(read("css/tokens.css"), /font-family:\s*"Inter"/, "the Inter font face is still declared");
 });
 
-test("dark surfaces are dark, ink is light, and the teal brand is still teal", () => {
+test("dark surfaces are dark, ink is light, and the Eurobox blue brand is still blue", () => {
   assert.ok(luminance(D("bg")) < 0.03, "dark bg is near black");
   assert.ok(luminance(D("card")) < 0.05, "dark card is dark");
   assert.ok(luminance(D("soft")) < 0.05, "dark soft surface is dark");
@@ -149,7 +149,26 @@ test("dark surfaces are dark, ink is light, and the teal brand is still teal", (
   assert.notEqual(D("teal-ink"), L("teal-ink"));
   for (const hex of [D("teal-ink"), L("teal-ink"), D("teal"), L("teal")]) {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-    assert.ok(g > r && b > r, `${hex} stays teal`);
+    assert.ok(b > r && b > g, `${hex} is blue`);
+  }
+});
+
+test("the Eurobox crate and shelf tokens exist in both schemes and their text stays AA", () => {
+  const names = ["crate", "crate-hi", "crate-lo", "crate-line", "rib", "label", "label-ink", "label-muted", "label-accent", "shelf-board", "rack-post"];
+  const blocks = loanerRules.filter((rule) => rule.media || rule.selectors.some((s) => s.startsWith("html[data-ak-scheme")));
+  for (const rule of blocks) for (const name of names) assert.ok(`--${name}` in rule.vars, `${rule.selectors.join(", ")} sets --${name}`);
+  assert.equal(L("crate"), "#c3c7ca");
+  assert.equal(D("crate"), "#5c6267");
+  assert.equal(L("crate-line"), "#5f6368");
+  assert.equal(D("crate-line"), "#2c3034");
+  assert.equal(L("shelf-board"), "#d9c7a3");
+  assert.equal(D("shelf-board"), "#6b5a3e");
+  assert.equal(L("rack-post"), "#8f969b");
+  assert.equal(D("rack-post"), "#4b5157");
+  for (const t of [L, D]) {
+    for (const fg of ["label-ink", "label-muted", "label-accent"]) {
+      assert.ok(contrast(t(fg), t("label")) >= 4.5, `${fg} on the label strip`);
+    }
   }
 });
 
@@ -307,8 +326,8 @@ test("logo.svg keeps the light ink and teal crate mark, and lightens only the le
   const darkFill = /\.ink\s*\{\s*fill:\s*(#[0-9A-Fa-f]{6})/.exec(svg)?.[1] ?? "";
   assert.ok(contrast(darkFill, D("bg")) >= 4.5, "dark lettering is readable on the dark page");
   assert.ok(contrast("#1A2E33", L("bg")) >= 4.5, "light lettering is readable on the light page");
-  assert.match(svg, /<stop offset="0%" stop-color="#2BB3A3"\/>/);
-  assert.match(svg, /<stop offset="100%" stop-color="#00857A"\/>/);
+  assert.match(svg, /<stop offset="0%" stop-color="#A3A9AE"\/>/);
+  assert.match(svg, /<stop offset="100%" stop-color="#6C7378"\/>/);
   const firstInk = svg.indexOf('class="ink"');
   const mark = svg.slice(0, firstInk);
   assert.ok(mark.includes('fill="url(#teal)"'), "the teal mark comes first");
@@ -323,7 +342,8 @@ test("the dark mode and app kit entries are in What's new", async () => {
   assert.equal(dark.title, "Dark mode");
   const kit = CHANGELOG.find((item) => item.id === "2026-11-15-app-kit");
   assert.ok(kit, "the app kit entry is kept");
-  assert.equal(CHANGELOG[0].id, "2026-12-10-boxophil", "the newest entry is the rename one");
+  assert.equal(CHANGELOG[0].id, "2026-12-11-eurobox-look", "the newest entry is the Eurobox look one");
+  assert.ok(CHANGELOG.some((item) => item.id === "2026-12-10-boxophil"), "the rename entry is kept");
   assert.ok(CHANGELOG.some((item) => item.id === "2026-11-30-item-comments-history"), "the comments and history entry is kept");
   assert.ok(CHANGELOG.some((item) => item.id === "2026-11-30-wanted"), "the wanted entry is kept");
   assert.ok(CHANGELOG.some((item) => item.id === "2026-11-30-chat-ptr"), "the chat pull to refresh entry is kept");

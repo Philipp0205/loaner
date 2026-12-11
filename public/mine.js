@@ -5,6 +5,7 @@ import { DONATION_COPY } from "./donation/copy.js";
 import { donationInputValue, hasDonation } from "./donation/label.js";
 import { donationFields, parseDonation } from "./donation/parse.js";
 import { photoEl } from "./photo.js";
+import { insertFrame, shelf } from "./eurobox/insert.js";
 import { PHOTO_COPY } from "./photos/copy.js";
 import { photoPicker } from "./photos/picker.js";
 import { go, redraw, state, stayedPut } from "./state.js";
@@ -24,7 +25,7 @@ export async function renderMine() {
     `mine:${state.user.id}`,
     () => api("GET", "/api/items/mine"),
     ({ items }) => (items.length
-      ? items.map((item) => mineCard(item, rerender))
+      ? shelf(items.map((item) => mineCard(item, rerender)), "stack")
       : emptyState("Nothing listed yet", "Got a drill, a tent or a board game gathering dust? Add it and choose who can borrow it.")),
     () => skeletonList("card", 3),
   );
@@ -40,7 +41,7 @@ function mineCard(item, rerender) {
   const groupNames = item.groupIds.map((id) => (state.groups.find((g) => g.id === id) || { name: "?" }).name).join(", ");
   return h("article", { class: "card", "data-item": item.id },
     h("div", { class: "req-head" },
-      h("div", { class: "thumb" }, photoEl(item)),
+      h("div", { class: "thumb" }, insertFrame(photoEl(item))),
       h("div", { class: "grow" }, h("h3", null, item.name), h("p", { class: "req-meta" }, `Shared with ${groupNames}`), item.category ? h("p", { class: "req-meta", "data-category": "" }, item.category) : null, statusPill(item)),
     ),
     h("div", { class: "acts" },

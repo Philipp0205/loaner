@@ -121,7 +121,7 @@ test("the wordmark letters go light in dark mode and the teal arrow does not cha
   assert.ok(Math.abs(dark.stem[0] - 232) < 8 && Math.abs(dark.stem[1] - 240) < 8, `dark lettering is the off-white ink: ${dark.stem}`);
   for (const arrow of [light.arrow, dark.arrow]) {
     assert.equal(arrow[3], 255);
-    assert.ok(arrow[1] > 110 && arrow[0] < 80 && arrow[2] > 100, `the arrow is teal: ${arrow}`);
+    assert.ok(Math.abs(arrow[0] - arrow[2]) < 30 && luminanceOf(arrow) > 90 && luminanceOf(arrow) < 190, `the mark is Eurobox gray: ${arrow}`);
   }
   assert.deepEqual(dark.arrow, light.arrow, "the arrow is identical in both schemes");
 });

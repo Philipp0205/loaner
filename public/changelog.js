@@ -7,6 +7,15 @@ import { normalizeEntries } from "./whats-new.js";
  */
 const RAW = [
   {
+    id: "2026-12-11-eurobox-look",
+    date: "2026-12-11",
+    title: "The Eurobox look",
+    bullets: [
+      "Your things now look like Eurobox inserts on a shelf.",
+      "The accent colour is now Eurobox blue.",
+    ],
+  },
+  {
     id: "2026-12-10-boxophil",
     date: "2026-12-10",
     title: "Loan some is now Boxophil",

@@ -61,7 +61,7 @@ const shot = async (page: Page, name: string) => {
 };
 
 for (const size of SIZES) {
-  test(`shelf browse at ${size.width}px: Inter loaded, nothing leaves the origin, 4:5 photos, lent badge, 44px targets`, { timeout: 60_000 }, async () => {
+  test(`shelf browse at ${size.width}px: Inter loaded, nothing leaves the origin, square photos, lent badge, 44px targets`, { timeout: 60_000 }, async () => {
     const { max } = await seed();
     const { page, hosts } = await open(max.token, size);
     await page.locator("button.tile", { hasText: "2-person tent" }).waitFor();
@@ -77,7 +77,7 @@ for (const size of SIZES) {
     assert.deepEqual([...hosts], [new URL(loaner.baseUrl).host], "no request leaves the origin");
 
     for (const r of await page.locator(".tile img.photo").evaluateAll((els) => els.map((el) => el.getBoundingClientRect()))) {
-      assert.ok(Math.abs(r.width / r.height - 4 / 5) < 0.02, `tile photo is 4:5 (${r.width}x${r.height})`);
+      assert.ok(Math.abs(r.width / r.height - 1) < 0.02, `tile photo is a square window (${r.width}x${r.height})`);
     }
     assert.equal(await page.locator(".tile .lent-badge").innerText(), "Lent");
     assert.match(await page.locator(".tile", { hasText: "2-person tent" }).innerText(), /With Sophie \u00b7 back \d{1,2} \w{3}/);
