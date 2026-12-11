@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 // @ts-expect-error plain browser module without types
-import { CODE_ALPHABET, PER_PAGE, canBorrowWhole, cameraProblem, isCodeShape, normalizeCode, pages, readsQr, ticked, toggled, tokenFromScan } from "../public/labels/pure.js";
+import { CODE_ALPHABET, PER_PAGE, canBorrowWhole, cameraProblem, fitSize, isCodeShape, normalizeCode, pages, readsQr, ticked, toggled, tokenFromScan } from "../public/labels/pure.js";
 // @ts-expect-error plain browser module without types
 import { LABELS_COPY } from "../public/labels/copy.js";
 
@@ -34,6 +34,14 @@ test("scan support: the detector must list qr_code (or not say, in which case it
   assert.equal(cameraProblem({ name: "SecurityError" }), "permission");
   assert.equal(cameraProblem({ name: "NotFoundError" }), "none");
   assert.equal(cameraProblem(null), "none");
+});
+
+test("fitSize: keeps the base when the word fits, scales down linearly, never below the minimum", () => {
+  assert.equal(fitSize(30, 100, 120, 18), 30, "fits");
+  assert.equal(fitSize(30, 120, 120, 18), 30, "exactly fits");
+  assert.equal(fitSize(30, 200, 100, 18), 18, "half would be 15, clamped to the minimum");
+  assert.equal(fitSize(30, 150, 100, 18), 20, "scaled to fit");
+  assert.equal(fitSize(30, 1000, 100, 18), 18, "far too wide stays at the minimum");
 });
 
 test("sticker sheet: eight per A4 page, ticking and borrowing rules", () => {

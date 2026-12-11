@@ -17,9 +17,10 @@
 }
 .sticker-qr { flex: none; width: 36%; }
 .sticker-text { min-width: 0; flex: 1; }
-.sticker-name { font-weight: 750; font-size: 1.1rem; line-height: 1.15; overflow-wrap: anywhere; max-height: 2.4em; overflow: hidden; }
-.sticker-code { font-weight: 800; font-size: 1.35rem; letter-spacing: 0.08em; margin: 0.3em 0; }
-.sticker-foot { display: flex; align-items: center; gap: 6px; font-size: 0.7rem; color: #444; }
+/* The name is the dominant text; the code and foot are small and quiet. */
+.sticker-name { font-weight: 800; --name-screen-size: 1.4rem; font-size: var(--name-screen-size); line-height: 1.1; overflow-wrap: break-word; max-height: 4.4em; overflow: hidden; }
+.sticker-code { font-weight: 400; font-size: 0.72rem; letter-spacing: 0.08em; color: #666; white-space: nowrap; margin: 0.5em 0 0.3em; }
+.sticker-foot { display: flex; align-items: center; gap: 6px; font-size: 0.65rem; color: #666; }
 .sticker-chip { width: 14px; height: 10px; border-radius: 2px; border: 1px solid #555; flex: none; }
 
 /* Scan */
@@ -50,10 +51,10 @@
   /* Two columns by four rows of 105 x 74.25 mm fill the page exactly: no gaps, no margins. */
   .sticker-grid { grid-template-columns: repeat(2, 105mm); grid-auto-rows: 74.25mm; gap: 0; margin: 0; width: 210mm; break-after: page; }
   .sticker-grid:last-child { break-after: auto; }
-  .sticker { width: 105mm; height: 74.25mm; aspect-ratio: auto; padding: 5mm; gap: 3mm; border: 0; border-radius: 0; break-inside: avoid; }
-  .sticker-qr { width: 60mm; }
-  .sticker-name { font-size: 13pt; max-height: 2.3em; }
-  .sticker-code { font-size: 16pt; margin: 2mm 0; }
-  .sticker-foot { font-size: 9pt; gap: 2mm; }
+  .sticker { width: 105mm; height: 74.25mm; aspect-ratio: auto; padding: 5mm; gap: 2.5mm; border: 0; border-radius: 0; break-inside: avoid; }
+  .sticker-qr { width: 50mm; }
+  .sticker-name { --name-print-size: 22pt; font-size: var(--name-print-size); max-height: 4.4em; }
+  .sticker-code { font-size: 9pt; margin: 3mm 0 1.5mm; }
+  .sticker-foot { font-size: 8pt; gap: 2mm; }
   .sticker-chip { width: 6mm; height: 4mm; }
 }

@@ -51,6 +51,15 @@ export function pages(boxes, perPage = PER_PAGE) {
   return out;
 }
 
+/**
+ * The title size that keeps its longest word on one line: basePx if the word fits the column, else the largest
+ * size (linear scale) that fits, never below minPx. Below minPx the word may break (CSS break-word fallback).
+ */
+export function fitSize(basePx, longestWordPx, columnPx, minPx) {
+  if (!(longestWordPx > columnPx)) return basePx;
+  return Math.max(minPx, (basePx * columnPx) / longestWordPx);
+}
+
 /** The ids after ticking or unticking one. Order of the list is kept by the caller, so this returns a Set. */
 export function toggled(ids, id) {
   const next = new Set(ids);

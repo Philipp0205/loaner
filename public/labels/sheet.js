@@ -4,8 +4,47 @@ import { showSheet } from "../overlay.js";
 import { go } from "../state.js";
 import { busy, h, largeTitleHead, toast } from "../util.js";
 import { LABELS_COPY as COPY } from "./copy.js";
-import { pages, ticked, toggled } from "./pure.js";
+import { fitSize, pages, ticked, toggled } from "./pure.js";
 import { qrSvgFor } from "./qr.js";
+
+const PX_PER_MM = 96 / 25.4;
+const PRINT_BASE_PX = (22 * 96) / 72;
+const PRINT_MIN_PX = (14 * 96) / 72;
+const PRINT_COLUMN_PX = (105 - 2 * 5 - 50 - 2.5) * PX_PER_MM;
+const SCREEN_MIN_RATIO = 0.6;
+
+/** Width in px of the longest space-separated word of a title, measured with a canvas at the given font. */
+function longestWordPx(text, font, ctx) {
+  ctx.font = font;
+  return Math.max(0, ...text.split(/\s+/).map((word) => ctx.measureText(word).width));
+}
+
+/**
+ * Shrinks a title only when its longest word is wider than its column. Paper and screen have different column
+ * widths and sizes, so each is fitted on its own: print from the known mm sizes (column 42.5 mm, 22 pt base),
+ * screen from the element's own width. Results go into CSS custom properties that the print and screen rules use.
+ */
+function fitTitle(el, ctx) {
+  const style = getComputedStyle(el);
+  const family = style.fontFamily;
+  const text = el.textContent;
+  const printBase = longestWordPx(text, `${style.fontWeight} ${PRINT_BASE_PX}px ${family}`, ctx);
+  el.style.setProperty("--name-print-size", `${fitSize(PRINT_BASE_PX, printBase, PRINT_COLUMN_PX, PRINT_MIN_PX)}px`);
+  const screenBase = parseFloat(style.fontSize);
+  const screenWord = longestWordPx(text, `${style.fontWeight} ${screenBase}px ${family}`, ctx);
+  el.style.setProperty("--name-screen-size", `${fitSize(screenBase, screenWord, el.clientWidth, screenBase * SCREEN_MIN_RATIO)}px`);
+}
+
+/** Fits every sticker title in the sheet. Waits for fonts so the measuring uses the real face. */
+async function fitTitles(sheet) {
+  await document.fonts?.ready;
+  if (!sheet.isConnected) return;
+  const ctx = document.createElement("canvas").getContext("2d");
+  for (const el of sheet.querySelectorAll(".sticker-name")) {
+    el.style.removeProperty("--name-screen-size");
+    fitTitle(el, ctx);
+  }
+}
 
 /**
  * Closes a sheet, then goes to a route. Closing a sheet makes the kit step history back by one (its own popstate),
@@ -31,7 +70,7 @@ function qrNode(url, className = "qr") {
   return holder;
 }
 
-/** One sticker: QR, box name, the short code in large letters, a crate color chip and the app name. */
+/** One sticker: QR, box name large, the short code small and quiet, a crate color chip and the app name. */
 function sticker(box, label) {
   const chip = h("span", { class: "sticker-chip", "data-color": box.color, role: "img", "aria-label": COPY.colorChip(box.color) });
   chip.style.background = palette(box.color, false).mid;
@@ -39,7 +78,7 @@ function sticker(box, label) {
     qrNode(label.url, "sticker-qr"),
     h("div", { class: "sticker-text" },
       h("div", { class: "sticker-name" }, box.name),
-      h("div", { class: "sticker-code", "data-sticker-code": "" }, COPY.code(label.code)),
+      h("div", { class: "sticker-code", "data-sticker-code": "" }, label.code),
       h("div", { class: "sticker-foot" }, chip, h("span", { class: "sticker-brand" }, COPY.brand))));
 }
 
@@ -116,11 +155,14 @@ export async function renderLabels(onlyId = null) {
     await loadLabels(chosen, labels);
     if (mine !== latest) return;
     sheet.replaceChildren(...pages(chosen).map((page) => h("div", { class: "sticker-grid", "data-sticker-page": "" }, page.map((box) => sticker(box, labels.get(box.id))))));
+    await fitTitles(sheet);
   };
 
   const back = h("button", { class: "link", type: "button", onclick: () => (window.history.length > 1 ? window.history.back() : go("#/mine")) }, COPY.back);
   const head = h("div", { class: "no-print" }, back, largeTitleHead(COPY.sheetTitle), h("p", { class: "muted" }, boxes.length ? COPY.sheetHint : COPY.noBoxes));
   const page = h("div", { class: "labels-page", "data-tab": "mine" }, head, boxes.length ? [controls, h("div", { class: "no-print" }, status, print)] : null, sheet);
   if (boxes.length) await draw(ids);
+  // The sheet is not in the page while the first draw runs, so fit again whenever it gets a width (attach, resize).
+  if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => fitTitles(sheet)).observe(sheet);
   return page;
 }
