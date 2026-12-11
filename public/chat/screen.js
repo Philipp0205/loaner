@@ -1,7 +1,8 @@
 import { api } from "../api.js";
-import { icon } from "../icons.js";
-import { go, state } from "../state.js";
-import { h, toast } from "../util.js";
+import { alertsBell, tabHead } from "../alerts/bell.js";
+import { groupSwitcher } from "../groups/switcher.js";
+import { currentGroup, go, state } from "../state.js";
+import { emptyState, h, toast } from "../util.js";
 import { CHAT_COPY } from "./copy.js";
 import { UNREAD_EVENT, totalUnread } from "./pure.js";
 
@@ -12,8 +13,6 @@ export function stopChat() {
   if (active) active.destroy();
   active = null;
 }
-
-const goBack = () => (window.history.length > 1 ? window.history.back() : go("#/chat"));
 
 /** The mute button. `set(muted)` updates its label and state. */
 function muteControl(groupId, startMuted) {
@@ -67,7 +66,6 @@ export async function renderChat(groupId) {
   const base = `/api/groups/${encodeURIComponent(groupId)}/chat`;
   let first = await api("GET", base);
   clearUnread(groupId);
-  const group = state.groups.find((item) => item.id === groupId);
   const mute = muteControl(groupId, first.muted);
 
   const load = async () => {
@@ -77,9 +75,10 @@ export async function renderChat(groupId) {
     return thread;
   };
   const head = h("div", { class: "thread-head" },
-    h("button", { class: "icon-btn", type: "button", "aria-label": CHAT_COPY.back, onclick: goBack }, icon("back")),
-    h("div", { class: "grow" }, h("h1", null, group ? group.name : CHAT_COPY.title), h("p", { class: "muted small" }, CHAT_COPY.title)),
+    h("h1", { class: "sr-only" }, CHAT_COPY.listTitle),
+    h("div", { class: "grow" }, groupSwitcher(() => go("#/chat")) || h("span", { class: "group-switch-name" }, CHAT_COPY.title)),
     mute.button,
+    alertsBell(),
   );
   const host = h("div", { class: "chat-host" });
   const screen = h("div", { class: "chat-screen" }, head, host);
@@ -93,4 +92,15 @@ export async function renderChat(groupId) {
     labels: { send: CHAT_COPY.send, sending: CHAT_COPY.sending, failed: CHAT_COPY.failed, empty: CHAT_COPY.empty },
   });
   return screen;
+}
+
+/**
+ * The Chat tab (#/chat): the chat of the selected group, straight away. With no groups it shows the empty state.
+ * The group switcher in the header changes the selected group for the whole app.
+ */
+export async function renderChatTab() {
+  if (!state.groupId || !currentGroup()) {
+    return h("div", null, tabHead(CHAT_COPY.listTitle), emptyState(CHAT_COPY.listEmptyTitle, CHAT_COPY.listEmptyText));
+  }
+  return renderChat(state.groupId);
 }

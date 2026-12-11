@@ -42,7 +42,7 @@ test("creating a group does not pull you back to the Shelf after you tapped anot
   // The group was still created: the Shelf, opened on purpose, shows it.
   await page.locator(".ak-tabbar").getByRole("button", { name: "Shelf" }).click();
   await page.locator("#group-switch").waitFor();
-  assert.equal(await page.locator("#group-switch option:checked").textContent(), "Flat 3B");
+  assert.equal((await page.locator("#group-switch").textContent())?.trim(), "Flat 3B");
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -58,7 +58,7 @@ test("creating a group while staying put still lands on the Shelf", { timeout: 6
   await page.locator("#group-name").fill("Climbing club");
   await page.getByRole("button", { name: "Create group" }).click();
   await page.locator("#group-switch").waitFor();
-  assert.equal(await page.locator("#group-switch option:checked").textContent(), "Climbing club");
+  assert.equal((await page.locator("#group-switch").textContent())?.trim(), "Climbing club");
   assert.equal(new URL(page.url()).hash, "#/shelf");
   await ctx.close();
 });

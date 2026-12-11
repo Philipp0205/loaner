@@ -11,6 +11,7 @@ const PATHS = {
   lock: [["rect", { x: 5, y: 11, width: 14, height: 10, rx: 2 }], ["path", { d: "M8 11V7a4 4 0 0 1 8 0v4" }]],
   back: [["path", { d: "M15 18l-6-6 6-6" }]],
   scan: [["path", { d: "M3 8V6a3 3 0 0 1 3-3h2M16 3h2a3 3 0 0 1 3 3v2M21 16v2a3 3 0 0 1-3 3h-2M8 21H6a3 3 0 0 1-3-3v-2" }], ["path", { d: "M7 12h10" }]],
+  chevron: [["path", { d: "M6 9l6 6 6-6" }]],
   close: [["path", { d: "M6 6l12 12M18 6L6 18" }]],
   share: [["path", { d: "M12 15V3M8 7l4-4 4 4" }], ["path", { d: "M7 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1" }]],
 };

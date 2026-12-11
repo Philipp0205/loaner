@@ -34,3 +34,10 @@ export function syncBells(count) {
 export function tabHead(title, ...actions) {
   return largeTitleHead(title, ...actions, alertsBell());
 }
+
+/** Like tabHead, with `above` (the group switcher) on the left, just over the large title. */
+export function tabHeadWith(above, title, ...actions) {
+  const head = tabHead(title, ...actions);
+  if (above) head.querySelector(".native-title-row").before(h("div", { class: "head-switch" }, above));
+  return head;
+}

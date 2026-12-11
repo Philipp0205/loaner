@@ -7,6 +7,16 @@ import { normalizeEntries } from "./whats-new.js";
  */
 const RAW = [
   {
+    id: "2026-12-11-switcher",
+    date: "2026-12-11",
+    title: "Easier group switching",
+    bullets: [
+      "Switch group from the name above the title. A red dot shows which group has unread chat.",
+      "The Chat tab opens the chat of your selected group straight away.",
+      "The Shelf and the Cellar keep their place when you come back from an item or a box.",
+    ],
+  },
+  {
     id: "2026-12-11-tabs",
     date: "2026-12-11",
     title: "New tab bar",

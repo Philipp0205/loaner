@@ -4,7 +4,7 @@ import test from "node:test";
 // The tab and bell wiring is plain JS with no DOM at import time, so node loads it directly.
 const load = async <T>(path: string) => (await import(new URL(`../public/${path}`, import.meta.url).href)) as T;
 const { TABS, tabBadges } = await load<{ TABS: string[][]; tabBadges: (n: number) => Record<string, number> }>("nav/tabs.js");
-const { totalUnread, previewLine, chatSignature, chatHash } = await load<any>("chat/pure.js");
+const { totalUnread, chatHash } = await load<any>("chat/pure.js");
 const { closeTarget } = await load<{ closeTarget: (r: string | null, n: number) => { back: boolean; hash?: string } }>("alerts/return.js");
 const { bellLabel, ALERTS_COPY } = await load<any>("alerts/copy.js");
 const { CHAT_COPY } = await load<any>("chat/copy.js");
@@ -27,19 +27,8 @@ test("badges: the Chat total is the sum of unreadChat, and tolerates missing dat
   assert.equal(totalUnread(undefined), 0);
 });
 
-test("rows: the preview names the author, says You for my own, and has a short empty line", () => {
-  assert.equal(previewLine({ userId: "u2", author: "Bo", text: "hi" }, "u1"), "Bo: hi");
-  assert.equal(previewLine({ userId: "u1", author: "Me", text: "hi" }, "u1"), `${CHAT_COPY.you}: hi`);
-  assert.equal(previewLine(null, "u1"), CHAT_COPY.listEmpty);
+test("chat links: the hash of a group chat", () => {
   assert.equal(chatHash("g1"), "#/group/g1/chat");
-});
-
-test("rows: the signature changes when a message, a count or a name does", () => {
-  const base = [{ id: "g", name: "Flat", unreadChat: 0, last: { at: 1 } }];
-  assert.equal(chatSignature(base), chatSignature(structuredClone(base)));
-  assert.notEqual(chatSignature(base), chatSignature([{ ...base[0], unreadChat: 1 }]));
-  assert.notEqual(chatSignature(base), chatSignature([{ ...base[0], last: { at: 2 } }]));
-  assert.notEqual(chatSignature(base), chatSignature([{ ...base[0], name: "Home" }]));
 });
 
 test("alerts Back: step back in history when the bell pushed it, else go to the tab or the Shelf", () => {

@@ -1,7 +1,7 @@
 // The shell, caching and update flow come from the app kit worker. This file adds the push handlers.
 importScripts("/app-kit/ak-sw.js");
 
-const VERSION = "v39"; // loaner-v39
+const VERSION = "v40"; // loaner-v40
 const SHELL = [
   "/labels/copy.js", "/labels/pure.js", "/labels/qr.js", "/labels/sheet.js", "/labels/scan.js", "/css/labels.css",
   "/cellar/copy.js", "/cellar/pure.js", "/cellar/lend.js", "/cellar/screen.js",
@@ -21,7 +21,8 @@ const SHELL = [
   "/photos/limits.js", "/photos/copy.js", "/photos/pure.js", "/photos/gallery.js", "/photos/picker.js",
   "/donation/copy.js", "/donation/parse.js", "/donation/label.js",
   "/refresh/copy.js", "/refresh/pull.js", "/refresh/pure.js",
-  "/chat/copy.js", "/chat/pure.js", "/chat/list.js", "/chat/screen.js",
+  "/chat/copy.js", "/chat/pure.js", "/chat/screen.js",
+  "/groups/copy.js", "/groups/pure.js", "/groups/switcher.js", "/scroll/pure.js", "/scroll/memory.js",
   "/alerts/copy.js", "/alerts/return.js", "/alerts/bell.js", "/nav/tabs.js", "/nav/pure.js", "/nav/copy.js", "/nav/requests-button.js",
   "/wanted/copy.js", "/wanted/ui.js", "/wanted/detail.js",
   "/comments/copy.js", "/comments/section.js", "/history/copy.js", "/history/section.js",

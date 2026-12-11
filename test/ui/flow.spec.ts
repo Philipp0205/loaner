@@ -63,7 +63,7 @@ test("Alice lends a drill to Bob, from invite to return", { timeout: 120_000 }, 
   await bob.locator("nav.ak-tabbar").waitFor();
   await bob.getByText("Nothing here yet").waitFor();
   assert.equal(new URL(bob.url()).pathname, "/");
-  assert.equal(await bob.locator("#group-switch option:checked").textContent(), "Flat 3B");
+  assert.equal((await bob.locator("#group-switch").textContent())?.trim(), "Flat 3B");
 
   // Alice lists a drill with a photo and a donation, shared to the group.
   await tab(alice, "Cellar");
