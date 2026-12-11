@@ -1,0 +1,173 @@
+/*
+ * AppKit.chatRoom styles (ak-chat-room.js). Kit tokens only (--ak-*), so light and dark follow
+ * ak-tokens.css. Link it after ak-tokens.css and ak-components.css.
+ *
+ * .ak-room fills its parent: give the parent a height (a flex column child, or height: 100%).
+ * The log scrolls, the composer stays at the bottom. Rows have a coloured bar and name, not bubbles.
+ * The colours come from the script as --person on each row (a hue that reads on black and on white).
+ */
+.ak-room {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  flex: 1;
+  background: var(--ak-bg);
+  color: var(--ak-text);
+  font-family: var(--ak-font);
+}
+
+.ak-room-log {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 8px max(16px, var(--ak-safe-right, 0px)) 16px max(16px, var(--ak-safe-left, 0px));
+}
+.ak-room-empty { margin: 24px 0; text-align: center; color: var(--ak-muted); }
+
+/* A day line: a quiet centred date between two hairlines. */
+.ak-room-day { display: flex; align-items: center; gap: 10px; margin: 16px 0 12px; color: var(--ak-muted); font-size: 12px; }
+.ak-room-day::before, .ak-room-day::after { content: ""; flex: 1; height: 1px; background: var(--ak-hairline); }
+
+/* One message: a bar in the sender's colour, the name, the time on the right, the text below. */
+.ak-room-msg { position: relative; margin: 12px 0 0; touch-action: pan-y pinch-zoom; transition: transform 0.12s ease-out; }
+.ak-room-msg.is-grouped { margin-top: 4px; }
+.ak-room-msg::before { content: ""; position: absolute; top: 0; bottom: 0; left: -9px; width: 3px; border-radius: 2px; background: var(--person); }
+.ak-room-msg header { display: flex; align-items: baseline; gap: 8px; color: var(--ak-muted); font-size: 13px; }
+.ak-room-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--person); font-weight: 600; }
+.ak-room-time { flex: none; margin-left: auto; font-variant-numeric: tabular-nums; }
+.ak-room-edited { margin-left: 6px; font-size: 12px; font-style: italic; }
+.ak-room-text, .ak-room-gone { margin: 2px 0 0; font-size: 16px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
+.ak-room-text a { color: var(--ak-accent); text-decoration: underline; text-underline-offset: 2px; word-break: break-all; }
+.ak-room-gone { color: var(--ak-muted); font-style: italic; }
+.ak-room-msg.is-swipe-ready { opacity: 0.8; }
+.ak-room-msg.is-pending { opacity: 0.6; }
+.ak-room-msg.is-failed { cursor: pointer; }
+.ak-room-note { margin-top: 2px; color: var(--ak-muted); font-size: 12px; }
+.ak-room-msg.is-failed .ak-room-note { color: var(--ak-danger); }
+.ak-room-msg.is-flash { border-radius: 8px; background: color-mix(in srgb, var(--person) 24%, transparent); box-shadow: 0 0 0 6px color-mix(in srgb, var(--person) 24%, transparent); }
+@media (prefers-reduced-motion: no-preference) {
+  .ak-room-msg.is-flash { animation: ak-room-flash 1.6s ease-out forwards; }
+}
+@keyframes ak-room-flash {
+  0%, 40% { background: color-mix(in srgb, var(--person) 24%, transparent); box-shadow: 0 0 0 6px color-mix(in srgb, var(--person) 24%, transparent); }
+  100% { background: transparent; box-shadow: 0 0 0 6px transparent; }
+}
+
+/* The message a reply answers: one quiet line of who and what, not a second bubble. */
+.ak-room-quote {
+  display: flex; flex-direction: column; align-items: stretch;
+  width: 100%; min-width: 0; min-height: 0; margin: 4px 0 0; padding: 2px 0 2px 8px;
+  border: 0; border-left: 2px solid var(--quote, var(--ak-faint)); border-radius: 0;
+  background: transparent; color: var(--ak-muted); font: inherit; font-size: 13px; font-weight: 400; line-height: 1.3; text-align: left; justify-content: flex-start;
+}
+.ak-room-quote strong { color: var(--quote, var(--ak-muted)); font-size: 12px; font-weight: 600; }
+.ak-room-quote strong, .ak-room-quote span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ak-room-quote.is-gone { display: block; margin: 4px 0 0; color: var(--ak-muted); font-size: 13px; font-style: italic; }
+
+/* The react button: a quiet smile next to the time, only for a mouse (a long press does it on touch). */
+.ak-room-react-btn {
+  flex: none; margin: -6px 0 -6px auto; width: 30px; min-height: 0; height: 26px; padding: 0;
+  border: 0; border-radius: 13px; background: transparent; color: var(--ak-muted); font-size: 16px; line-height: 1; opacity: 0;
+  display: inline-block;
+}
+.ak-room-react-btn + .ak-room-time { margin-left: 0; }
+.ak-room-react-btn:focus-visible, .ak-room-react-btn[aria-expanded="true"] { opacity: 1; background: var(--ak-surface-2); }
+@media (hover: hover) {
+  .ak-room-msg:hover .ak-room-react-btn { opacity: 1; }
+  .ak-room-react-btn:hover { background: var(--ak-surface-2); color: var(--ak-text); }
+}
+@media (hover: none) {
+  .ak-room-react-btn { display: none; }
+  .ak-room-msg { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+}
+
+/* The reaction bar: seven emoji, then Reply and Copy. It floats over the rows, above or below its message. */
+.ak-room-bar {
+  position: absolute; left: 0; z-index: 5; display: flex; flex-direction: column;
+  width: max-content; max-width: 100%; padding: 4px;
+  border-radius: 22px; background: var(--ak-surface-2); border: 0.5px solid var(--ak-hairline); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+.ak-room-bar.is-below, .ak-room-bar:not(.is-above) { top: calc(100% + 2px); }
+.ak-room-bar.is-above { bottom: calc(100% + 2px); }
+.ak-room-bar-row { display: flex; gap: 2px; }
+.ak-room-pick {
+  width: 40px; min-height: 0; height: 40px; padding: 0; border: 0; border-radius: 20px;
+  background: transparent; font-size: 22px; line-height: 1; display: inline-flex; align-items: center; justify-content: center;
+}
+.ak-room-pick.is-mine { background: color-mix(in srgb, var(--ak-accent) 30%, transparent); }
+@media (hover: hover) { .ak-room-pick:hover { background: var(--ak-surface-3); } }
+.ak-room-bar-actions { display: flex; margin-top: 2px; border-top: 0.5px solid var(--ak-hairline); }
+.ak-room-act-reply, .ak-room-act-copy {
+  flex: 1; min-height: 0; height: 40px; padding: 0 12px; border: 0; border-radius: 0;
+  background: transparent; color: var(--ak-text); font-size: 15px; font-weight: 400;
+}
+.ak-room-act-copy { border-left: 0.5px solid var(--ak-hairline); border-bottom-right-radius: 18px; }
+.ak-room-act-reply { border-bottom-left-radius: 18px; }
+@media (hover: hover) { .ak-room-act-reply:hover, .ak-room-act-copy:hover { background: var(--ak-surface-3); } }
+@media (max-width: 340px) { .ak-room-pick { width: 34px; } }
+
+/* Reaction pills under a message. Mine is outlined in the accent. */
+.ak-room-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 0; }
+.ak-room-pill {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 28px; height: 28px; padding: 2px 9px;
+  border: 1px solid transparent; border-radius: 14px; background: var(--ak-surface-2); color: var(--ak-muted);
+  font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums;
+}
+.ak-room-pill.is-mine { border-color: color-mix(in srgb, var(--ak-accent) 70%, transparent); background: color-mix(in srgb, var(--ak-accent) 22%, var(--ak-surface-2)); color: var(--ak-text); }
+.ak-room-pill:disabled { opacity: 1; cursor: default; }
+.ak-room-emoji { font-size: 15px; line-height: 1; }
+
+/* Edit and Delete under my own message as quiet text buttons. A mouse sees them on hover or focus. */
+.ak-room-own { display: flex; gap: 16px; }
+.ak-room-action {
+  min-height: 44px; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--ak-muted);
+  font-size: 14px; font-weight: 400;
+}
+.ak-room-edit { margin: 4px 0 0; }
+.ak-room-edit-input {
+  display: block; width: 100%; min-height: 64px; max-height: 136px; padding: 10px 14px; resize: none;
+  border: 1px solid var(--ak-hairline); border-radius: 18px; background: var(--ak-surface-2); color: var(--ak-text);
+  font: inherit; font-size: 16px; line-height: 22px; overflow-wrap: anywhere;
+}
+.ak-room-edit-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+.ak-room-edit-actions .ak-room-action { min-width: 44px; }
+.ak-room-edit-save {
+  min-width: 64px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px;
+  background: var(--ak-btn-fill, var(--ak-text)); color: var(--ak-btn-ink, var(--ak-bg)); font-size: 15px; font-weight: 600;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ak-room-own { opacity: 0; }
+  .ak-room-msg:hover .ak-room-own, .ak-room-msg:focus-within .ak-room-own { opacity: 1; }
+  .ak-room-msg button, .ak-room-time { -webkit-user-select: none; user-select: none; }
+}
+
+/* The composer: a rounded Message field that grows to a few lines, a pill Send. */
+.ak-room-compose {
+  position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+  padding: 8px max(16px, var(--ak-safe-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) max(16px, var(--ak-safe-left, 0px));
+  background: var(--ak-bg);
+}
+.ak-room-reply-slot { flex: 1 0 100%; min-width: 0; }
+.ak-room-reply-slot:empty { display: none; }
+.ak-room-reply { position: relative; display: flex; align-items: center; gap: 4px; min-width: 0; padding: 0 0 0 12px; border-radius: 12px; background: var(--ak-surface-2); }
+.ak-room-reply::before { content: ""; position: absolute; top: 8px; bottom: 8px; left: 0; width: 3px; border-radius: 2px; background: var(--person, var(--ak-faint)); }
+.ak-room-reply-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 6px 0; font-size: 13px; line-height: 1.3; }
+.ak-room-reply-copy strong { color: var(--person, var(--ak-text)); font-size: 12px; font-weight: 600; }
+.ak-room-reply-copy strong, .ak-room-reply-copy span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ak-room-reply-copy span { color: var(--ak-muted); }
+.ak-room-reply-cancel { flex: none; width: 44px; min-height: 0; height: 44px; padding: 0; border: 0; border-radius: 12px; background: transparent; color: var(--ak-muted); font-size: 24px; font-weight: 300; line-height: 1; }
+.ak-room-input {
+  flex: 1 0 100%; display: block; min-width: 0; height: 48px; min-height: 48px; max-height: 136px; padding: 13px 16px; resize: none;
+  border: 0; border-radius: 24px; background: var(--ak-surface-2); color: var(--ak-text);
+  font: inherit; font-size: max(16px, var(--ak-fs-lg, 16px)); line-height: 22px; overflow-x: hidden; overflow-y: auto; overflow-wrap: anywhere;
+}
+.ak-room-input::placeholder { color: var(--ak-muted); }
+.ak-room-send {
+  flex: none; margin-left: auto; min-width: 72px; min-height: 44px; height: 44px; padding: 0 18px; border: 0; border-radius: 22px;
+  background: var(--ak-btn-fill, var(--ak-text)); color: var(--ak-btn-ink, var(--ak-bg)); font-size: 16px; font-weight: 600;
+}
+.ak-room-send:disabled { opacity: 0.4; cursor: default; }

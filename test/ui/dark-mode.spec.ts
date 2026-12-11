@@ -18,7 +18,7 @@ const CAMERA_BG = "rgb(11, 15, 15)";
 // These run in the page. They are strings so the test runner's transform cannot add helper calls to them.
 /** Elements (outside the camera) whose own background is exactly white. In dark the kit's button fill is white, so the elements that use it are skipped. */
 const WHITE_CHROME = `(() => [...document.querySelectorAll("body *")]
-  .filter((el) => !el.closest(".camera") && !el.matches("button.primary, .pill.lent, .bubble, .lent-badge, .avatar, .chip, .ak-ip-install") && getComputedStyle(el).backgroundColor === "rgb(255, 255, 255)")
+  .filter((el) => !el.closest(".camera") && !el.matches("button.primary, .ak-room-send, .ak-room-edit-save, .pill.lent, .bubble, .lent-badge, .avatar, .chip, .ak-ip-install") && getComputedStyle(el).backgroundColor === "rgb(255, 255, 255)")
   .map((el) => el.tagName.toLowerCase() + (el.className && typeof el.className === "string" ? "." + el.className.split(" ").join(".") : "")))()`;
 
 /** Visible text and form controls whose colour against the surface behind them is under AA. */
@@ -202,7 +202,7 @@ test("dark mode: the main screens stay dark with readable text and no white chro
   await assertDark(page, "scan");
   await tab(page, "Chat");
   await page.getByRole("heading", { level: 1, name: "Chat" }).waitFor();
-  await page.locator(".ak-chat-composer").waitFor();
+  await page.locator(".ak-room-compose").waitFor();
   await assertDark(page, "chat");
   await page.locator("[data-alerts-bell]").click();
   await page.getByRole("heading", { level: 1, name: "Alerts" }).waitFor();

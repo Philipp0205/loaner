@@ -63,14 +63,14 @@ test("the Chat tab opens the selected group's chat, and the header switcher show
   await call("POST", `/api/groups/${club.id}/chat`, ana, { text: "Second one" });
 
   const { ctx, page } = await open(ben, "#/shelf");
-  const bubbles = page.locator(".ak-chat-msg .ak-chat-body");
+  const bubbles = page.locator(".ak-room-msg .ak-room-text");
   assert.equal((await page.locator(".ak-tabbar .ak-badge").textContent())?.trim(), "3", "the tab badge is the total over all groups");
 
   // The selected group is the first one, Flat 3B (the list order of the groups). The tab opens its chat at once.
   const selected = (await page.locator("#group-switch").textContent())?.trim() ?? "";
   const other = selected.startsWith("Flat 3B") ? "Climbing club" : "Flat 3B";
   await tab(page, "Chat").click();
-  await page.locator(".ak-chat-composer").waitFor();
+  await page.locator(".ak-room-compose").waitFor();
   assert.equal(await page.locator(".chat-row, .chat-list").count(), 0, "no list screen first");
   assert.match((await page.locator("#group-switch").textContent()) ?? "", new RegExp(selected));
   await bubbles.first().waitFor();
@@ -99,10 +99,10 @@ test("a chat link selects its group and opens the Chat tab", { timeout: 90_000 }
   const club = (await call("POST", "/api/groups", ana, { name: "Climbing club" })).group;
   await call("POST", `/api/groups/${club.id}/chat`, ana, { text: "Ropes are in the shed" });
   const { ctx, page } = await open(ana, `#/group/${club.id}/chat`);
-  await page.locator(".ak-chat-composer").waitFor();
+  await page.locator(".ak-room-compose").waitFor();
   assert.match(page.url(), /#\/chat$/);
   assert.equal(await page.locator("#group-switch").getAttribute("data-group-id"), club.id);
-  await page.locator(".ak-chat-msg .ak-chat-body", { hasText: "Ropes are in the shed" }).waitFor();
+  await page.locator(".ak-room-msg .ak-room-text", { hasText: "Ropes are in the shed" }).waitFor();
   await page.goto(`${loaner.baseUrl}/app#/group/${flat.id}/chat`);
   await page.waitForFunction((id) => document.querySelector("#group-switch")?.getAttribute("data-group-id") === id, flat.id);
   await ctx.close();
@@ -115,14 +115,14 @@ test("a one-group member sees the chat with the name as plain text, and a member
 
   const one = await open(solo, "#/chat");
   await h1(one.page, "Chat").waitFor();
-  await one.page.locator(".ak-chat-composer").waitFor();
+  await one.page.locator(".ak-room-compose").waitFor();
   assert.equal((await one.page.locator("#group-switch").textContent())?.trim(), "Just me");
   assert.equal(await one.page.locator("button#group-switch").count(), 0, "plain text, not a button");
   await one.ctx.close();
 
   const empty = await open(none, "#/chat");
   await empty.page.getByText("No group chats yet").waitFor();
-  assert.equal(await empty.page.locator(".ak-chat-composer").count(), 0);
+  assert.equal(await empty.page.locator(".ak-room-compose").count(), 0);
   await empty.ctx.close();
 });
 

@@ -1,4 +1,4 @@
-/* The group chat screen, the Chat tab list and the header bell. The pane itself is the kit's (ak-chat.css). */
+/* The group chat screen, the Chat tab list and the header bell. The pane itself is the chat room module (kit-staging/chat-room). */
 
 /* The screen fills what is left between the top of the page and the tab bar, so the pane gets a real height. */
 .chat-screen {
@@ -7,11 +7,8 @@
   height: calc(100dvh - var(--page-top) - var(--tab-h) - 28px);
 }
 .chat-screen .thread-head { flex: none; }
-.chat-host { flex: 1; min-height: 0; border-radius: var(--r-card); overflow: hidden; box-shadow: inset 0 0 0 1px var(--line); }
+.chat-host { flex: 1; min-height: 0; overflow: hidden; }
 .chat-mute { flex: none; min-height: 44px; }
-
-/* The base textarea rule sets a tall minimum, which the one-line composer does not want. */
-.ak-chat-input { min-height: 44px; height: 44px; padding: 10px 14px; }
 
 /* The Chat tab list is gone: the tab opens the selected group's chat, with the group switcher in its header. */
 .chat-screen .thread-head .grow { display: flex; align-items: center; }

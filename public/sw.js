@@ -1,8 +1,9 @@
 // The shell, caching and update flow come from the app kit worker. This file adds the push handlers.
 importScripts("/app-kit/ak-sw.js");
 
-const VERSION = "v41"; // loaner-v41
+const VERSION = "v42"; // loaner-v42
 const SHELL = [
+  "/kit-staging/chat-room/ak-chat-room.js", "/kit-staging/chat-room/ak-chat-room.css", "/app-kit/ak-chat-links.js",
   "/labels/copy.js", "/labels/pure.js", "/labels/qr.js", "/labels/sheet.js", "/labels/scan.js", "/css/labels.css",
   "/cellar/copy.js", "/cellar/pure.js", "/cellar/lend.js", "/cellar/screen.js",
   "/boxes/copy.js", "/boxes/pure.js", "/boxes/crate.js", "/boxes/tile.js", "/boxes/form.js", "/boxes/select.js", "/boxes/screen.js", "/boxes/topdown.js", "/boxes/loan.js", "/boxes/loose.js",

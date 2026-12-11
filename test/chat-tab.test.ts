@@ -7,7 +7,7 @@ const { TABS, tabBadges } = await load<{ TABS: string[][]; tabBadges: (n: number
 const { totalUnread, chatHash } = await load<any>("chat/pure.js");
 const { closeTarget } = await load<{ closeTarget: (r: string | null, n: number) => { back: boolean; hash?: string } }>("alerts/return.js");
 const { bellLabel, ALERTS_COPY } = await load<any>("alerts/copy.js");
-const { CHAT_COPY } = await load<any>("chat/copy.js");
+const { CHAT_COPY, ROOM_COPY } = await load<any>("chat/copy.js");
 
 test("tabs: Shelf, Cellar, Scan, Chat, You, with no Alerts and no Requests tab", () => {
   assert.deepEqual(TABS.map(([id]) => id), ["shelf", "mine", "scan", "chat", "you"]);
@@ -40,5 +40,5 @@ test("alerts Back: step back in history when the bell pushed it, else go to the 
 test("bell: the label carries the unread count, and the copy has no em dash", () => {
   assert.equal(bellLabel(0), "Alerts");
   assert.equal(bellLabel(4), "Alerts, 4 unread");
-  for (const text of [...Object.values(ALERTS_COPY), ...Object.values(CHAT_COPY)] as string[]) assert.ok(!text.includes("\u2014"), text);
+  for (const text of [...Object.values(ALERTS_COPY), ...Object.values(CHAT_COPY), ...Object.values(ROOM_COPY)] as string[]) assert.ok(!text.includes("\u2014"), text);
 });

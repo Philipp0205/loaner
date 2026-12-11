@@ -7,6 +7,16 @@ import { normalizeEntries } from "./whats-new.js";
  */
 const RAW = [
   {
+    id: "2026-12-11-chat",
+    date: "2026-12-11",
+    title: "A new chat",
+    bullets: [
+      "React to a message with an emoji. Hold it on your phone, or use the smile on a computer.",
+      "Reply to a message. Swipe it to the right, or pick Reply.",
+      "Edit or delete your own messages.",
+    ],
+  },
+  {
     id: "2026-12-11-loose-box",
     date: "2026-12-11",
     title: "Loose stuff gets a box",

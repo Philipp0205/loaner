@@ -3,7 +3,7 @@ import { alertsBell, tabHead } from "../alerts/bell.js";
 import { groupSwitcher } from "../groups/switcher.js";
 import { currentGroup, go, state } from "../state.js";
 import { emptyState, h, toast } from "../util.js";
-import { CHAT_COPY } from "./copy.js";
+import { CHAT_COPY, ROOM_COPY } from "./copy.js";
 import { UNREAD_EVENT, totalUnread } from "./pure.js";
 
 let active = null;
@@ -40,15 +40,18 @@ function muteControl(groupId, startMuted) {
   return { button, set: (value) => { muted = value; draw(); } };
 }
 
-/** Mounts the kit pane once the screen is in the page, so its first scroll to the bottom has a real height. */
+/** Mounts the chat room once the screen is in the page, so its first scroll to the bottom has a real height. */
 function mountWhenAttached(screen, host, options) {
   const until = Date.now() + 3000;
   const tick = () => {
-    if (screen.isConnected) active = window.AppKit.chat.mount(host, options);
+    if (screen.isConnected) active = window.AppKit.chatRoom.mount(host, options);
     else if (Date.now() < until) requestAnimationFrame(tick);
   };
   tick();
 }
+
+/** The API path of one message in a group's chat. */
+const messagePath = (base, id) => `${base}/messages/${encodeURIComponent(id)}`;
 
 /** Opening a thread marks it read on the server. Drop its count here too, and tell app.js so the Chat badge follows. */
 function clearUnread(groupId) {
@@ -86,10 +89,12 @@ export async function renderChat(groupId) {
   mountWhenAttached(screen, host, {
     meId: state.user.id,
     load,
-    send: async (text) => (await api("POST", base, { text })).message,
+    send: async (text, extra) => (await api("POST", base, extra ? { text, replyTo: extra.replyTo } : { text })).message,
+    react: (id, emoji, on) => api("POST", `${messagePath(base, id)}/reactions`, { emoji, on }),
+    edit: async (id, text) => (await api("PATCH", messagePath(base, id), { text })).message,
+    remove: (id) => api("DELETE", messagePath(base, id)),
     markRead: () => api("POST", `${base}/read`, {}),
-    placeholder: CHAT_COPY.placeholder,
-    labels: { send: CHAT_COPY.send, sending: CHAT_COPY.sending, failed: CHAT_COPY.failed, empty: CHAT_COPY.empty },
+    copy: ROOM_COPY,
   });
   return screen;
 }
