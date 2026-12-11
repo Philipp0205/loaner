@@ -4,7 +4,7 @@ importScripts("/app-kit/ak-sw.js");
 const VERSION = "v51"; // loaner-v51
 const SHELL = [
   "/offline/copy.js", "/offline/idb.js", "/offline/pure.js", "/offline/net.js", "/offline/cache.js", "/offline/outbox.js", "/offline/status.js", "/offline/prewarm.js",
-  "/kit-staging/offline/ak-offline.js", "/kit-staging/offline/ak-offline-status.js", "/kit-staging/offline/ak-offline-status.css",
+  "/app-kit/ak-offline.js", "/app-kit/ak-offline-status.js", "/app-kit/ak-offline-status.css",
   "/nav/back.js", "/nav/parent.js",
   "/keyboard/pure.js", "/keyboard/viewport.js",
   "/kit-staging/mascot/ak-mascot.js", "/kit-staging/mascot/ak-mascot.css", "/css/mascot.css",

@@ -7,8 +7,8 @@ const listeners = new Map<string, Function[]>();
   addEventListener: (type: string, fn: Function) => listeners.set(type, [...(listeners.get(type) || []), fn]),
   removeEventListener: () => {},
 };
-await import(new URL("../public/kit-staging/offline/ak-offline.js", import.meta.url).href);
-await import(new URL("../public/kit-staging/offline/ak-offline-status.js", import.meta.url).href);
+await import(new URL("../public/app-kit/ak-offline.js", import.meta.url).href);
+await import(new URL("../public/app-kit/ak-offline-status.js", import.meta.url).href);
 const kit = (globalThis as any).window.AppKit;
 const { classify, delayFor, nextSeq } = kit.offline.pure as {
   classify: (s: number) => string;
