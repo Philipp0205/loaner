@@ -1,5 +1,5 @@
-// Screens that hold work a redraw would throw away: the camera and the add and edit item forms.
-const KEEP_AS_IS = [/^#\/mine\/new(\/|$)/, /^#\/mine\/edit\//];
+// Screens that hold work a redraw would throw away: the camera, Scan and the add and edit item forms.
+const KEEP_AS_IS = [/^#\/mine\/new(\/|$)/, /^#\/mine\/edit\//, /^#\/scan$/];
 
 /** True when a pull may redraw the screen at `hash`. Elsewhere a pull only refreshes the shared state. */
 export const redrawable = (hash) => !KEEP_AS_IS.some((pattern) => pattern.test(hash));

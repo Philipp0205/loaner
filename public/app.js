@@ -5,6 +5,8 @@ import { renderBrowse, renderItem } from "./browse.js";
 import { renderItemForm } from "./mine.js";
 import { renderCellar } from "./cellar/screen.js";
 import { renderBox } from "./boxes/screen.js";
+import { renderLabels } from "./labels/sheet.js";
+import { renderLabelLink, renderScan, stopScan } from "./labels/scan.js";
 import { renderCamera, stopCamera } from "./camera.js";
 import { renderChat, stopChat } from "./chat/screen.js";
 import { renderChatList } from "./chat/list.js";
@@ -92,6 +94,11 @@ const ROUTES = [
   [/^#\/mine\/new\/form$/, "mine", () => renderItemForm(null), 2],
   [/^#\/mine\/edit\/([^/]+)$/, "mine", (m) => renderItemForm(m[1]), 1],
   [/^#\/box\/([^/]+)$/, "mine", (m) => renderBox(m[1]), 1],
+  [/^#\/box\/([^/]+)\/borrow$/, "mine", (m) => renderBox(m[1], { borrow: true }), 1],
+  [/^#\/labels$/, "mine", () => renderLabels(null), 1],
+  [/^#\/labels\/([^/]+)$/, "mine", (m) => renderLabels(m[1]), 2],
+  [/^#\/scan$/, null, () => renderScan(), 1],
+  [/^#\/b\/([A-Za-z0-9_-]+)$/, null, (m) => renderLabelLink(m[1]), 1],
   [/^#\/requests$/, "requests", () => renderRequests(), 0],
   [/^#\/chat$/, "chat", () => renderChatList(), 0],
   [/^#\/alerts$/, null, () => renderAlerts(), 1],
@@ -191,6 +198,7 @@ async function show() {
   }
   const [match, tab, view, depth] = found;
   stopCamera();
+  stopScan();
   stopChat();
   const tapped = tappedTab;
   tappedTab = false;

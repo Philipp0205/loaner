@@ -3,12 +3,14 @@ import { tile } from "../browse.js";
 import { lendTag } from "../cellar/screen.js";
 import { shelf as shelfBoard } from "../eurobox/insert.js";
 import { go, redraw } from "../state.js";
+import { LABELS_COPY } from "../labels/copy.js";
+import { openLabelSheet } from "../labels/sheet.js";
 import { busy, h, toast } from "../util.js";
 import { BOXES_COPY as COPY } from "./copy.js";
 import { colorPicker, groupLend, renameForm } from "./form.js";
 import { looseInserts, slotCounts } from "./pure.js";
 import { crateFront } from "./tile.js";
-import { historyCard, loanBar } from "./loan.js";
+import { historyCard, loanBar, openSheet } from "./loan.js";
 import { topDown } from "./topdown.js";
 
 /** Back to where the person came from, else to the Cellar. */
@@ -22,7 +24,7 @@ function back(box) {
  * and the loan history. A non-owner gets the sticky Borrow whole box bar. The owner keeps the management actions
  * below the top-down view.
  */
-export async function renderBox(id) {
+export async function renderBox(id, { borrow = false } = {}) {
   const { box } = await api("GET", `/api/boxes/${id}`);
   const rerender = () => redraw(`#/box/${id}`);
   const head = h("div", { class: "box-head" }, h("button", { class: "link", type: "button", "data-back": "", onclick: () => back(box) }, "\u2190 Back"), h("div", { class: "box-hero" }, crateFront(box)));
@@ -36,7 +38,21 @@ export async function renderBox(id) {
   parts.push(historyCard(box));
   const page = h("div", { class: "detail box-page", "data-box-page": box.id }, parts, box.mine ? null : loanBar(box));
   page.dataset.tab = box.mine ? "mine" : "browse";
+  if (borrow && !box.mine && box.lendable) afterMount(page, () => openSheet(box));
   return page;
+}
+
+/**
+ * Runs fn once the node is on screen. The route change swaps the page in after a short transition, and a sheet
+ * opened before that would sit on the old screen. Gives up after about a second.
+ */
+function afterMount(node, fn) {
+  let frames = 0;
+  const wait = () => {
+    if (node.isConnected) fn();
+    else if ((frames += 1) < 90) requestAnimationFrame(wait);
+  };
+  requestAnimationFrame(wait);
 }
 
 /** The name with the color, the count line and who it is from, plus the Rename action for the owner. */
@@ -49,7 +65,7 @@ function showTitle(title, box, rerender) {
     h("p", { class: "muted", "data-box-count": "" }, COPY.headline(total, inside)),
     h("div", { class: "row" }, h("span", { class: "muted small", "data-box-color": box.color }, COPY.colorName[box.color] || box.color), box.mine ? lendTag(box) : null, h("span", { class: "muted small" }, box.mine ? COPY.yours : COPY.from(box.owner.name))),
     typeof box.note === "string" && box.note.trim() ? h("p", { class: "note", "data-box-note": "" }, box.note) : null,
-    box.mine ? h("div", { class: "shelf-actions" }, h("button", { type: "button", "data-box-rename": "", onclick: rename }, COPY.rename)) : null,
+    box.mine ? h("div", { class: "shelf-actions" }, h("button", { type: "button", "data-box-rename": "", onclick: rename }, COPY.rename), h("button", { type: "button", "data-box-label": "", onclick: () => openLabelSheet(box) }, LABELS_COPY.qrLabel)) : null,
   ].filter(Boolean));
   const rename = () => title.replaceChildren(renameForm(box.name, async (name) => {
     await api("PATCH", `/api/boxes/${box.id}`, { name });

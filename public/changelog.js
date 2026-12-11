@@ -7,6 +7,16 @@ import { normalizeEntries } from "./whats-new.js";
  */
 const RAW = [
   {
+    id: "2026-12-11-qr-labels",
+    date: "2026-12-11",
+    title: "QR labels for your boxes",
+    bullets: [
+      "Print a sheet of QR stickers for your boxes from the Cellar.",
+      "Scan a sticker or type its code to open the box.",
+      "Printing a new label switches the old one off.",
+    ],
+  },
+  {
     id: "2026-12-11-whole-box",
     date: "2026-12-11",
     title: "Borrow a whole box",
