@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { BrowserContext, Page } from "playwright-core";
-import { useLoaner } from "./harness.js";
+import { dropExamples, useLoaner } from "./harness.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
 import { openCellarLoose, openShelfLoose } from "./loose-nav.js";
 
@@ -69,6 +69,7 @@ test("the Cellar shows the default shelf and lets me create, rename, reorder and
 test("a shelf with an insert has no Delete, and the insert is tagged Private until it is lent", { timeout: 90_000 }, async () => {
   const { token, ctx, page } = await person("Jan");
   const { group } = await call("POST", "/api/groups", token, { name: "Flat" });
+  dropExamples(loaner.db);
   const second = (await call("POST", "/api/shelves", token, { name: "Tools" })).shelf;
   await call("POST", "/api/items", token, { name: "Saw", groupIds: [group.id], shelfId: second.id });
   await call("POST", "/api/items", token, { name: "Drill", groupIds: [group.id], shelfId: second.id, lendable: true });
@@ -90,6 +91,7 @@ test("a private item is hidden from another member on the Shelf until I switch o
   const alice = await person("Alice");
   const bob = await person("Bob");
   const { group } = await call("POST", "/api/groups", alice.token, { name: "Flat 3B" });
+  dropExamples(loaner.db);
   await call("POST", `/api/invites/${group.inviteCode}/join`, bob.token);
   await bob.page.goto(`${loaner.baseUrl}/app#/shelf`);
   await bob.page.getByText("Nothing here yet").waitFor();

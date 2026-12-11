@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { BrowserContext, Page } from "playwright-core";
-import { useLoaner } from "./harness.js";
+import { dropExamples, useLoaner } from "./harness.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
 
 const loaner = useLoaner();
@@ -18,6 +18,7 @@ async function call(method: string, url: string, token: string | null, body?: un
 async function seed(name: string, count = 14) {
   const person = await call("POST", "/api/auth/start", null, { name, email: `${name.toLowerCase()}@example.com` });
   const { group } = await call("POST", "/api/groups", person.token, { name: "Flat 3B" });
+  dropExamples(loaner.db);
   for (let i = 1; i <= count; i++) {
     await call("POST", "/api/boxes", person.token, { name: `Item ${String(i).padStart(2, "0")}`, lendable: true, groupIds: [group.id] });
   }

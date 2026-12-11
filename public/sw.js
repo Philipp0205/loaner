@@ -9,7 +9,7 @@ const SHELL = [
   "/kit-staging/chat-room/ak-chat-room.js", "/kit-staging/chat-room/ak-chat-room.css", "/app-kit/ak-chat-links.js",
   "/labels/copy.js", "/labels/pure.js", "/labels/qr.js", "/labels/sheet.js", "/labels/scan.js", "/css/labels.css",
   "/cellar/copy.js", "/cellar/pure.js", "/cellar/lend.js", "/cellar/screen.js",
-  "/boxes/copy.js", "/boxes/pure.js", "/boxes/crate.js", "/boxes/tile.js", "/boxes/form.js", "/boxes/select.js", "/boxes/screen.js", "/boxes/topdown.js", "/boxes/loan.js", "/boxes/loose.js",
+  "/boxes/copy.js", "/boxes/pure.js", "/boxes/crate.js", "/boxes/tile.js", "/boxes/form.js", "/boxes/select.js", "/boxes/screen.js", "/boxes/topdown.js", "/boxes/loan.js", "/boxes/loose.js", "/boxes/example.js",
   "/eurobox/copy.js", "/eurobox/insert.js",
   "/", "/app", "/welcome",
   "/landing.js", "/css/landing.css", "/landing/phone-light.png", "/landing/phone-dark.png", "/landing/shelf-light.png", "/landing/shelf-dark.png", "/icons/mark.svg",

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Page } from "playwright-core";
-import { bellBadge, openAlerts, openWelcome, useLoaner } from "./harness.js";
+import { bellBadge, dropExamples, openAlerts, openWelcome, useLoaner } from "./harness.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
 
 const loaner = useLoaner();
@@ -34,6 +34,7 @@ test("a friend adds an item and the other member gets an alert that opens it", {
   await alice.locator("section.card", { hasText: "Flat 3B" }).getByRole("button", { name: "Copy invite link" }).click();
   await alice.getByText("Invite link copied").waitFor();
   const invite = await alice.evaluate(() => navigator.clipboard.readText());
+  dropExamples(loaner.db);
   await bob.goto(invite);
   await bob.locator("#name").fill("Bob");
   await bob.locator("#email").fill("bob@example.com");

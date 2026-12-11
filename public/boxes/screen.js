@@ -8,6 +8,7 @@ import { openLabelSheet } from "../labels/sheet.js";
 import { busy, h, toast } from "../util.js";
 import { BOXES_COPY as COPY } from "./copy.js";
 import { colorPicker, groupLend, renameForm } from "./form.js";
+import { exampleHint, exampleTag } from "./example.js";
 import { looseInserts, slotCounts } from "./pure.js";
 import { crateFront } from "./tile.js";
 import { historyCard, loanBar, openSheet } from "./loan.js";
@@ -61,7 +62,8 @@ function showTitle(title, box, rerender) {
   // replaceChildren turns a null argument into the text "null", so empty parts are filtered out first.
   const normal = () => title.replaceChildren(...[
     h("div", { class: "eyebrow muted small" }, COPY.eyebrow),
-    h("div", { class: "title-label" }, h("h1", { "data-box-title": "" }, box.name)),
+    h("div", { class: "title-label" }, h("h1", { "data-box-title": "" }, box.name), exampleTag(box)),
+    exampleHint(box),
     h("p", { class: "muted", "data-box-count": "" }, COPY.headline(total, inside)),
     h("div", { class: "row" }, h("span", { class: "muted small", "data-box-color": box.color }, COPY.colorName[box.color] || box.color), box.mine ? lendTag(box) : null, h("span", { class: "muted small" }, box.mine ? COPY.yours : COPY.from(box.owner.name))),
     typeof box.note === "string" && box.note.trim() ? h("p", { class: "note", "data-box-note": "" }, box.note) : null,
@@ -134,7 +136,7 @@ function actionsSection(box, shelves, rerender) {
     }
   }) }, COPY.save);
   const del = h("button", { class: "danger block", type: "button", "data-box-delete": "", onclick: () => {
-    if (!confirm(COPY.deleteConfirm(box.name))) return;
+    if (!confirm(box.example ? COPY.exampleDeleteConfirm(box.name) : COPY.deleteConfirm(box.name))) return;
     busy(del, async () => {
       await api("DELETE", `/api/boxes/${box.id}`);
       toast(COPY.deleted);

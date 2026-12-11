@@ -78,4 +78,7 @@ export const BOXES_COPY = {
   boxFrom: (name, owner) => `${name} from ${owner}`,
   droppedNote: (names) => `Left out, now busy: ${names.join(", ")}`,
   viaBox: (name) => `With the ${name}`,
+  exampleTag: "Example",
+  exampleHint: "Example box to show how Boxophil works. Change it or delete it.",
+  exampleDeleteConfirm: (name) => `Delete the example box ${name}? Its example inserts that are still inside are deleted too.`,
 };

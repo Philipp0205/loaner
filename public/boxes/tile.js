@@ -2,6 +2,7 @@ import { go } from "../state.js";
 import { h } from "../util.js";
 import { BOXES_COPY as COPY } from "./copy.js";
 import { crateSvg } from "./crate.js";
+import { exampleTag } from "./example.js";
 
 /** True when the dark palette should be used: the forced scheme, else the phone setting (dark is the default). */
 export function isDark() {
@@ -33,5 +34,5 @@ export function rackCrate(box, looseHref) {
 /** A crate front you can tap to open the box (#/box/:id). */
 export function crateTile(box) {
   const count = box.count ?? (box.inserts || []).length;
-  return h("button", { class: "crate-tile", type: "button", "data-box": box.id, "data-color": box.color, "aria-label": COPY.crateLabel(box.name, count), onclick: () => go(`#/box/${box.id}`) }, crateFront(box, count));
+  return h("button", { class: "crate-tile", type: "button", "data-box": box.id, "data-color": box.color, "aria-label": COPY.crateLabel(box.name, count), onclick: () => go(`#/box/${box.id}`) }, crateFront(box, count), exampleTag(box));
 }

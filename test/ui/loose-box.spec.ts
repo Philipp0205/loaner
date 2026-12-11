@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { BrowserContext, Page } from "playwright-core";
-import { useLoaner } from "./harness.js";
+import { dropExamples, useLoaner } from "./harness.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
 
 const loaner = useLoaner();
@@ -27,6 +27,7 @@ test("Shelf: loose inserts sit in one virtual Loose stuff crate after the real b
   const ana = await person("Ana");
   const ben = await person("Ben");
   const { group } = await call("POST", "/api/groups", ana.token, { name: "Flat" });
+  dropExamples(loaner.db);
   await call("POST", `/api/invites/${group.inviteCode}/join`, ben.token);
   const box = (await call("POST", "/api/boxes", ana.token, { name: "Raclette box", color: "yellow", lendable: true, groupIds: [group.id] })).box;
   const grill = (await call("POST", "/api/items", ana.token, { name: "Grill", lendable: true, groupIds: [group.id] })).item.id;
@@ -71,6 +72,7 @@ test("Shelf: loose inserts sit in one virtual Loose stuff crate after the real b
 test("Shelf: no loose inserts means no virtual crate, and a virtual id is not an API box", { timeout: 120_000 }, async () => {
   const ana = await person("Ana");
   const { group } = await call("POST", "/api/groups", ana.token, { name: "Flat" });
+  dropExamples(loaner.db);
   const box = (await call("POST", "/api/boxes", ana.token, { name: "Tools", lendable: true, groupIds: [group.id] })).box;
   const saw = (await call("POST", "/api/items", ana.token, { name: "Saw", lendable: true, groupIds: [group.id] })).item.id;
   await call("PUT", `/api/items/${saw}/box`, ana.token, { boxId: box.id });
