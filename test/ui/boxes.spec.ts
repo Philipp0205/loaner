@@ -54,20 +54,20 @@ test("Cellar: make a red box, put an insert in, take it out, delete the box and 
   await page.waitForFunction(() => location.hash.startsWith("#/box/"));
   await page.getByRole("heading", { level: 1, name: "Camping <b>box</b>" }).waitFor();
   assert.equal(await page.locator("[data-box-color]").getAttribute("data-box-color"), "red");
-  assert.match(await page.locator("[data-box-inserts]").innerText(), /No inserts in this box yet/);
+  assert.match(await page.locator("[data-inside]").innerText(), /No inserts in this box yet/);
 
   await page.locator("#put-in-select").selectOption({ label: "Tent pegs" });
   await page.locator("[data-put-in]").click();
-  await page.locator("[data-box-insert] button.tile", { hasText: "Tent pegs" }).waitFor();
+  await page.locator("[data-slot]", { hasText: "Tent pegs" }).waitFor();
   assert.match((await page.locator(".crate-svg").first().textContent()) ?? "", /1 insert/);
 
   await page.locator("[data-take-out]").click();
-  await page.locator("[data-box-insert]").waitFor({ state: "detached" });
-  assert.match(await page.locator("[data-box-inserts]").innerText(), /No inserts in this box yet/);
+  await page.locator("[data-slot]").waitFor({ state: "detached" });
+  assert.match(await page.locator("[data-inside]").innerText(), /No inserts in this box yet/);
 
   await page.locator("#put-in-select").selectOption({ label: "Tent pegs" });
   await page.locator("[data-put-in]").click();
-  await page.locator("[data-box-insert]").waitFor();
+  await page.locator("[data-slot]").waitFor();
 
   // Delete: the confirm says the inserts stay, and the insert is loose in the Cellar afterwards.
   let message = "";

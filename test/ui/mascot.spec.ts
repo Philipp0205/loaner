@@ -56,6 +56,13 @@ test("the mascot sits under the header at 96 px, shows the hint and opens the As
   await page.getByRole("dialog", { name: "Does anyone have ...?" }).waitFor();
 });
 
+test("the mascot button has no border", { timeout: 90_000 }, async () => {
+  const { ana } = await seed("Bare");
+  const { page } = await open(ana);
+  const width = await page.locator("[data-mascot]").evaluate((b) => getComputedStyle(b).borderTopWidth);
+  assert.equal(width, "0px");
+});
+
 test("a request on my tent shows a bubble with the name and item, and tapping it opens Requests", { timeout: 90_000 }, async () => {
   const { ana, ben, item, today } = await seed("Req");
   await call("POST", `/api/items/${item.id}/requests`, ben, { from: today, until: today, message: "" });

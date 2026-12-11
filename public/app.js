@@ -20,6 +20,7 @@ import { TABS, SCAN_TAB, tabBadges } from "./nav/tabs.js";
 import { aliasFor, chatLinkGroup } from "./nav/pure.js";
 import { arrived, beginNav, manualScroll } from "./scroll/memory.js";
 import { renderYou } from "./you.js";
+import { goBack } from "./nav/back.js";
 import { go, loadGroups, loadMe, redraw, setGroup, state } from "./state.js";
 import { h, listsSettled, toast } from "./util.js";
 import { icon } from "./icons.js";
@@ -121,6 +122,7 @@ let serial = 0;
 let lastDepth = null;
 let titleHandle = null;
 let swipeHandle = null;
+let swipeParent = "#/shelf";
 
 /** Shared state a screen draws from: who I am, the unread badge, my groups. */
 async function refreshShared() {
@@ -154,9 +156,10 @@ function dropNativeParts() {
 }
 
 /** Edge swipe back, only while a screen is deeper than its tab root. It does nothing outside an installed app. */
-function setSwipe(depth, tab) {
+function setSwipe(depth, tab, parent) {
+  swipeParent = parent || `#/${tab || "shelf"}`;
   if (depth > 0 && !swipeHandle) {
-    swipeHandle = AppKit.transition.swipeBack({ onBack: () => (history.length > 1 ? history.back() : go(`#/${tab || "shelf"}`)) });
+    swipeHandle = AppKit.transition.swipeBack({ onBack: () => goBack(swipeParent) });
   } else if (depth === 0 && swipeHandle) {
     swipeHandle.destroy();
     swipeHandle = null;
@@ -256,7 +259,7 @@ async function show() {
     const title = root.querySelector(".ak-large-title");
     if (title) titleHandle = AppKit.largeTitle(title, { navbar: root.querySelector(".ak-navbar") });
     lastDepth = depth;
-    setSwipe(depth, shownTab);
+    setSwipe(depth, shownTab, screen.dataset?.parent);
     pull.screenShown();
   }, { direction });
   if (mine !== serial) return;

@@ -6,6 +6,8 @@
   margin: 4px 0 8px;
 }
 .mascot-hint { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+/* The kit draws a circle border and a surface background; the Shelf mascot sits bare. */
+.mascot-row .ak-mascot { border: 0; background: transparent; }
 .mascot-hint strong { font-size: var(--fs-lg); }
 .mascot-hint span { color: var(--muted); font-size: var(--fs-sm); }
 .mascot-row.ak-mascot-talking .mascot-hint { display: none; }
