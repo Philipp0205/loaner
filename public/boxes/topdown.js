@@ -1,5 +1,7 @@
+import { api } from "../api.js";
+import { photoEl } from "../photo.js";
 import { go } from "../state.js";
-import { h } from "../util.js";
+import { busy, h, toast } from "../util.js";
 import { BOXES_COPY as COPY } from "./copy.js";
 import { palette, slotColumns } from "./pure.js";
 import { isDark } from "./tile.js";
@@ -17,14 +19,26 @@ function slotButton(insert, box) {
   return h("button", { type: "button", class: "slot-borrow", "data-slot-borrow": insert.id, onclick: () => go(`#/item/${insert.id}`) }, COPY.borrow);
 }
 
-/** One slot of the crate: name, state line, and the button. An insert that is out is an empty dashed slot. */
-function slot(insert, box) {
+/** The owner's Take out button: the insert goes loose, then the box is drawn again. */
+function takeOutButton(insert, rerender) {
+  const out = h("button", { type: "button", "data-take-out": insert.id, onclick: () => busy(out, async () => {
+    await api("PUT", `/api/items/${insert.id}/box`, { boxId: null });
+    toast(COPY.takenOut);
+    await rerender();
+  }) }, COPY.takeOut);
+  return out;
+}
+
+/** One slot of the crate: thumbnail, name, state line, and the buttons. An insert that is out is an empty dashed slot. */
+function slot(insert, box, rerender) {
   const out = insert.slot && insert.slot.state === "out";
   return h("div", { class: `slot${out ? " out" : ""}`, "data-slot": insert.id, "data-state": out ? "out" : "in" },
+    insert.hasPhoto ? photoEl(insert, "slot-photo", true) : null,
     h("strong", { class: "slot-name" }, insert.name),
     h("span", { class: "slot-line" }, slotLine(insert)),
     box.mine && !insert.lendable ? h("span", { class: "slot-tag", "data-slot-private": "" }, COPY.slotPrivate) : null,
     slotButton(insert, box),
+    box.mine ? takeOutButton(insert, rerender) : null,
   );
 }
 
@@ -32,12 +46,12 @@ function slot(insert, box) {
  * The crate seen from above: a frame in the box color with every insert as a tile in a slot. Pure CSS grid, so
  * it scales with the screen. The colors come from the one palette in pure.js.
  */
-export function topDown(box) {
+export function topDown(box, rerender) {
   const p = palette(box.color, isDark());
   const frame = h("div", {
     class: "topdown", "data-topdown": "",
     style: `--td-hi:${p.hi};--td-mid:${p.mid};--td-low:${p.low};--td-edge:${p.edge};--td-cols:${slotColumns(box.inserts.length)}`,
-  }, box.inserts.map((insert) => slot(insert, box)));
+  }, box.inserts.map((insert) => slot(insert, box, rerender)));
   return h("section", { class: "inside", "data-inside": "" },
     h("div", { class: "inside-head" }, h("h2", null, COPY.insideHeading), h("span", { class: "muted small" }, COPY.topView)),
     box.inserts.length ? frame : h("p", { class: "muted" }, box.mine ? COPY.emptyBox : COPY.emptyBoxOther),

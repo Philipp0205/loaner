@@ -42,8 +42,8 @@ test("the owner opens a box from the Cellar and its insert tiles load thumbnails
     if (/\/api\/items\/[^/]+\/photos?(\/|\?|$)/.test(request.url())) photoUrls.push(request.url());
   });
   await crate.click();
-  await page.locator("[data-box-insert] button.tile").nth(2).waitFor();
-  await page.waitForFunction(() => [...document.querySelectorAll("[data-box-insert] img.photo")].every((img) => (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0));
+  await page.locator("[data-slot]").nth(2).waitFor();
+  await page.waitForFunction(() => [...document.querySelectorAll("[data-slot] img.photo")].every((img) => (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0));
 
   const tilePhotos = photoUrls.filter((url) => url.includes("/photos/"));
   assert.equal(tilePhotos.length, 3, "one photo request per insert tile");

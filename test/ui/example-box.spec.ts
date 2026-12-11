@@ -23,9 +23,9 @@ test("a new group shows the Camping box with an Example tag, and opening it show
   await page.getByRole("heading", { level: 1, name: "Camping box" }).waitFor();
   assert.equal(await page.locator(".box-title [data-example-tag]").textContent(), "Example");
   assert.match(await page.locator("[data-example-hint]").innerText(), /Example box to show how Boxophil works/);
-  const inserts = page.locator("[data-box-inserts] [data-box-insert]");
+  const inserts = page.locator("[data-inside] [data-slot]");
   assert.equal(await inserts.count(), 6);
-  const text = await page.locator("[data-box-inserts]").innerText();
+  const text = await page.locator("[data-inside]").innerText();
   for (const name of ["Tent", "Sleeping bag", "Sleeping mats", "Camping stove", "Lamp", "Dishes"]) assert.ok(text.includes(name), name);
   await ctx.close();
 });

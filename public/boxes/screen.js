@@ -1,7 +1,5 @@
 import { api } from "../api.js";
-import { tile } from "../browse.js";
 import { lendTag } from "../cellar/screen.js";
-import { shelf as shelfBoard } from "../eurobox/insert.js";
 import { go, redraw } from "../state.js";
 import { LABELS_COPY } from "../labels/copy.js";
 import { openLabelSheet } from "../labels/sheet.js";
@@ -35,11 +33,11 @@ export async function renderBox(id, { borrow = false } = {}) {
   const rerender = () => redraw(`#/box/${id}`);
   const head = h("div", { class: "box-head" }, h("button", { class: "link", type: "button", "data-back": "", onclick: () => back(box) }, "\u2190 Back"), h("div", { class: "box-hero" }, crateFront(box)));
   const title = h("div", { class: "box-title" });
-  const parts = [head, title, topDown(box)];
+  const parts = [head, title, topDown(box, rerender)];
   showTitle(title, box, rerender);
   if (box.mine) {
     const { shelves } = await cellar;
-    parts.push(insertsSection(box, rerender), putInSection(box, shelves, rerender), actionsSection(box, shelves, rerender));
+    parts.push(putInSection(box, shelves, rerender), actionsSection(box, shelves, rerender));
   }
   parts.push(historyCard(box));
   const page = h("div", { class: "detail box-page", "data-box-page": box.id }, parts, box.mine ? null : loanBar(box));
@@ -80,24 +78,6 @@ function showTitle(title, box, rerender) {
     await rerender();
   }, normal));
   normal();
-}
-
-/** The inserts in the box as the usual tiles. The owner gets Take out under each one. */
-function insertsSection(box, rerender) {
-  const tiles = box.inserts.map((item) => {
-    const cell = h("div", { class: "box-insert", "data-box-insert": item.id }, tile(item));
-    if (box.mine) {
-      const out = h("button", { type: "button", "data-take-out": item.id, onclick: () => busy(out, async () => {
-        await api("PUT", `/api/items/${item.id}/box`, { boxId: null });
-        toast(COPY.takenOut);
-        await rerender();
-      }) }, COPY.takeOut);
-      cell.append(out);
-    }
-    return cell;
-  });
-  return h("section", { "data-box-inserts": "" }, h("h2", null, COPY.insertsHeading),
-    tiles.length ? shelfBoard(tiles) : h("p", { class: "muted" }, box.mine ? COPY.emptyBox : COPY.emptyBoxOther));
 }
 
 /** "Put an insert in": pick one of my loose inserts, from any shelf. It takes this box's shelf. */
