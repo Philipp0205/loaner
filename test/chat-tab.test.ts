@@ -9,9 +9,9 @@ const { closeTarget } = await load<{ closeTarget: (r: string | null, n: number) 
 const { bellLabel, ALERTS_COPY } = await load<any>("alerts/copy.js");
 const { CHAT_COPY } = await load<any>("chat/copy.js");
 
-test("tabs: Browse, Cellar, Requests, Chat, You, with no Alerts tab", () => {
-  assert.deepEqual(TABS.map(([id]) => id), ["browse", "mine", "requests", "chat", "you"]);
-  assert.deepEqual(TABS.map(([, label]) => label), ["Browse", "Cellar", "Requests", "Chat", "You"]);
+test("tabs: Shelf, Cellar, Scan, Chat, You, with no Alerts and no Requests tab", () => {
+  assert.deepEqual(TABS.map(([id]) => id), ["shelf", "mine", "scan", "chat", "you"]);
+  assert.deepEqual(TABS.map(([, label]) => label), ["Shelf", "Cellar", "Scan", "Chat", "You"]);
 });
 
 test("badges: the bar carries the Chat count only, never alerts", () => {
@@ -42,10 +42,10 @@ test("rows: the signature changes when a message, a count or a name does", () =>
   assert.notEqual(chatSignature(base), chatSignature([{ ...base[0], name: "Home" }]));
 });
 
-test("alerts Back: step back in history when the bell pushed it, else go to the tab or Browse", () => {
+test("alerts Back: step back in history when the bell pushed it, else go to the tab or the Shelf", () => {
   assert.deepEqual(closeTarget("#/requests", 3), { back: true });
   assert.deepEqual(closeTarget("#/requests", 1), { back: false, hash: "#/requests" });
-  assert.deepEqual(closeTarget(null, 4), { back: false, hash: "#/browse" });
+  assert.deepEqual(closeTarget(null, 4), { back: false, hash: "#/shelf" });
 });
 
 test("bell: the label carries the unread count, and the copy has no em dash", () => {

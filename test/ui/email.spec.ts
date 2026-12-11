@@ -44,7 +44,7 @@ async function recoverWith(page: Page, code: string) {
   await page.getByRole("button", { name: "Sign back in" }).click();
 }
 
-/** The legacy person is in the group: a row in the db, and Browse shows that group. */
+/** The legacy person is in the group: a row in the db, and the Shelf shows that group. */
 async function assertJoined(page: Page, userId: string, group: string) {
   await tabbar(page).waitFor();
   await page.locator("#group-switch").waitFor();

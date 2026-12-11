@@ -16,7 +16,7 @@ import { topDown } from "./topdown.js";
 /** Back to where the person came from, else to the Cellar. */
 function back(box) {
   if (window.history.length > 1) window.history.back();
-  else go(box.mine ? "#/mine" : "#/browse");
+  else go(box.mine ? "#/mine" : "#/shelf");
 }
 
 /**
@@ -37,7 +37,7 @@ export async function renderBox(id, { borrow = false } = {}) {
   }
   parts.push(historyCard(box));
   const page = h("div", { class: "detail box-page", "data-box-page": box.id }, parts, box.mine ? null : loanBar(box));
-  page.dataset.tab = box.mine ? "mine" : "browse";
+  page.dataset.tab = box.mine ? "mine" : "shelf";
   if (borrow && !box.mine && box.lendable) afterMount(page, () => openSheet(box));
   return page;
 }

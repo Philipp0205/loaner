@@ -4,7 +4,7 @@ let alertsReturn = null;
 /** Where Back from Alerts goes: one step back in history when the bell pushed Alerts there, else a tab root. */
 export function closeTarget(returnHash, historyLength) {
   if (returnHash && historyLength > 1) return { back: true };
-  return { back: false, hash: returnHash || "#/browse" };
+  return { back: false, hash: returnHash || "#/shelf" };
 }
 
 /** Remembers the screen the bell was tapped on. */

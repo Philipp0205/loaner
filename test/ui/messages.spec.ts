@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Page } from "playwright-core";
-import { bellBadge, openAlerts, openWelcome, useLoaner } from "./harness.js";
+import { bellBadge, openAlerts, openRequests, openWelcome, useLoaner } from "./harness.js";
 
 const loaner = useLoaner();
 
@@ -102,7 +102,7 @@ test("Bo messages Tess about her drill, Tess replies from her request card", { t
   const note = tess.locator("article.card.unread", { hasText: "New message" });
   await note.getByText("Bo sent you a message about Cordless drill.").waitFor();
   assert.equal(await note.getByText("Saturday").count(), 0, "the alert does not carry the message");
-  await tab(tess, "Requests");
+  await openRequests(tess);
   const card = tess.locator("article.card", { hasText: "Bo wants Cordless drill" });
   await card.locator("button.msg-btn [data-unread]").waitFor();
 
@@ -117,7 +117,7 @@ test("Bo messages Tess about her drill, Tess replies from her request card", { t
   await tess.locator(".msg.mine .bubble", { hasText: "Sure, come at 10." }).waitFor();
 
   // Opening the thread cleared the dot and its alert. Only the unread "New request" alert is left.
-  await tab(tess, "Requests");
+  await openRequests(tess);
   await tess.locator("article.card", { hasText: "Bo wants Cordless drill" }).getByRole("button", { name: "Message" }).waitFor();
   assert.equal(await tess.locator("button.msg-btn [data-unread]").count(), 0, "unread cleared after opening");
   await tess.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
@@ -137,8 +137,8 @@ test("Bo messages Tess about her drill, Tess replies from her request card", { t
   await bo.reload();
   await bo.locator(".host button.msg-btn [data-unread]").waitFor();
   await bo.locator("article.card button.msg-btn [data-unread]").waitFor();
-  // The alert opens the borrower's thread too. The bell sits on a tab root, so go to Browse first.
-  await tab(bo, "Browse");
+  // The alert opens the borrower's thread too. The bell sits on a tab root, so go to the Shelf first.
+  await tab(bo, "Shelf");
   await openAlerts(bo);
   const alert = bo.locator("article.card.unread", { hasText: "Tess sent you a message about Cordless drill." }).first();
   assert.equal(await alert.getByText("tape").count(), 0, "the alert does not carry the message");

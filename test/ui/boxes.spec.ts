@@ -110,7 +110,7 @@ test("Cellar: a box can change color, shelf and sharing, and the item form has a
   await ctx.close();
 });
 
-test("Browse: a member sees a lendable box with only its lendable inserts, and a lendable insert of a private box under Loose stuff", { timeout: 120_000 }, async () => {
+test("Shelf: a member sees a lendable box with only its lendable inserts, and a lendable insert of a private box under Loose stuff", { timeout: 120_000 }, async () => {
   const alice = await person("Alice");
   const bob = await person("Bob");
   const { group } = await call("POST", "/api/groups", alice.token, { name: "Flat 3B" });
@@ -124,7 +124,7 @@ test("Browse: a member sees a lendable box with only its lendable inserts, and a
   const hidden = await make("Hidden thing", {});
   for (const [id, box] of [[grill, lendableBox.id], [diary, lendableBox.id], [lamp, privateBox.id], [hidden, privateBox.id]]) await call("PUT", `/api/items/${id}/box`, alice.token, { boxId: box });
 
-  await bob.page.goto(`${loaner.baseUrl}/app#/browse`);
+  await bob.page.goto(`${loaner.baseUrl}/app#/shelf`);
   const crate = bob.page.locator("button.crate-tile");
   await crate.waitFor();
   assert.equal(await crate.count(), 1, "only the shared lendable box");

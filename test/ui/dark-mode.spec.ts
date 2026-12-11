@@ -146,7 +146,7 @@ test("dark mode: the main screens stay dark with readable text and no white chro
   await page.locator("#group-name").fill("Flat 3B");
   await page.getByRole("button", { name: "Create group" }).click();
   await page.locator("#group-switch").waitFor();
-  await assertDark(page, "browse, empty");
+  await assertDark(page, "shelf, empty");
 
   // A listed item: the tile, then the item page with its sticky bar and back button.
   const groupId = await page.locator("#group-switch").inputValue();
@@ -161,9 +161,9 @@ test("dark mode: the main screens stay dark with readable text and no white chro
   await tab(page, "Cellar");
   await page.getByRole("heading", { level: 1, name: "Cellar" }).waitFor();
   await assertDark(page, "my items");
-  await tab(page, "Browse");
+  await tab(page, "Shelf");
   await page.locator("button.tile", { hasText: "Cordless drill" }).waitFor();
-  await assertDark(page, "browse, one item");
+  await assertDark(page, "shelf, one item");
   await page.locator("button.tile", { hasText: "Cordless drill" }).click();
   await page.locator(".bar").waitFor();
   await assertDark(page, "item page");
@@ -188,10 +188,14 @@ test("dark mode: the main screens stay dark with readable text and no white chro
   await page.locator("form.item-form").waitFor();
   await assertDark(page, "new item form");
 
-  // Requests, Chat, Alerts (from the bell), You.
-  await tab(page, "Requests");
+  // Requests (from the Shelf button), Scan, Chat, Alerts (from the bell), You.
+  await tab(page, "Shelf");
+  await page.locator("[data-requests-button]").click();
   await page.getByRole("heading", { level: 1, name: "Requests" }).waitFor();
   await assertDark(page, "requests");
+  await tab(page, "Scan");
+  await page.locator("[data-scan-page]").waitFor();
+  await assertDark(page, "scan");
   await tab(page, "Chat");
   await page.getByRole("heading", { level: 1, name: "Chat" }).waitFor();
   await page.locator(".chat-row").waitFor();

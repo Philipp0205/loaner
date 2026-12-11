@@ -33,14 +33,14 @@ test("a group can be renamed from the You tab, and an empty name is rejected", {
   assert.equal(await input.isVisible(), true, "the form is still there");
   assert.equal(await card.getByRole("heading", { name: "Flat 3B" }).count(), 1, "old name remains");
 
-  // A real name is saved and shows on the card and in the Browse switcher.
+  // A real name is saved and shows on the card and in the Shelf switcher.
   await input.fill("Studio 4");
   await card.getByRole("button", { name: "Save name" }).click();
   await page.locator("section.card[data-group]").getByRole("heading", { name: "Studio 4" }).waitFor();
   assert.equal(await page.locator("input#group-rename-name").count(), 0, "form closed after saving");
   assert.equal(await page.getByRole("heading", { name: "Flat 3B" }).count(), 0);
 
-  await page.locator(".ak-tabbar").getByRole("button", { name: "Browse" }).click();
+  await page.locator(".ak-tabbar").getByRole("button", { name: "Shelf" }).click();
   await page.locator("#group-switch").waitFor();
   assert.equal(await page.locator("#group-switch option:checked").textContent(), "Studio 4");
   assert.deepEqual(errors, []);

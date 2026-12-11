@@ -7,7 +7,7 @@ import { rememberReturn } from "./return.js";
 
 /** Opens Alerts and remembers the tab it was opened from. */
 function openAlerts() {
-  rememberReturn(location.hash || "#/browse");
+  rememberReturn(location.hash || "#/shelf");
   go("#/alerts");
 }
 

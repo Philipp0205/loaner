@@ -65,7 +65,7 @@ test("a friend adds an item and the other member gets an alert that opens it", {
   await bob.getByText("Owned by Alice").waitFor();
 
   // Alice, the owner, has no alert about her own item. The bell lives on tab roots, so leave the item page first.
-  await tab(alice, "Browse");
+  await tab(alice, "Shelf");
   await openAlerts(alice);
   await alice.getByText("All quiet").waitFor();
 

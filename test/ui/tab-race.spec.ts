@@ -7,7 +7,7 @@ import { openWelcome, useLoaner } from "./harness.js";
 const SHOTS = path.resolve("test/ui/screenshots/tab-race");
 const loaner = useLoaner();
 
-test("creating a group does not pull you back to Browse after you tapped another tab", { timeout: 60_000 }, async () => {
+test("creating a group does not pull you back to the Shelf after you tapped another tab", { timeout: 60_000 }, async () => {
   const ctx = await loaner.phone();
   const page = await ctx.newPage();
   const errors: string[] = [];
@@ -37,17 +37,17 @@ test("creating a group does not pull you back to Browse after you tapped another
 
   assert.equal(new URL(page.url()).hash, "#/you", "still on the You tab");
   await page.getByRole("heading", { level: 1, name: "You" }).waitFor({ timeout: 1000 });
-  assert.equal(await page.getByRole("heading", { level: 1, name: "Browse" }).count(), 0, "Browse is not showing");
+  assert.equal(await page.getByRole("heading", { level: 1, name: "Shelf" }).count(), 0, "Shelf is not showing");
 
-  // The group was still created: Browse, opened on purpose, shows it.
-  await page.locator(".ak-tabbar").getByRole("button", { name: "Browse" }).click();
+  // The group was still created: the Shelf, opened on purpose, shows it.
+  await page.locator(".ak-tabbar").getByRole("button", { name: "Shelf" }).click();
   await page.locator("#group-switch").waitFor();
   assert.equal(await page.locator("#group-switch option:checked").textContent(), "Flat 3B");
   assert.deepEqual(errors, []);
   await ctx.close();
 });
 
-test("creating a group while staying put still lands on Browse", { timeout: 60_000 }, async () => {
+test("creating a group while staying put still lands on the Shelf", { timeout: 60_000 }, async () => {
   const ctx = await loaner.phone();
   const page = await ctx.newPage();
   await openWelcome(page, loaner.baseUrl);
@@ -59,6 +59,6 @@ test("creating a group while staying put still lands on Browse", { timeout: 60_0
   await page.getByRole("button", { name: "Create group" }).click();
   await page.locator("#group-switch").waitFor();
   assert.equal(await page.locator("#group-switch option:checked").textContent(), "Climbing club");
-  assert.equal(new URL(page.url()).hash, "#/browse");
+  assert.equal(new URL(page.url()).hash, "#/shelf");
   await ctx.close();
 });

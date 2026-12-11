@@ -84,12 +84,12 @@ test("a shelf with an insert has no Delete, and the insert is tagged Private unt
   await ctx.close();
 });
 
-test("a private item is hidden from another member on Browse until I switch on Lend to my groups", { timeout: 120_000 }, async () => {
+test("a private item is hidden from another member on the Shelf until I switch on Lend to my groups", { timeout: 120_000 }, async () => {
   const alice = await person("Alice");
   const bob = await person("Bob");
   const { group } = await call("POST", "/api/groups", alice.token, { name: "Flat 3B" });
   await call("POST", `/api/invites/${group.inviteCode}/join`, bob.token);
-  await bob.page.goto(`${loaner.baseUrl}/app#/browse`);
+  await bob.page.goto(`${loaner.baseUrl}/app#/shelf`);
   await bob.page.getByText("Nothing here yet").waitFor();
 
   // Alice adds an item and leaves Lend to my groups off. The Cellar works, and no group was needed to be picked.

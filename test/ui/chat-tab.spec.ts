@@ -35,13 +35,13 @@ const h1 = (page: Page, name: string) => page.getByRole("heading", { level: 1, n
 test("the tab bar has Chat and no Alerts, and the bell sits on every main tab", { timeout: 90_000 }, async () => {
   const ana = await person("Anachat");
   await call("POST", "/api/groups", ana, { name: "Flat 3B" });
-  const { ctx, page } = await open(ana, "#/browse");
+  const { ctx, page } = await open(ana, "#/shelf");
 
   const labels = await page.locator(".ak-tabbar button").allInnerTexts();
-  assert.deepEqual(labels.map((text) => text.replace(/\d+/g, "").trim()), ["Browse", "Cellar", "Requests", "Chat", "You"]);
+  assert.deepEqual(labels.map((text) => text.replace(/\d+/g, "").trim()), ["Shelf", "Cellar", "Scan", "Chat", "You"]);
   assert.equal(await tab(page, "Alerts").count(), 0, "no Alerts tab");
 
-  for (const name of ["Browse", "Cellar", "Requests", "Chat", "You"]) {
+  for (const name of ["Shelf", "Cellar", "Scan", "Chat", "You"]) {
     await tab(page, name).click();
     await h1(page, name).waitFor();
     assert.equal(await page.locator("[data-alerts-bell]").count(), 1, `the bell is on ${name}`);
@@ -62,7 +62,7 @@ test("Chat lists my groups with the last message and unread, newest first, and a
   await call("POST", `/api/groups/${club.id}/chat`, ana, { text: "Ropes are in the shed" });
   await call("POST", `/api/groups/${club.id}/chat`, ana, { text: "Second one" });
 
-  const { ctx, page } = await open(ben, "#/browse");
+  const { ctx, page } = await open(ben, "#/shelf");
   await tab(page, "Chat").click();
   await h1(page, "Chat").waitFor();
   const rows = page.locator("button.chat-row");
@@ -108,9 +108,9 @@ test("a one-group member still sees the list, and a member of none sees the empt
 test("the bell opens Alerts and Back returns to the tab it came from", { timeout: 90_000 }, async () => {
   const ana = await person("Anabell");
   await call("POST", "/api/groups", ana, { name: "Flat 3B" });
-  const { ctx, page } = await open(ana, "#/browse");
+  const { ctx, page } = await open(ana, "#/shelf");
 
-  for (const name of ["Requests", "Chat", "You"]) {
+  for (const name of ["Scan", "Chat", "You"]) {
     await tab(page, name).click();
     await h1(page, name).waitFor();
     await openAlerts(page);
@@ -119,11 +119,11 @@ test("the bell opens Alerts and Back returns to the tab it came from", { timeout
     await h1(page, name).waitFor();
   }
 
-  // A direct load of Alerts has nothing to go back to, so Back lands on Browse.
+  // A direct load of Alerts has nothing to go back to, so Back lands on the Shelf.
   await page.goto(`${loaner.baseUrl}/app#/alerts`);
   await h1(page, "Alerts").waitFor();
   await page.locator("#alerts-back").click();
-  await h1(page, "Browse").waitFor();
+  await h1(page, "Shelf").waitFor();
   await ctx.close();
 });
 

@@ -1,7 +1,7 @@
 // The shell, caching and update flow come from the app kit worker. This file adds the push handlers.
 importScripts("/app-kit/ak-sw.js");
 
-const VERSION = "v38"; // loaner-v38
+const VERSION = "v39"; // loaner-v39
 const SHELL = [
   "/labels/copy.js", "/labels/pure.js", "/labels/qr.js", "/labels/sheet.js", "/labels/scan.js", "/css/labels.css",
   "/cellar/copy.js", "/cellar/pure.js", "/cellar/lend.js", "/cellar/screen.js",
@@ -22,7 +22,7 @@ const SHELL = [
   "/donation/copy.js", "/donation/parse.js", "/donation/label.js",
   "/refresh/copy.js", "/refresh/pull.js", "/refresh/pure.js",
   "/chat/copy.js", "/chat/pure.js", "/chat/list.js", "/chat/screen.js",
-  "/alerts/copy.js", "/alerts/return.js", "/alerts/bell.js", "/nav/tabs.js",
+  "/alerts/copy.js", "/alerts/return.js", "/alerts/bell.js", "/nav/tabs.js", "/nav/pure.js", "/nav/copy.js", "/nav/requests-button.js",
   "/wanted/copy.js", "/wanted/ui.js", "/wanted/detail.js",
   "/comments/copy.js", "/comments/section.js", "/history/copy.js", "/history/section.js",
   "/manifest.webmanifest?v=1", "/logo.svg", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/icon.svg", "/icons/apple-touch-icon.png",
