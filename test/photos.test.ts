@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { api, joinWith, makeGroup, makeItem, ok, signUp, TINY_PNG, withApp } from "./http.js";
+import { api, joinWith, makeBareGroup, makeGroup, makeItem, ok, signUp, TINY_PNG, withApp } from "./http.js";
 
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46]);
 const WEBP = Buffer.concat([Buffer.from("RIFF"), Buffer.from([0, 0, 0, 0]), Buffer.from("WEBP")]);
@@ -9,7 +9,7 @@ async function setup(app: Parameters<Parameters<typeof withApp>[0]>[0]) {
   const owner = await signUp(app, "Olga");
   const friend = await signUp(app, "Fred");
   const outsider = await signUp(app, "Otto");
-  const group = await makeGroup(app, owner, "Flat");
+  const group = await makeBareGroup(app, owner, "Flat");
   await joinWith(app, friend, group.inviteCode);
   const id = await makeItem(app, owner, [group.id]);
   return { owner, friend, outsider, id };

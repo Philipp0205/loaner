@@ -5,6 +5,7 @@ import { migrateBoxes } from "./boxes/schema.js";
 import { migrateCellar } from "./cellar/schema.js";
 import { migrateChat } from "./chat/schema.js";
 import { migrateComments } from "./comments/schema.js";
+import { migrateExample } from "./example/schema.js";
 import { migrateLabels } from "./labels/schema.js";
 import { PHOTOS_SCHEMA, migratePhotos } from "./photos/migrate.js";
 import { migrateLoans } from "./loans/schema.js";
@@ -170,6 +171,7 @@ export function openDb(file: string): DatabaseSync {
   migrateCellar(db);
   migrateBoxes(db);
   migrateLabels(db);
+  migrateExample(db);
   migrateLoans(db);
   return db;
 }

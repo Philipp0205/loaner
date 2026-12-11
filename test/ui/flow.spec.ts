@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import type { Page } from "playwright-core";
-import { bellBadge, openAlerts, openRequests, openWelcome, useLoaner } from "./harness.js";
+import { bellBadge, dropExamples, openAlerts, openRequests, openWelcome, useLoaner } from "./harness.js";
 import { solidPng } from "./png.js";
 import { openCellarLoose, openShelfLoose } from "./loose-nav.js";
 
@@ -53,6 +53,7 @@ test("Alice lends a drill to Bob, from invite to return", { timeout: 120_000 }, 
   const invite = await alice.evaluate(() => navigator.clipboard.readText());
   assert.match(invite, new RegExp(`^${loaner.baseUrl}/join/[A-Z0-9]{10}$`));
   await shot(alice, "alice-invite-link");
+  dropExamples(loaner.db);
 
   // Bob opens the link, sees the group name, creates an account and joins.
   await bob.goto(invite);

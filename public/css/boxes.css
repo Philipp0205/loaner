@@ -1,9 +1,14 @@
 /* Boxes: crate fronts on the shelf, the color swatches, and the box page */
 .shelf .grid.crates { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s2); }
-.crate-tile { display: block; width: 100%; padding: 0 4px; background: none; border: 0; cursor: pointer; text-align: center; }
+.crate-tile { position: relative; display: block; width: 100%; padding: 0 4px; background: none; border: 0; cursor: pointer; text-align: center; }
 .crate-tile:focus-visible { outline: 2px solid var(--ak-accent); outline-offset: 2px; border-radius: 8px; }
 .crate { display: block; }
 .crate-svg { display: block; width: 100%; height: auto; }
+.example-tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; line-height: 1.4; background: var(--ak-accent); color: var(--ak-accent-ink); vertical-align: middle; }
+.crate-tile > .example-tag { position: absolute; top: 4px; right: 8px; }
+.box-title .title-label { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2); }
+.box-title .example-tag { flex: none; }
+.example-hint { margin: 0 0 var(--s2); }
 .cellar-shelf .shelf { margin-bottom: var(--s2); }
 .loose-heading { margin: var(--s4) 0 var(--s2); font-size: var(--fs-lg, 1.125rem); }
 .box-new:empty { display: none; }

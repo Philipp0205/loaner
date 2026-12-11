@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { BrowserContext, Page } from "playwright-core";
-import { useLoaner } from "./harness.js";
+import { dropExamples, useLoaner } from "./harness.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
 import { openCellarLoose, openShelfLoose } from "./loose-nav.js";
 
@@ -121,6 +121,7 @@ test("Shelf: a member sees a lendable box with only its lendable inserts, and a 
   const alice = await person("Alice");
   const bob = await person("Bob");
   const { group } = await call("POST", "/api/groups", alice.token, { name: "Flat 3B" });
+  dropExamples(loaner.db);
   await call("POST", `/api/invites/${group.inviteCode}/join`, bob.token);
   const lendableBox = (await call("POST", "/api/boxes", alice.token, { name: "Raclette box", color: "yellow", lendable: true, groupIds: [group.id] })).box;
   const privateBox = (await call("POST", "/api/boxes", alice.token, { name: "Secret box", color: "black" })).box;

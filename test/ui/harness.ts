@@ -57,6 +57,11 @@ export async function openWelcome(page: Page, baseUrl: string): Promise<void> {
   await page.locator("#name").waitFor();
 }
 
+/** Deletes every example box and its example inserts, for specs that expect an empty Shelf. Call it after the group exists. */
+export function dropExamples(db: DatabaseSync): void {
+  db.exec("DELETE FROM items WHERE is_example = 1; DELETE FROM boxes WHERE is_example = 1");
+}
+
 /** The default address for a test person: the name, lowercased, at example.com. */
 export const emailFor = (name: string): string => `${name.toLowerCase().replace(/[^a-z0-9]/g, "") || "user"}@example.com`;
 

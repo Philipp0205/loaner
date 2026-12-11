@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { BrowserContext, Page } from "playwright-core";
-import { useLoaner } from "./harness.js";
+import { dropExamples, useLoaner } from "./harness.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
 
 const loaner = useLoaner();
@@ -18,6 +18,7 @@ async function call(method: string, url: string, token: string | null, body?: un
 async function seed(name: string, count = 14) {
   const person = await call("POST", "/api/auth/start", null, { name, email: `${name.toLowerCase()}@example.com` });
   const { group } = await call("POST", "/api/groups", person.token, { name: "Flat 3B" });
+  dropExamples(loaner.db);
   for (let i = 1; i <= count; i++) {
     await call("POST", "/api/boxes", person.token, { name: `Item ${String(i).padStart(2, "0")}`, lendable: true, groupIds: [group.id] });
   }
@@ -195,7 +196,7 @@ test("a new service worker shows an update bar, and Reload swaps it in with one 
   // so the update check fetches the real sw.js: different bytes, a new worker, as after a deploy.
   await ctx.route("**/sw.js", async (route) => {
     const res = await route.fetch();
-    await route.fulfill({ response: res, body: (await res.text()).replace('const VERSION = "v44"', 'const VERSION = "v44-old"') });
+    await route.fulfill({ response: res, body: (await res.text()).replace('const VERSION = "v45"', 'const VERSION = "v45-old"') });
   });
   await ctx.addInitScript(() => sessionStorage.setItem("loads", String(Number(sessionStorage.getItem("loads") || 0) + 1)));
 
@@ -204,7 +205,7 @@ test("a new service worker shows an update bar, and Reload swaps it in with one 
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.waitForFunction(() => !!navigator.serviceWorker.controller, undefined, { timeout: 30_000 });
   assert.equal(await page.locator("#sw-update").count(), 0, "a first install is not an update");
-  assert.deepEqual(await page.evaluate(() => caches.keys()), ["loaner-shell-v44-old"]);
+  assert.deepEqual(await page.evaluate(() => caches.keys()), ["loaner-shell-v45-old"]);
 
   await ctx.unroute("**/sw.js");
   await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())!.update(); });
@@ -216,7 +217,7 @@ test("a new service worker shows an update bar, and Reload swaps it in with one 
   await bar.getByRole("button", { name: "Reload" }).click();
   await page.waitForFunction(() => sessionStorage.getItem("loads") === "2", undefined, { timeout: 30_000 });
   await page.locator("button.crate-tile").first().waitFor();
-  await page.waitForFunction(async () => (await caches.keys()).join() === "loaner-shell-v44", undefined, { timeout: 30_000 });
+  await page.waitForFunction(async () => (await caches.keys()).join() === "loaner-shell-v45", undefined, { timeout: 30_000 });
   await page.waitForTimeout(800);
   assert.equal(await page.evaluate(() => sessionStorage.getItem("loads")), "2", "exactly one reload");
   assert.equal(await page.locator("#sw-update").count(), 0, "the bar is gone on the new version");

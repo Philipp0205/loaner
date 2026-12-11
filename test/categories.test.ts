@@ -6,7 +6,7 @@ import test from "node:test";
 import { DatabaseSync } from "node:sqlite";
 import { CATEGORIES } from "../src/categories.js";
 import { openDb } from "../src/db.js";
-import { api, makeGroup, makeItem, ok, signUp, withApp } from "./http.js";
+import { api, makeBareGroup, makeGroup, makeItem, ok, signUp, withApp } from "./http.js";
 
 test("categories: the server list and the public list match exactly", async () => {
   const { CATEGORIES: publicList } = (await import(new URL("../public/categories.js", import.meta.url).href)) as { CATEGORIES: string[] };
@@ -17,7 +17,7 @@ test("categories: the server list and the public list match exactly", async () =
 test("items: create with a category and read it back", async () => {
   await withApp(async (app) => {
     const alice = await signUp(app, "Alice");
-    const flat = await makeGroup(app, alice, "Flat");
+    const flat = await makeBareGroup(app, alice, "Flat");
     const id = await makeItem(app, alice, [flat.id], { category: "Tools" });
     assert.equal((await ok(app, "GET", `/api/items/${id}`, { token: alice.token })).item.category, "Tools");
     const mine = (await ok(app, "GET", "/api/items/mine", { token: alice.token })).items;

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { BrowserContext, CDPSession, Page } from "playwright-core";
-import { useLoaner } from "./harness.js";
+import { dropExamples, useLoaner } from "./harness.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
 
 const loaner = useLoaner();
@@ -19,6 +19,7 @@ async function seed(suffix: string) {
   const ana = await call("POST", "/api/auth/start", null, { name: `Ana${suffix}`, email: `ana${suffix.toLowerCase()}@example.com` });
   const ben = await call("POST", "/api/auth/start", null, { name: `Ben${suffix}`, email: `ben${suffix.toLowerCase()}@example.com` });
   const { group } = await call("POST", "/api/groups", ana.token, { name: "Flat 3B" });
+  dropExamples(loaner.db);
   await call("POST", `/api/invites/${group.inviteCode}/join`, ben.token);
   const add = (token: string, name: string) => call("POST", "/api/boxes", token, { name, lendable: true, groupIds: [group.id] });
   const drill = (await call("POST", "/api/items", ana.token, { name: "Cordless drill", note: "", donation: null, groupIds: [group.id], lendable: true })).item;

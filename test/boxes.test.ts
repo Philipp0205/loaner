@@ -5,7 +5,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { openDb } from "../src/db.js";
-import { api, joinWith, makeGroup, makeItem, ok, signUp, withApp, type AppCtx, type Person } from "./http.js";
+import { api, joinWith, makeBareGroup, makeGroup, makeItem, ok, signUp, withApp, type AppCtx, type Person } from "./http.js";
 
 const one = <T>(db: DatabaseSync, sql: string, ...args: (string | number)[]): T => db.prepare(sql).get(...args) as T;
 const rows = <T>(db: DatabaseSync, sql: string): T[] => db.prepare(sql).all() as T[];
@@ -114,8 +114,8 @@ test("boxes store: put in and take out keeps shelf_id in sync, moving a box move
 async function shelfWorld(app: AppCtx) {
   const alice = await signUp(app, "Alice");
   const bob = await signUp(app, "Bob");
-  const flat = await makeGroup(app, alice, "Flat");
-  const club = await makeGroup(app, alice, "Club");
+  const flat = await makeBareGroup(app, alice, "Flat");
+  const club = await makeBareGroup(app, alice, "Club");
   await joinWith(app, bob, flat.inviteCode);
   const box = async (name: string, body: Record<string, unknown>) => (await ok(app, "POST", "/api/boxes", { token: alice.token, status: 201, body: { name, ...body } })).box.id as string;
   const open = await box("Open box", { lendable: true, groupIds: [flat.id] });
