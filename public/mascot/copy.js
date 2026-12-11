@@ -6,5 +6,5 @@ export const MASCOT_COPY = {
   dismiss: "Hide this message",
   more: (n) => `+${n} more`,
   requestText: (name, thing, range) => `${name} would like your ${thing}, ${range}`,
-  wantedText: (name, text) => `${name} is looking for ${text}`,
+  wantedText: (name, text) => `${name} asks: "${text}"`,
 };

@@ -74,7 +74,7 @@ test("a wanted post from Ben gives a bubble, tapping it highlights the card, and
   await call("POST", `/api/groups/${group.id}/wanted`, ben, { text: "a tile cutter" });
   const { ctx, page } = await open(ana);
   await bubble(page).waitFor();
-  assert.match(await bubble(page).innerText(), /WantBen is looking for a tile cutter/);
+  assert.match(await bubble(page).innerText(), /WantBen asks: "a tile cutter"/);
   await bubble(page).locator(".ak-mascot-say").click();
   await page.locator("article[data-wanted].wanted-flash").waitFor();
 
