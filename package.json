@@ -20,6 +20,7 @@
     "landing-shots": "node --import tsx scripts/generate-landing-shots.mjs"
   },
   "dependencies": {
+    "jpeg-js": "^0.4.4",
     "tsx": "^4.23.15",
     "web-push": "^4.0.0"
   },

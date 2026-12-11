@@ -96,7 +96,7 @@ test("Alice lends a drill to Bob, from invite to return", { timeout: 120_000 }, 
   await bob.getByText("From Alice").first().waitFor();
   await bob.getByText("Suggested donation: €5", { exact: true }).waitFor();
   await bob.locator(".tile .pill", { hasText: "Available" }).waitFor();
-  await bob.waitForFunction(() => (document.querySelector(".tile img.photo") as HTMLImageElement | null)?.naturalWidth === 1200);
+  await bob.waitForFunction(() => (document.querySelector(".tile img.photo") as HTMLImageElement | null)?.naturalWidth === 480);
   await shot(bob, "bob-browse");
   await bob.goBack();
   await bob.locator("#available-only").check();

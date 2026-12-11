@@ -14,6 +14,13 @@ CREATE TABLE IF NOT EXISTS item_photos (
 CREATE INDEX IF NOT EXISTS item_photos_item ON item_photos(item_id, position);
 `;
 
+/** Adds the nullable thumbnail columns to an item_photos table made before they existed. Safe to repeat. */
+export function addThumbColumns(db: DatabaseSync): void {
+  const have = (db.prepare("PRAGMA table_info(item_photos)").all() as unknown as { name: string }[]).map((c) => c.name);
+  if (!have.includes("thumb")) db.exec("ALTER TABLE item_photos ADD COLUMN thumb BLOB");
+  if (!have.includes("thumb_type")) db.exec("ALTER TABLE item_photos ADD COLUMN thumb_type TEXT");
+}
+
 type Legacy = { id: string; photo: Uint8Array; photo_type: string | null; updated_at: number };
 
 /**

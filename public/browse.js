@@ -66,7 +66,7 @@ function groupShelf(boxes, loose) {
 /** One item as a small Eurobox insert: photo in the bin, name and status on the cream label strip. */
 export function tile(item) {
   const lent = item.status === "lent";
-  const shot = h("span", { class: "shot" }, photoEl(item), lent ? h("span", { class: "lent-badge" }, "Lent") : null);
+  const shot = h("span", { class: "shot" }, photoEl(item, "", true), lent ? h("span", { class: "lent-badge" }, "Lent") : null);
   const info = h("span", { class: "info" },
     h("span", { class: "name" }, item.name),
     lent ? h("span", { class: "who" }, `With ${item.lent.to.name} \u00b7 back ${fmtDate(item.lent.until)}`) : null,

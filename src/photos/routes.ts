@@ -1,8 +1,9 @@
+import { createHash } from "node:crypto";
 import { requireOwnedItem, requireVisibleItem } from "../access.js";
 import { run, tx } from "../db.js";
 import { HttpError, Reply, me, type Ctx, type Req, type Route } from "../types.js";
 import { MAX_PHOTO_BYTES, PHOTO_TYPES, sniff } from "./image.js";
-import { addPhoto, firstPhoto, photoIds, photoOf, removePhoto, replaceFirst, type PhotoBytes } from "./store.js";
+import { addPhoto, firstPhotoId, photoIds, photoVariant, removePhoto, replaceFirst } from "./store.js";
 
 /** The image bytes of a request, checked: a known type, not empty, and the bytes match the header. */
 function uploaded(req: Req): { bytes: Buffer; type: string } {
@@ -19,9 +20,21 @@ function touch(ctx: Ctx, itemId: string): void {
   run(ctx.db, "UPDATE items SET updated_at = ? WHERE id = ?", ctx.now(), itemId);
 }
 
-function image(found: PhotoBytes | undefined): Reply {
+/**
+ * The image reply, with an ETag over the bytes. If-None-Match gets a 304. Cache-Control stays
+ * private, no-cache (set for all binary replies), so access is checked on every request.
+ */
+function image(req: Req, found: { bytes: Uint8Array; type: string } | undefined): Reply {
   if (!found) throw new HttpError(404, "no photo");
-  return new Reply(200, null, { "content-type": found.photo_type }, Buffer.from(found.photo));
+  const etag = `"${createHash("sha1").update(found.bytes).digest("hex").slice(0, 20)}-${found.bytes.length}"`;
+  const sent = String(req.raw.headers["if-none-match"] ?? "");
+  if (sent.split(",").some((tag) => tag.trim().replace(/^W\//, "") === etag)) return new Reply(304, null, { etag }, Buffer.alloc(0));
+  return new Reply(200, null, { "content-type": found.type, etag }, Buffer.from(found.bytes));
+}
+
+/** Whether the request asks for the thumbnail variant (?thumb=1). */
+function wantsThumb(req: Req): boolean {
+  return req.query.get("thumb") === "1";
 }
 
 /** The photo routes: a list per item, plus the older single photo routes that act on the first photo. */
@@ -55,7 +68,7 @@ export function photoRoutes(): Route[] {
       path: "/api/items/:id/photos/:pid",
       handler(req) {
         const item = requireVisibleItem(req.ctx, me(req).id, req.params.id);
-        return image(photoOf(req.ctx.db, item.id, req.params.pid));
+        return image(req, photoVariant(req.ctx.db, item.id, req.params.pid, wantsThumb(req)));
       },
     },
     {
@@ -104,7 +117,8 @@ export function photoRoutes(): Route[] {
       path: "/api/items/:id/photo",
       handler(req) {
         const item = requireVisibleItem(req.ctx, me(req).id, req.params.id);
-        return image(firstPhoto(req.ctx.db, item.id));
+        const first = firstPhotoId(req.ctx.db, item.id);
+        return image(req, first ? photoVariant(req.ctx.db, item.id, first, wantsThumb(req)) : undefined);
       },
     },
   ];

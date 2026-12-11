@@ -7,7 +7,7 @@ import { migrateChat } from "./chat/schema.js";
 import { migrateComments } from "./comments/schema.js";
 import { migrateExample } from "./example/schema.js";
 import { migrateLabels } from "./labels/schema.js";
-import { PHOTOS_SCHEMA, migratePhotos } from "./photos/migrate.js";
+import { PHOTOS_SCHEMA, addThumbColumns, migratePhotos } from "./photos/migrate.js";
 import { migrateLoans } from "./loans/schema.js";
 import { migrateWanted } from "./wanted/schema.js";
 
@@ -163,6 +163,7 @@ export function openDb(file: string): DatabaseSync {
   if (file !== ":memory:") db.exec("PRAGMA journal_mode = WAL");
   db.exec(SCHEMA);
   db.exec(PHOTOS_SCHEMA);
+  addThumbColumns(db);
   migrate(db);
   migratePhotos(db);
   migrateChat(db);

@@ -26,6 +26,11 @@ function back(box) {
  * below the top-down view.
  */
 export async function renderBox(id, { borrow = false } = {}) {
+  // The cellar is started together with the box so the owner does not pay a second round trip. We cannot
+  // know yet whether the box is ours, so a borrower costs one small unused request; its result and its
+  // failure are ignored. For the owner, awaiting the same promise below still surfaces a cellar error.
+  const cellar = api("GET", "/api/cellar");
+  cellar.catch(() => {});
   const { box } = await api("GET", `/api/boxes/${id}`);
   const rerender = () => redraw(`#/box/${id}`);
   const head = h("div", { class: "box-head" }, h("button", { class: "link", type: "button", "data-back": "", onclick: () => back(box) }, "\u2190 Back"), h("div", { class: "box-hero" }, crateFront(box)));
@@ -33,7 +38,7 @@ export async function renderBox(id, { borrow = false } = {}) {
   const parts = [head, title, topDown(box)];
   showTitle(title, box, rerender);
   if (box.mine) {
-    const { shelves } = await api("GET", "/api/cellar");
+    const { shelves } = await cellar;
     parts.push(insertsSection(box, rerender), putInSection(box, shelves, rerender), actionsSection(box, shelves, rerender));
   }
   parts.push(historyCard(box));
