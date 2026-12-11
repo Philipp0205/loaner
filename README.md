@@ -66,3 +66,7 @@ scripts/check.sh
 ```
 
 Runs install, typecheck, unit/API tests and the browser tests, and stops at the first failure.
+
+## License
+
+Boxophil is source-available under the PolyForm Noncommercial License 1.0.0. You may use, change and share it for noncommercial purposes, but not commercially. See [LICENSE](LICENSE).
