@@ -34,8 +34,8 @@ function lastMessages(ctx: Ctx, chatIds: string[]): Map<string, LastMessage> {
     ctx.db,
     `SELECT m.chat_id AS chatId, m.user_id AS userId, u.name AS author, m.body, m.created_at AS at
      FROM chat_messages m JOIN users u ON u.id = m.user_id
-     WHERE m.chat_id IN (${marks})
-       AND m.id = (SELECT n.id FROM chat_messages n WHERE n.chat_id = m.chat_id ORDER BY n.created_at DESC, n.id DESC LIMIT 1)`,
+     WHERE m.chat_id IN (${marks}) AND m.deleted_at IS NULL
+        AND m.id = (SELECT n.id FROM chat_messages n WHERE n.chat_id = m.chat_id AND n.deleted_at IS NULL ORDER BY n.created_at DESC, n.id DESC LIMIT 1)`,
     ...chatIds,
   );
   for (const row of rows) found.set(row.chatId, { userId: row.userId, author: row.author, text: previewText(row.body), at: Number(row.at) });

@@ -173,17 +173,17 @@ test("a pull inside a group chat does nothing, and pull to refresh still works o
   const { ana, ben, group, add } = await seed("E");
   for (let i = 1; i <= 25; i++) await call("POST", `/api/groups/${group.id}/chat`, ana, { text: `Message ${i}` });
   const { ctx, page, cdp } = await open(ben, `#/group/${group.id}/chat`);
-  await page.locator(".ak-chat-composer").waitFor();
-  await page.locator(".ak-chat-msg").first().waitFor();
+  await page.locator(".ak-room-compose").waitFor();
+  await page.locator(".ak-room-msg").first().waitFor();
   let refreshes = 0;
   await page.route("**/api/groups/*/shelf*", async (route) => {
     refreshes++;
     await route.continue();
   });
 
-  await page.locator(".ak-chat-list").evaluate((el) => { el.scrollTop = 0; });
+  await page.locator(".ak-room-log").evaluate((el) => { el.scrollTop = 0; });
   // One drag on the message list, one from the top of the screen (above the thread).
-  const box = (await page.locator(".ak-chat-list").boundingBox())!;
+  const box = (await page.locator(".ak-room-log").boundingBox())!;
   for (const y of [box.y + 60, 200]) {
     await touch(cdp, "touchStart", y);
     for (let step = 1; step <= 8; step++) await touch(cdp, "touchMove", y + (200 * step) / 8);

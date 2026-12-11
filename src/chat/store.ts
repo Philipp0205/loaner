@@ -52,7 +52,7 @@ export function sqliteChatStore(db: DatabaseSync): ChatStore {
         `SELECT m.chat_id AS chatId, COUNT(*) AS n
          FROM chat_messages m
          LEFT JOIN chat_reads r ON r.chat_id = m.chat_id AND r.user_id = ?
-         WHERE m.chat_id IN (${marks}) AND m.user_id <> ? AND m.created_at > COALESCE(r.read_at, 0)
+         WHERE m.chat_id IN (${marks}) AND m.user_id <> ? AND m.deleted_at IS NULL AND m.created_at > COALESCE(r.read_at, 0)
          GROUP BY m.chat_id`,
         userId, ...chatIds, userId,
       );

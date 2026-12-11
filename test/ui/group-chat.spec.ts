@@ -6,16 +6,16 @@ import { openWelcome, useLoaner } from "./harness.js";
 const loaner = useLoaner();
 
 const tab = (page: Page, name: string) => page.locator(".ak-tabbar").getByRole("button", { name }).click();
-const bubbles = (page: Page) => page.locator(".ak-chat-msg .ak-chat-body");
+const bubbles = (page: Page) => page.locator(".ak-room-msg .ak-room-text");
 
 async function send(page: Page, text: string) {
-  await page.locator(".ak-chat-input").fill(text);
-  await page.locator(".ak-chat-send").click();
+  await page.locator(".ak-room-input").fill(text);
+  await page.locator(".ak-room-send").click();
 }
 
 async function openChat(page: Page) {
   await tab(page, "Chat");
-  await page.locator(".ak-chat-composer").waitFor();
+  await page.locator(".ak-room-compose").waitFor();
 }
 
 test("two members chat from the Chat tab, see unread on its badge, and mute sticks", { timeout: 120_000 }, async () => {
@@ -55,7 +55,7 @@ test("two members chat from the Chat tab, see unread on its badge, and mute stic
   await openChat(tess);
   assert.match(tess.url(), /#\/chat$/);
   assert.equal(await tess.locator("#chat-mute").getAttribute("aria-pressed"), "false");
-  const pane = await tess.locator(".ak-chat").boundingBox();
+  const pane = await tess.locator(".ak-room").boundingBox();
   assert.ok(pane && pane.height > 300, `the pane has a real height (${pane?.height})`);
   await send(tess, "Anyone need the drill?");
   await bubbles(tess).filter({ hasText: "Anyone need the drill?" }).waitFor();
@@ -93,7 +93,7 @@ test("two members chat from the Chat tab, see unread on its badge, and mute stic
   await out.goto(`${loaner.baseUrl}/app#/group/${groupId}/chat`);
   await out.locator("nav.ak-tabbar").waitFor();
   await out.waitForTimeout(500);
-  assert.equal(await out.locator(".ak-chat").count(), 0, "a non-member never gets the pane");
+  assert.equal(await out.locator(".ak-room").count(), 0, "a non-member never gets the pane");
 
   assert.deepEqual(errors, []);
 });
