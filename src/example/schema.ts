@@ -1,4 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
+import { EXAMPLE_INSERTS } from "./contents.js";
+import { addExamplePhoto } from "./photos.js";
 import { seedExampleBox } from "./seed.js";
 
 function columnNames(db: DatabaseSync, table: string): string[] {
@@ -24,11 +26,32 @@ export function migrateExample(db: DatabaseSync): void {
     if (!columnNames(db, "boxes").includes("is_example")) db.exec("ALTER TABLE boxes ADD COLUMN is_example INTEGER NOT NULL DEFAULT 0");
     if (!columnNames(db, "items").includes("is_example")) db.exec("ALTER TABLE items ADD COLUMN is_example INTEGER NOT NULL DEFAULT 0");
     if (!columnNames(db, "groups").includes("example_seeded_at")) db.exec("ALTER TABLE groups ADD COLUMN example_seeded_at INTEGER");
+    if (!columnNames(db, "items").includes("example_photo_at")) db.exec("ALTER TABLE items ADD COLUMN example_photo_at INTEGER");
     backfillExample(db);
+    backfillExamplePhotos(db, Date.now());
     db.exec("COMMIT");
   } catch (error) {
     db.exec("ROLLBACK");
     throw error;
+  }
+}
+
+/**
+ * Gives the demo photos to example inserts seeded before photos existed. Picks only is_example items in an
+ * is_example box, not yet marked (example_photo_at IS NULL), named like one of the example inserts. Each gets its
+ * photo unless it already has one (the owner's own stays untouched), and is marked either way. The marker is set
+ * once, so a photo the owner removes later never comes back and a second run changes nothing.
+ */
+function backfillExamplePhotos(db: DatabaseSync, now: number): void {
+  const rows = db.prepare(
+    "SELECT i.id, i.name, (SELECT COUNT(*) FROM item_photos p WHERE p.item_id = i.id) AS photos FROM items i JOIN boxes b ON b.id = i.box_id WHERE i.is_example = 1 AND b.is_example = 1 AND i.example_photo_at IS NULL",
+  ).all() as unknown as { id: string; name: string; photos: number }[];
+  const mark = db.prepare("UPDATE items SET example_photo_at = ? WHERE id = ?");
+  for (const row of rows) {
+    const insert = EXAMPLE_INSERTS.find((candidate) => candidate.name === row.name);
+    if (!insert) continue;
+    if (row.photos === 0) addExamplePhoto(db, row.id, insert.photo, now);
+    mark.run(now, row.id);
   }
 }
 

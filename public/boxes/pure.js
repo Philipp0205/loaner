@@ -132,7 +132,13 @@ export function crateList(boxes, inserts, name, mine = false) {
   return loose ? [...boxes, loose] : [...boxes];
 }
 
-/** The columns of the top-down grid: 3 for most boxes, fewer for a tiny one. */
+/** The columns of the top-down grid: 2 for up to 6 inserts (big photo bins on a phone), 3 for more. */
 export function slotColumns(count) {
-  return Math.max(1, Math.min(3, count));
+  return count > 6 ? 3 : 2;
+}
+
+/** The first letter of an insert name, upper case, for the no-photo placeholder. "?" for an empty name. */
+export function placeholderLetter(name) {
+  const first = Array.from(String(name || "").trim())[0];
+  return first ? first.toUpperCase() : "?";
 }

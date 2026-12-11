@@ -1,6 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import { newId } from "../code.js";
 import { EXAMPLE_BOX, EXAMPLE_INSERTS } from "./contents.js";
+import { addExamplePhoto } from "./photos.js";
 
 /** The user's first shelf id, creating "My shelf" if they have none. Plain SQL so it works at startup too. */
 function firstShelf(db: DatabaseSync, userId: string, now: number): string {
@@ -25,7 +26,7 @@ export function seedExampleBox(db: DatabaseSync, groupId: string, ownerId: strin
   ).run(boxId, ownerId, shelfId, EXAMPLE_BOX.name, EXAMPLE_BOX.color, (top.top ?? -1) + 1, now, now);
   db.prepare("INSERT INTO box_groups (box_id, group_id) VALUES (?, ?)").run(boxId, groupId);
   const insertItem = db.prepare(
-    "INSERT INTO items (id, owner_id, name, note, category, available, lendable, shelf_id, box_id, announced_at, created_at, updated_at, is_example) VALUES (?, ?, ?, ?, ?, 1, 1, ?, ?, ?, ?, ?, 1)",
+    "INSERT INTO items (id, owner_id, name, note, category, available, lendable, shelf_id, box_id, announced_at, created_at, updated_at, is_example, example_photo_at) VALUES (?, ?, ?, ?, ?, 1, 1, ?, ?, ?, ?, ?, 1, ?)",
   );
   const share = db.prepare("INSERT INTO item_groups (item_id, group_id) VALUES (?, ?)");
   // Created a millisecond apart and just before `now`, so the list keeps this order (newest first) and anything
@@ -33,7 +34,8 @@ export function seedExampleBox(db: DatabaseSync, groupId: string, ownerId: strin
   EXAMPLE_INSERTS.forEach((insert, index) => {
     const id = newId();
     const at = now - 1 - index;
-    insertItem.run(id, ownerId, insert.name, insert.note, EXAMPLE_BOX.category, shelfId, boxId, now, at, at);
+    insertItem.run(id, ownerId, insert.name, insert.note, EXAMPLE_BOX.category, shelfId, boxId, now, at, at, now);
+    addExamplePhoto(db, id, insert.photo, now);
     share.run(id, groupId);
   });
   return boxId;

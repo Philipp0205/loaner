@@ -3,7 +3,7 @@ import test from "node:test";
 // @ts-expect-error plain browser module without types
 import { crateSvg } from "../public/boxes/crate.js";
 // @ts-expect-error plain browser module without types
-import { BOX_COLORS, PALETTES, allBoxes, boxSavePlan, escapeXml, insertCount, labelText, palette } from "../public/boxes/pure.js";
+import { BOX_COLORS, PALETTES, allBoxes, boxSavePlan, escapeXml, insertCount, labelText, palette, placeholderLetter, slotColumns } from "../public/boxes/pure.js";
 // @ts-expect-error plain browser module without types
 import { canDeleteShelf } from "../public/cellar/pure.js";
 
@@ -44,4 +44,12 @@ test("boxes pure: helpers", () => {
   assert.deepEqual(boxSavePlan(null, "b"), { box: "b", sendShelf: false });
   assert.equal(canDeleteShelf({ inserts: [], boxes: [{ id: "b" }] }, [1, 2]), false, "a shelf with a box stays");
   assert.equal(canDeleteShelf({ inserts: [], boxes: [] }, [1, 2]), true);
+});
+
+test("photo bins: 2 columns up to 6 inserts, 3 above, and the placeholder letter", () => {
+  for (const n of [0, 1, 2, 5, 6]) assert.equal(slotColumns(n), 2, `${n} inserts`);
+  assert.equal(slotColumns(7), 3);
+  assert.equal(placeholderLetter("  tent"), "T");
+  assert.equal(placeholderLetter("\u00e4xt"), "\u00c4");
+  assert.equal(placeholderLetter(""), "?");
 });
