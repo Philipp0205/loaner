@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { api, joinWith, makeGroup, makeItem, ok, signUp, TINY_PNG, withApp } from "./http.js";
+import { api, joinWith, makeBareGroup, makeGroup, makeItem, ok, signUp, TINY_PNG, withApp } from "./http.js";
 
 test("items: owner creates, edits, pauses and deletes", async () => {
   await withApp(async (app) => {
@@ -67,8 +67,8 @@ test("items: only members of a group the item is shared with can see it", async 
     const alice = await signUp(app, "Alice");
     const bob = await signUp(app, "Bob");
     const carol = await signUp(app, "Carol");
-    const flat = await makeGroup(app, alice, "Flat");
-    const club = await makeGroup(app, alice, "Club");
+    const flat = await makeBareGroup(app, alice, "Flat");
+    const club = await makeBareGroup(app, alice, "Club");
     await joinWith(app, bob, flat.inviteCode);
     await joinWith(app, carol, club.inviteCode);
     const drill = await makeItem(app, alice, [flat.id]);
@@ -153,7 +153,7 @@ test("items: the available-only filter hides lent and paused items", async () =>
   await withApp(async (app) => {
     const alice = await signUp(app, "Alice");
     const bob = await signUp(app, "Bob");
-    const flat = await makeGroup(app, alice, "Flat");
+    const flat = await makeBareGroup(app, alice, "Flat");
     await joinWith(app, bob, flat.inviteCode);
     const free = await makeItem(app, alice, [flat.id], { name: "Free" });
     const paused = await makeItem(app, alice, [flat.id], { name: "Paused" });

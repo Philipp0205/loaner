@@ -24,6 +24,7 @@ export function boxView(ctx: Ctx, box: BoxRow, viewerId: string, inserts: Insert
     note: box.note ?? "",
     color: box.color,
     lendable: !!box.lendable,
+    example: !!box.is_example,
     mine: owner,
     owner: ownerOf(ctx, box.owner_id),
     shelfId: owner ? box.shelf_id : null,

@@ -16,6 +16,7 @@ export type BoxRow = {
   position: number;
   created_at: number;
   updated_at: number;
+  is_example: number;
 };
 
 /** The usual Eurobox colors. The palettes that draw them live in public/boxes/pure.js. */
@@ -138,12 +139,21 @@ export function updateBox(ctx: Ctx, userId: string, boxId: string, changes: BoxC
   });
 }
 
-/** Makes the box's inserts loose on its shelf, then deletes the box. Inserts are never deleted. */
+/**
+ * Deletes the box. Its inserts become loose on its shelf, except for an example box: its example inserts that are
+ * still inside go with it. Other inserts are never deleted.
+ */
 export function deleteBox(ctx: Ctx, userId: string, boxId: string): void {
   tx(ctx.db, () => {
     const box = requireBox(ctx, userId, boxId);
     if (get(ctx.db, "SELECT 1 AS x FROM requests WHERE box_id = ? AND status IN ('pending', 'approved', 'lent')", box.id)) {
       throw new HttpError(409, "close the open requests first");
+    }
+    if (box.is_example) {
+      if (get(ctx.db, "SELECT 1 AS x FROM requests r JOIN items i ON i.id = r.item_id WHERE i.box_id = ? AND i.is_example = 1 AND r.status IN ('pending', 'approved', 'lent')", box.id)) {
+        throw new HttpError(409, "close the open requests first");
+      }
+      run(ctx.db, "DELETE FROM items WHERE box_id = ? AND is_example = 1", box.id);
     }
     run(ctx.db, "UPDATE items SET box_id = NULL, shelf_id = ? WHERE box_id = ?", box.shelf_id, box.id);
     run(ctx.db, "DELETE FROM boxes WHERE id = ?", box.id);

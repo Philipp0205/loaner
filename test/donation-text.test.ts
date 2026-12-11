@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { api, joinWith, makeGroup, makeItem, ok, signUp, withApp } from "./http.js";
+import { api, joinWith, makeBareGroup, makeGroup, makeItem, ok, signUp, withApp } from "./http.js";
 
 // The suggested donation is an amount or a few words, never both. The app never touches money.
 
 async function setup(app: { port: number }) {
   const owner = await signUp(app, "Olga");
   const friend = await signUp(app, "Fred");
-  const group = await makeGroup(app, owner, "Flat");
+  const group = await makeBareGroup(app, owner, "Flat");
   await joinWith(app, friend, group.inviteCode);
   return { owner, friend, group };
 }

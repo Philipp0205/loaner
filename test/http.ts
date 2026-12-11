@@ -140,6 +140,14 @@ export async function makeGroup(app: { port: number }, who: Person, name: string
   return { id: json.group.id, inviteCode: json.group.inviteCode };
 }
 
+/** A new group with its example box deleted again, for tests that count boxes or items on the shelf. */
+export async function makeBareGroup(app: { port: number }, who: Person, name: string): Promise<{ id: string; inviteCode: string }> {
+  const group = await makeGroup(app, who, name);
+  const shelf = await ok(app, "GET", `/api/groups/${group.id}/shelf`, { token: who.token });
+  for (const box of shelf.boxes) if (box.example) await ok(app, "DELETE", `/api/boxes/${box.id}`, { token: who.token });
+  return group;
+}
+
 export async function joinWith(app: { port: number }, who: Person, inviteCode: string): Promise<void> {
   await ok(app, "POST", `/api/invites/${inviteCode}/join`, { token: who.token });
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { api, joinWith, makeGroup, makeItem, ok, signUp, withApp, type AppCtx, type Person } from "./http.js";
+import { api, joinWith, makeBareGroup, makeGroup, makeItem, ok, signUp, withApp, type AppCtx, type Person } from "./http.js";
 
 type Note = { type: string; title: string; itemId: string | null };
 const notes = async (app: AppCtx, who: Person) => (await ok(app, "GET", "/api/notifications", { token: who.token })).notifications as Note[];
@@ -11,7 +11,7 @@ const ask = (app: AppCtx, who: Person, item: string) =>
 async function world(app: AppCtx) {
   const alice = await signUp(app, "Alice");
   const bob = await signUp(app, "Bob");
-  const flat = await makeGroup(app, alice, "Flat");
+  const flat = await makeBareGroup(app, alice, "Flat");
   await joinWith(app, bob, flat.inviteCode);
   const secret = await makeItem(app, alice, [flat.id], { name: "Secret", lendable: false });
   const open = await makeItem(app, alice, [flat.id], { name: "Open" });
@@ -80,7 +80,7 @@ test("visibility: turning an item private is 409 while a request is pending, app
 test("visibility: a private item is not in the group list when the owner has several groups", async () => {
   await withApp(async (app) => {
     const { alice, bob, secret } = await world(app);
-    const club = await makeGroup(app, alice, "Club");
+    const club = await makeBareGroup(app, alice, "Club");
     await joinWith(app, bob, club.inviteCode);
     await ok(app, "PATCH", `/api/items/${secret}`, { token: alice.token, body: { groupIds: [club.id] } });
     assert.equal((await ok(app, "GET", `/api/groups/${club.id}/items`, { token: bob.token })).items.length, 0);

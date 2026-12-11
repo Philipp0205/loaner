@@ -2,6 +2,7 @@ import { isMember, requireMember } from "./access.js";
 import type { GroupChat } from "./chat/service.js";
 import { newId, newInviteCode } from "./code.js";
 import { all, get, run, tx } from "./db.js";
+import { seedExampleBox } from "./example/seed.js";
 import { HttpError, jsonBody, me, type Ctx, type Route } from "./types.js";
 import { text } from "./validate.js";
 
@@ -61,8 +62,10 @@ export function groupRoutes(groupChat: GroupChat): Route[] {
         const id = newId();
         const invite = newInviteCode();
         tx(req.ctx.db, () => {
-          run(req.ctx.db, "INSERT INTO groups (id, name, invite_code, created_by, created_at) VALUES (?, ?, ?, ?, ?)", id, name, invite, user.id, req.ctx.now());
+          const now = req.ctx.now();
+          run(req.ctx.db, "INSERT INTO groups (id, name, invite_code, created_by, created_at, example_seeded_at) VALUES (?, ?, ?, ?, ?, ?)", id, name, invite, user.id, now, now);
           joinGroup(req.ctx, user.id, id);
+          seedExampleBox(req.ctx.db, id, user.id, now);
         });
         return { group: groupView(req.ctx, { id, name, invite_code: invite }) };
       },
