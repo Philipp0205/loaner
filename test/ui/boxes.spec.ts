@@ -1,0 +1,159 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import type { BrowserContext, Page } from "playwright-core";
+import { useLoaner } from "./harness.js";
+import { skipWhatsNew } from "./whats-new-seen.js";
+
+const loaner = useLoaner();
+
+async function call(method: string, url: string, token: string | null, body?: unknown): Promise<any> {
+  const headers: Record<string, string> = token ? { authorization: `Bearer ${token}` } : {};
+  if (body !== undefined) headers["content-type"] = "application/json";
+  const res = await fetch(`${loaner.baseUrl}${url}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  assert.ok(res.ok, `${method} ${url} -> ${res.status}`);
+  return res.json();
+}
+
+/** A person (made through the API) signed in on a fresh phone context. */
+async function person(name: string): Promise<{ token: string; ctx: BrowserContext; page: Page }> {
+  const made = await call("POST", "/api/auth/start", null, { name, email: `${name.toLowerCase()}@example.com` });
+  const ctx = await loaner.phone();
+  await ctx.addInitScript((t) => localStorage.setItem("loaner_token", t), made.token);
+  await skipWhatsNew(ctx);
+  const page = await ctx.newPage();
+  return { token: made.token, ctx, page };
+}
+
+test("Cellar: make a red box, put an insert in, take it out, delete the box and find the insert loose", { timeout: 120_000 }, async () => {
+  const { token, ctx, page } = await person("Mona");
+  await call("POST", "/api/items", token, { name: "Tent pegs" });
+  await page.goto(`${loaner.baseUrl}/app#/mine`);
+  const shelf = page.locator("section.cellar-shelf").first();
+  await shelf.locator("article.card", { hasText: "Tent pegs" }).waitFor();
+
+  await shelf.getByRole("button", { name: "New box" }).click();
+  const swatches = shelf.locator("[data-color-swatch]");
+  assert.equal(await swatches.count(), 7, "seven colors");
+  assert.deepEqual(await swatches.evaluateAll((els) => els.map((el) => el.getAttribute("aria-label"))), ["Gray", "Blue", "Red", "Green", "Yellow", "Black", "Natural"]);
+  await shelf.locator("[data-box-name]").fill("Camping <b>box</b>");
+  await shelf.getByRole("radio", { name: "Red" }).check();
+  await shelf.getByRole("button", { name: "Create box" }).click();
+  const crate = shelf.locator("button.crate-tile");
+  await crate.waitFor();
+  assert.equal(await crate.getAttribute("data-color"), "red");
+  assert.match((await crate.locator("svg").textContent()) ?? "", /Camping <b>box<\/b>/, "the name is shown as text, not parsed");
+  assert.match((await crate.locator("svg").textContent()) ?? "", /0 inserts/);
+  assert.equal(await shelf.locator("[data-box-form]").count(), 0, "the form closed");
+
+  await crate.click();
+  await page.waitForFunction(() => location.hash.startsWith("#/box/"));
+  await page.getByRole("heading", { level: 1, name: "Camping <b>box</b>" }).waitFor();
+  assert.equal(await page.locator("[data-box-color]").getAttribute("data-box-color"), "red");
+  assert.match(await page.locator("[data-box-inserts]").innerText(), /No inserts in this box yet/);
+
+  await page.locator("#put-in-select").selectOption({ label: "Tent pegs" });
+  await page.locator("[data-put-in]").click();
+  await page.locator("[data-box-insert] button.tile", { hasText: "Tent pegs" }).waitFor();
+  assert.match((await page.locator(".crate-svg").first().textContent()) ?? "", /1 insert/);
+
+  await page.locator("[data-take-out]").click();
+  await page.locator("[data-box-insert]").waitFor({ state: "detached" });
+  assert.match(await page.locator("[data-box-inserts]").innerText(), /No inserts in this box yet/);
+
+  await page.locator("#put-in-select").selectOption({ label: "Tent pegs" });
+  await page.locator("[data-put-in]").click();
+  await page.locator("[data-box-insert]").waitFor();
+
+  // Delete: the confirm says the inserts stay, and the insert is loose in the Cellar afterwards.
+  let message = "";
+  page.once("dialog", (dialog) => { message = dialog.message(); });
+  await page.locator("[data-box-delete]").click();
+  await page.getByRole("heading", { level: 1, name: "Cellar" }).waitFor();
+  assert.match(message, /inserts stay in your Cellar as loose inserts/);
+  const after = page.locator("section.cellar-shelf").first();
+  await after.locator("article.card", { hasText: "Tent pegs" }).waitFor();
+  assert.equal(await after.locator("button.crate-tile").count(), 0, "the box is gone");
+  await ctx.close();
+});
+
+test("Cellar: a box can change color, shelf and sharing, and the item form has a Box select", { timeout: 120_000 }, async () => {
+  const { token, ctx, page } = await person("Nils");
+  const { group } = await call("POST", "/api/groups", token, { name: "Flat" });
+  const garage = (await call("POST", "/api/shelves", token, { name: "Garage" })).shelf;
+  const box = (await call("POST", "/api/boxes", token, { name: "Tools" })).box;
+  const item = (await call("POST", "/api/items", token, { name: "Saw" })).item;
+  await page.goto(`${loaner.baseUrl}/app#/box/${box.id}`);
+  await page.getByRole("heading", { level: 1, name: "Tools" }).waitFor();
+
+  await page.getByRole("radio", { name: "Green" }).check();
+  await page.locator("[data-box-color='green']").waitFor();
+  await page.locator("#box-shelf").selectOption(garage.id);
+  await page.waitForFunction(() => (document.querySelector("#box-shelf") as HTMLSelectElement).selectedOptions[0].textContent === "Garage");
+  await page.locator("#box-page-lendable").check();
+  await page.locator(`[data-group="${group.id}"]`).check();
+  await page.locator("[data-save-lend]").click();
+  await page.locator("[data-lend-tag='lendable']").waitFor();
+  const saved = (await call("GET", `/api/boxes/${box.id}`, token)).box;
+  assert.deepEqual([saved.color, saved.shelfId, saved.lendable, saved.groupIds], ["green", garage.id, true, [group.id]]);
+
+  // The edit form: choosing the box moves the insert to the box's shelf, and None takes it out again.
+  await page.goto(`${loaner.baseUrl}/app#/mine/edit/${item.id}`);
+  await page.locator("#item-box").selectOption(box.id);
+  assert.equal(await page.locator("#item-shelf").inputValue(), garage.id, "the shelf follows the box");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.getByRole("heading", { level: 1, name: "Saw" }).waitFor();
+  assert.equal((await call("GET", `/api/boxes/${box.id}`, token)).box.inserts.length, 1);
+  assert.equal(await page.locator("#item-page-box").inputValue(), box.id, "the item page Box select shows it");
+  await page.locator("#item-page-box").selectOption("");
+  await page.waitForFunction(() => (document.querySelector("#item-page-box") as HTMLSelectElement).value === "");
+  assert.equal((await call("GET", `/api/boxes/${box.id}`, token)).box.inserts.length, 0);
+  await ctx.close();
+});
+
+test("Browse: a member sees a lendable box with only its lendable inserts, and a lendable insert of a private box under Loose stuff", { timeout: 120_000 }, async () => {
+  const alice = await person("Alice");
+  const bob = await person("Bob");
+  const { group } = await call("POST", "/api/groups", alice.token, { name: "Flat 3B" });
+  await call("POST", `/api/invites/${group.inviteCode}/join`, bob.token);
+  const lendableBox = (await call("POST", "/api/boxes", alice.token, { name: "Raclette box", color: "yellow", lendable: true, groupIds: [group.id] })).box;
+  const privateBox = (await call("POST", "/api/boxes", alice.token, { name: "Secret box", color: "black" })).box;
+  const make = async (name: string, extra: Record<string, unknown>) => (await call("POST", "/api/items", alice.token, { name, ...extra })).item.id as string;
+  const grill = await make("Grill", { lendable: true, groupIds: [group.id] });
+  const diary = await make("Diary", {});
+  const lamp = await make("Lamp", { lendable: true, groupIds: [group.id] });
+  const hidden = await make("Hidden thing", {});
+  for (const [id, box] of [[grill, lendableBox.id], [diary, lendableBox.id], [lamp, privateBox.id], [hidden, privateBox.id]]) await call("PUT", `/api/items/${id}/box`, alice.token, { boxId: box });
+
+  await bob.page.goto(`${loaner.baseUrl}/app#/browse`);
+  const crate = bob.page.locator("button.crate-tile");
+  await crate.waitFor();
+  assert.equal(await crate.count(), 1, "only the shared lendable box");
+  assert.equal(await crate.getAttribute("data-color"), "yellow");
+  assert.match((await crate.textContent()) ?? "", /Raclette box/);
+  assert.match((await crate.textContent()) ?? "", /1 insert\b/);
+  const loose = bob.page.locator("[data-loose]");
+  assert.equal(await loose.innerText(), "Loose stuff");
+  const tiles = bob.page.locator("button.tile");
+  await tiles.first().waitFor();
+  assert.deepEqual((await tiles.locator(".name").allTextContents()).sort(), ["Lamp"], "the lendable insert of the private box shows loose");
+  const body = await bob.page.locator("main").innerText();
+  assert.ok(!body.includes("Secret box") && !body.includes("Diary") && !body.includes("Hidden thing"), "nothing private leaks");
+
+  // The box page: the crate on top and only the insert Bob may see, no owner actions.
+  await crate.click();
+  await bob.page.getByRole("heading", { level: 1, name: "Raclette box" }).waitFor();
+  const inside = bob.page.locator("[data-box-insert] button.tile");
+  await inside.first().waitFor();
+  assert.deepEqual(await inside.locator(".name").allTextContents(), ["Grill"]);
+  assert.equal(await bob.page.locator("[data-take-out], [data-put-in], [data-box-delete]").count(), 0, "no actions for a non-owner");
+  assert.match(await bob.page.locator("main").innerText(), /From Alice/);
+
+  // A box that is hidden from Bob is a 404 page, and the lamp does not name it.
+  await bob.page.goto(`${loaner.baseUrl}/app#/box/${privateBox.id}`);
+  await bob.page.getByText("box not found").waitFor();
+  await bob.page.goto(`${loaner.baseUrl}/app#/item/${lamp}`);
+  await bob.page.getByRole("heading", { level: 1, name: "Lamp" }).waitFor();
+  assert.ok(!(await bob.page.locator("main").innerText()).includes("Secret box"));
+  await alice.ctx.close();
+  await bob.ctx.close();
+});

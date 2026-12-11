@@ -14,6 +14,7 @@ export type ItemRow = {
   has_photo: number;
   lendable: number;
   shelf_id: string | null;
+  box_id: string | null;
   announced_at: number | null;
   updated_at: number;
   created_at: number;
@@ -25,7 +26,7 @@ export const HAS_PHOTO = "EXISTS (SELECT 1 FROM item_photos p WHERE p.item_id = 
 /** Everything but the photo blobs, so lists never load image bytes. */
 export const ITEM_SELECT = `
   SELECT i.id, i.owner_id, u.name AS owner_name, i.name, i.note, i.category, i.available, i.donation_cents, i.donation_text,
-         ${HAS_PHOTO} AS has_photo, i.lendable, i.shelf_id, i.announced_at, i.updated_at, i.created_at
+         ${HAS_PHOTO} AS has_photo, i.lendable, i.shelf_id, i.box_id, i.announced_at, i.updated_at, i.created_at
   FROM items i JOIN users u ON u.id = i.owner_id`;
 
 /**

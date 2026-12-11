@@ -70,7 +70,7 @@ test("native feel: html classes, glass tab bar, and a large title that collapses
 test("lists: skeletons on a first visit, then the saved copy shows at once before the fresh fetch lands", { timeout: 60_000 }, async () => {
   const { ctx, page } = await signedIn(await seed("Bo", 4));
   let delivered = 0;
-  await page.route("**/api/groups/*/items*", async (route) => {
+  await page.route("**/api/groups/*/shelf*", async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 1500));
     await route.continue();
     delivered++;
@@ -100,7 +100,7 @@ test("lists: skeletons on a first visit, then the saved copy shows at once befor
 test("lists: a failed first load says so and offers Try again", { timeout: 60_000 }, async () => {
   const { ctx, page } = await signedIn(await seed("Cy", 2));
   let fail = true;
-  await page.route("**/api/groups/*/items*", (route) => (fail ? route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "Server hiccup" }) }) : route.continue()));
+  await page.route("**/api/groups/*/shelf*", (route) => (fail ? route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "Server hiccup" }) }) : route.continue()));
   await page.goto(`${loaner.baseUrl}/app`);
   await page.getByRole("alert").filter({ hasText: "Server hiccup" }).waitFor();
   fail = false;
@@ -194,7 +194,7 @@ test("a new service worker shows an update bar, and Reload swaps it in with one 
   // so the update check fetches the real sw.js: different bytes, a new worker, as after a deploy.
   await ctx.route("**/sw.js", async (route) => {
     const res = await route.fetch();
-    await route.fulfill({ response: res, body: (await res.text()).replace('const VERSION = "v35"', 'const VERSION = "v35-old"') });
+    await route.fulfill({ response: res, body: (await res.text()).replace('const VERSION = "v36"', 'const VERSION = "v36-old"') });
   });
   await ctx.addInitScript(() => sessionStorage.setItem("loads", String(Number(sessionStorage.getItem("loads") || 0) + 1)));
 
@@ -203,7 +203,7 @@ test("a new service worker shows an update bar, and Reload swaps it in with one 
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.waitForFunction(() => !!navigator.serviceWorker.controller, undefined, { timeout: 30_000 });
   assert.equal(await page.locator("#sw-update").count(), 0, "a first install is not an update");
-  assert.deepEqual(await page.evaluate(() => caches.keys()), ["loaner-shell-v35-old"]);
+  assert.deepEqual(await page.evaluate(() => caches.keys()), ["loaner-shell-v36-old"]);
 
   await ctx.unroute("**/sw.js");
   await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())!.update(); });
@@ -215,7 +215,7 @@ test("a new service worker shows an update bar, and Reload swaps it in with one 
   await bar.getByRole("button", { name: "Reload" }).click();
   await page.waitForFunction(() => sessionStorage.getItem("loads") === "2", undefined, { timeout: 30_000 });
   await page.locator("button.tile").first().waitFor();
-  await page.waitForFunction(async () => (await caches.keys()).join() === "loaner-shell-v35", undefined, { timeout: 30_000 });
+  await page.waitForFunction(async () => (await caches.keys()).join() === "loaner-shell-v36", undefined, { timeout: 30_000 });
   await page.waitForTimeout(800);
   assert.equal(await page.evaluate(() => sessionStorage.getItem("loads")), "2", "exactly one reload");
   assert.equal(await page.locator("#sw-update").count(), 0, "the bar is gone on the new version");

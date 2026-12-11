@@ -7,6 +7,16 @@ import { normalizeEntries } from "./whats-new.js";
  */
 const RAW = [
   {
+    id: "2026-12-11-boxes",
+    date: "2026-12-11",
+    title: "Boxes",
+    bullets: [
+      "Put your inserts into named Eurobox boxes in seven colors.",
+      "Share a whole box with your groups or keep it private.",
+      "A lendable insert in a private box still shows on its own.",
+    ],
+  },
+  {
     id: "2026-12-11-cellar",
     date: "2026-12-11",
     title: "Your Cellar",
