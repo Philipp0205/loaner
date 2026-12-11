@@ -38,8 +38,10 @@ test("items: validation of name, note and groups", async () => {
     assert.equal((await post({ name: "", groupIds: [flat.id] })).status, 400);
     assert.equal((await post({ name: "x".repeat(61), groupIds: [flat.id] })).status, 400);
     assert.equal((await post({ name: "Drill", note: "x".repeat(281), groupIds: [flat.id] })).status, 400);
-    assert.equal((await post({ name: "Drill", groupIds: [] })).status, 400, "needs a group");
-    assert.equal((await post({ name: "Drill" })).status, 400);
+    assert.equal((await post({ name: "Drill", groupIds: [], lendable: true })).status, 400, "lendable needs a group");
+    assert.equal((await post({ name: "Drill", lendable: true })).status, 400, "lendable needs a group");
+    assert.equal((await post({ name: "Drill", groupIds: [] })).status, 201, "private needs no group");
+    assert.equal((await post({ name: "Drill" })).status, 201, "private needs no group");
     assert.equal((await post({ name: "Drill", groupIds: [other.id] })).status, 400, "not your group");
     assert.equal((await post({ name: "Drill", groupIds: [flat.id] })).status, 201);
   });

@@ -17,7 +17,7 @@ const shot = async (page: Page, name: string) => {
 
 const png = (name: string, w: number, h: number, rgb: [number, number, number]) => ({ name, mimeType: "image/png", buffer: solidPng(w, h, rgb) });
 
-/** Signs up through the UI (which also marks What's new as seen), creates a group, and opens My items. */
+/** Signs up through the UI (which also marks What's new as seen), creates a group, and opens the Cellar. */
 async function startOnMyItems(page: Page) {
   await openWelcome(page, loaner.baseUrl);
   await page.locator("#name").fill("Cam");
@@ -26,8 +26,8 @@ async function startOnMyItems(page: Page) {
   await page.getByRole("heading", { name: "No groups yet" }).waitFor();
   await page.locator("#group-name").fill("Flat 3B");
   await page.getByRole("button", { name: "Create group" }).click();
-  await page.locator(".ak-tabbar").getByRole("button", { name: "My items" }).click();
-  await page.getByRole("heading", { level: 1, name: "My items" }).waitFor();
+  await page.locator(".ak-tabbar").getByRole("button", { name: "Cellar" }).click();
+  await page.getByRole("heading", { level: 1, name: "Cellar" }).waitFor();
 }
 
 const streamsLive = (page: Page) =>
@@ -84,9 +84,9 @@ test("Add an item opens the camera, Type it in gives an empty form, a gallery ph
   await page.locator("img.preview").waitFor();
   await shot(page, "02-form-typed.png");
 
-  // Cancel returns to My items. Going back in gives a fresh camera with no leftover draft.
+  // Cancel returns to the Cellar. Going back in gives a fresh camera with no leftover draft.
   await page.getByRole("button", { name: "Cancel" }).click();
-  await page.getByRole("heading", { level: 1, name: "My items" }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "Cellar" }).waitFor();
   await page.getByRole("button", { name: "Add an item" }).click();
   await page.locator("#camera-add").waitFor();
 
@@ -110,7 +110,7 @@ test("Add an item opens the camera, Type it in gives an empty form, a gallery ph
   await page.waitForFunction(() => (document.querySelector("img.photo.big") as HTMLImageElement | null)?.naturalWidth === 800);
 
   // The owner's card shows the category quietly. Then a new camera view has no leftover draft.
-  await page.locator(".ak-tabbar").getByRole("button", { name: "My items" }).click();
+  await page.locator(".ak-tabbar").getByRole("button", { name: "Cellar" }).click();
   await page.locator("article.card", { hasText: "Drill driver" }).locator("[data-category]", { hasText: "Household" }).waitFor();
   await page.getByRole("button", { name: "Add an item" }).click();
   await page.locator("#camera-type").click();
@@ -164,7 +164,7 @@ test("the camera stops when you leave the view", { timeout: 90_000 }, async () =
   await page.waitForFunction(() => (document.querySelector("#camera-video") as HTMLVideoElement | null)?.videoWidth! > 0);
   assert.ok((await live()) > 0, "camera is on");
   await page.locator("#camera-close").click();
-  await page.getByRole("heading", { level: 1, name: "My items" }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "Cellar" }).waitFor();
   assert.equal(new URL(page.url()).hash, "#/mine");
   assert.equal(await live(), 0, "closing stops the camera");
 

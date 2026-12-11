@@ -12,6 +12,9 @@ export type ItemRow = {
   donation_cents: number | null;
   donation_text: string | null;
   has_photo: number;
+  lendable: number;
+  shelf_id: string | null;
+  announced_at: number | null;
   updated_at: number;
   created_at: number;
 };
@@ -22,13 +25,16 @@ export const HAS_PHOTO = "EXISTS (SELECT 1 FROM item_photos p WHERE p.item_id = 
 /** Everything but the photo blobs, so lists never load image bytes. */
 export const ITEM_SELECT = `
   SELECT i.id, i.owner_id, u.name AS owner_name, i.name, i.note, i.category, i.available, i.donation_cents, i.donation_text,
-         ${HAS_PHOTO} AS has_photo, i.updated_at, i.created_at
+         ${HAS_PHOTO} AS has_photo, i.lendable, i.shelf_id, i.announced_at, i.updated_at, i.created_at
   FROM items i JOIN users u ON u.id = i.owner_id`;
 
-/** SQL condition (two params: user id, user id): the user owns the item or shares a group with it. */
-export const VISIBLE = `(i.owner_id = ? OR EXISTS (
+/**
+ * SQL condition (two params: user id, user id): the user owns the item, or it is lendable and
+ * shared with a group the user is in. Private items never leak to other people.
+ */
+export const VISIBLE = `(i.owner_id = ? OR (i.lendable = 1 AND EXISTS (
   SELECT 1 FROM item_groups ig JOIN memberships m ON m.group_id = ig.group_id
-  WHERE ig.item_id = i.id AND m.user_id = ?))`;
+  WHERE ig.item_id = i.id AND m.user_id = ?)))`;
 
 /** The item if this user owns it or shares a group with it. Otherwise undefined. */
 export function visibleItem(ctx: Ctx, userId: string, itemId: string): ItemRow | undefined {

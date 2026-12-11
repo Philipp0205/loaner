@@ -1,7 +1,7 @@
 /** The bottom tabs, left to right. Alerts is not one: it opens from the bell in the header. */
 export const TABS = [
   ["browse", "Browse"],
-  ["mine", "My items"],
+  ["mine", "Cellar"],
   ["requests", "Requests"],
   ["chat", "Chat"],
   ["you", "You"],

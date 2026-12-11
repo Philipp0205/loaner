@@ -1,4 +1,6 @@
 import { api } from "./api.js";
+import { CELLAR_COPY } from "./cellar/copy.js";
+import { lendTag } from "./cellar/screen.js";
 import { alertsBell, tabHead } from "./alerts/bell.js";
 import { DONATION_COPY } from "./donation/copy.js";
 import { donationLabel, hasDonation } from "./donation/label.js";
@@ -38,7 +40,7 @@ export async function renderBrowse() {
       ? shelf(items.map(tile))
       : state.availableOnly
         ? emptyState("Nothing available right now", "Everything in this group is lent out or paused. Uncheck the filter to see it all.")
-        : emptyState("Nothing here yet", "Nobody has shared an item with this group. Be the first from the My items tab.")),
+        : emptyState("Nothing here yet", CELLAR_COPY.browseEmpty)),
     () => skeletonList("tile", 6),
   );
   return h("div", null,
@@ -73,11 +75,11 @@ export async function renderItem(id) {
       h("button", { class: "fab", type: "button", "aria-label": "Back", onclick: () => history_back(item) }, icon("back")),
     ),
     h("div", { class: "title-label", "data-insert-label": "" }, h("h1", null, item.name)),
-    h("div", { class: "row" }, statusPill(item), item.category ? h("span", { class: "muted small", "data-category": "" }, item.category) : null, item.mine ? h("span", { class: "muted small" }, "Yours") : null),
+    h("div", { class: "row" }, statusPill(item), item.mine ? lendTag(item) : null, item.category ? h("span", { class: "muted small", "data-category": "" }, item.category) : null, item.mine ? h("span", { class: "muted small" }, "Yours") : null),
     h("hr", { class: "rule" }),
     h("div", { class: "host" },
       h("span", { class: "avatar", "aria-hidden": "true" }, (item.owner.name || "?").slice(0, 1).toUpperCase()),
-      h("div", null, h("b", null, item.mine ? "Lent by you" : `Owned by ${item.owner.name}`), h("span", { class: "sub" }, item.mine ? "Shared with your groups" : "Member of the group")),
+      h("div", null, h("b", null, item.mine ? "Lent by you" : `Owned by ${item.owner.name}`), h("span", { class: "sub" }, item.mine ? (item.lendable ? CELLAR_COPY.pageHostShared : CELLAR_COPY.pageHostPrivate) : "Member of the group")),
       item.mine ? null : messageButton(item.id, null, unreadMessages),
     ),
     item.note ? [h("hr", { class: "rule" }), h("p", { class: "note" }, item.note)] : null,

@@ -4,57 +4,19 @@ import { clearDraft, getDraft } from "./draft.js";
 import { DONATION_COPY } from "./donation/copy.js";
 import { donationInputValue, hasDonation } from "./donation/label.js";
 import { donationFields, parseDonation } from "./donation/parse.js";
+import { insertFrame } from "./eurobox/insert.js";
+import { lendControls } from "./cellar/lend.js";
 import { photoEl } from "./photo.js";
-import { insertFrame, shelf } from "./eurobox/insert.js";
 import { PHOTO_COPY } from "./photos/copy.js";
 import { photoPicker } from "./photos/picker.js";
-import { go, redraw, state, stayedPut } from "./state.js";
-import { busy, emptyState, h, skeletonList, statusPill, swrList, toast } from "./util.js";
-import { tabHead } from "./alerts/bell.js";
+import { go, stayedPut } from "./state.js";
+import { busy, h, toast } from "./util.js";
 
-export async function renderMine() {
-  const add = h("button", { class: "primary", type: "button", onclick: () => go("#/mine/new") }, "Add an item");
-  const rerender = () => redraw("#/mine");
-  const head = tabHead("My items", add);
-  if (!state.groups.length) {
-    return h("div", null, head, emptyState("Join or create a group first", "Items are shared with your groups. Open the Browse tab to create one."));
-  }
-  const list = h("div", { class: "swr-mount" });
-  swrList(
-    list,
-    `mine:${state.user.id}`,
-    () => api("GET", "/api/items/mine"),
-    ({ items }) => (items.length
-      ? shelf(items.map((item) => mineCard(item, rerender)), "stack")
-      : emptyState("Nothing listed yet", "Got a drill, a tent or a board game gathering dust? Add it and choose who can borrow it.")),
-    () => skeletonList("card", 3),
-  );
-  return h("div", null, head, list);
-}
-
-function mineCard(item, rerender) {
-  const toggle = h("button", { type: "button", onclick: () => busy(toggle, async () => {
-    await api("PATCH", `/api/items/${item.id}`, { available: !item.available });
-    toast(item.available ? "Paused" : "Available again");
-    await rerender();
-  }) }, item.available ? "Pause" : "Make available");
-  const groupNames = item.groupIds.map((id) => (state.groups.find((g) => g.id === id) || { name: "?" }).name).join(", ");
-  return h("article", { class: "card", "data-item": item.id },
-    h("div", { class: "req-head" },
-      h("div", { class: "thumb" }, insertFrame(photoEl(item))),
-      h("div", { class: "grow" }, h("h3", null, item.name), h("p", { class: "req-meta" }, `Shared with ${groupNames}`), item.category ? h("p", { class: "req-meta", "data-category": "" }, item.category) : null, statusPill(item)),
-    ),
-    h("div", { class: "acts" },
-      h("button", { type: "button", onclick: () => go(`#/item/${item.id}`) }, "Open"),
-      h("button", { type: "button", onclick: () => go(`#/mine/edit/${item.id}`) }, "Edit"),
-      toggle,
-    ),
-  );
-}
-
+/** The add and edit form for an item. The Cellar screen itself lives in cellar/screen.js. */
 export async function renderItemForm(id) {
   const existing = id ? (await api("GET", `/api/items/${id}`)).item : null;
   if (id && !existing.mine) throw new Error("Only the owner can edit this item.");
+  const { shelves } = await api("GET", "/api/cellar");
   const draft = existing ? null : getDraft();
   const name = h("input", { type: "text", id: "item-name", maxlength: "60", required: true, value: existing ? existing.name : "" });
   const category = h("select", { id: "item-category" },
@@ -70,8 +32,7 @@ export async function renderItemForm(id) {
   const sync = () => amountField.classList.toggle("hidden", !wantsDonation.checked);
   wantsDonation.addEventListener("change", sync);
   sync();
-  const chosen = new Set(existing ? existing.groupIds : state.groupId ? [state.groupId] : []);
-  const boxes = state.groups.map((g) => h("label", { class: "check" }, h("input", { type: "checkbox", value: g.id, "data-group": g.id, checked: chosen.has(g.id), onchange: (event) => (event.target.checked ? chosen.add(g.id) : chosen.delete(g.id)) }), g.name));
+  const lend = lendControls(existing, shelves);
   const error = h("p", { class: "error-text", role: "alert" });
   const save = h("button", { class: "primary block", type: "submit" }, existing ? "Save changes" : "Add item");
   const form = h("form", { class: "stack item-form" },
@@ -83,7 +44,7 @@ export async function renderItemForm(id) {
     h("label", { class: "check toggle-row" }, wantsDonation, DONATION_COPY.toggle),
     amountField,
     h("p", { class: "hint" }, DONATION_COPY.hint),
-    h("fieldset", null, h("legend", null, "Share with"), boxes),
+    lend.node,
     error,
     save,
     h("button", { class: "link block", type: "button", onclick: () => { clearDraft(); go("#/mine"); } }, "Cancel"),
@@ -99,7 +60,7 @@ export async function renderItemForm(id) {
           if (parsed.error) throw new Error(parsed.error);
           fields = donationFields(parsed);
         }
-        const body = { name: name.value, note: note.value, category: category.value || null, ...fields, groupIds: [...chosen] };
+        const body = { name: name.value, note: note.value, category: category.value || null, ...fields, ...lend.values() };
         let itemId = id;
         if (existing) await api("PATCH", `/api/items/${id}`, body);
         else itemId = (await api("POST", "/api/items", body)).item.id;

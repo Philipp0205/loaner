@@ -2,7 +2,8 @@ import { api, getToken } from "./api.js";
 import { renderGate } from "./gate.js";
 import { confirmBanner, emailCard, linkKindFromPath, renderAddEmail, renderLinkPage } from "./email.js";
 import { renderBrowse, renderItem } from "./browse.js";
-import { renderMine, renderItemForm } from "./mine.js";
+import { renderItemForm } from "./mine.js";
+import { renderCellar } from "./cellar/screen.js";
 import { renderCamera, stopCamera } from "./camera.js";
 import { renderChat, stopChat } from "./chat/screen.js";
 import { renderChatList } from "./chat/list.js";
@@ -85,7 +86,7 @@ const ROUTES = [
   [/^#\/item\/([^/]+)\/messages\/([^/]+)$/, "browse", (m) => renderMessages(m[1], m[2]), 2],
   [/^#\/item\/([^/]+)\/messages$/, "browse", (m) => renderMessages(m[1], null), 2],
   [/^#\/item\/([^/]+)$/, "browse", (m) => renderItem(m[1]), 1],
-  [/^#\/mine$/, "mine", () => renderMine(), 0],
+  [/^#\/mine$/, "mine", () => renderCellar(), 0],
   [/^#\/mine\/new$/, "mine", () => renderCamera(), 1],
   [/^#\/mine\/new\/form$/, "mine", () => renderItemForm(null), 2],
   [/^#\/mine\/edit\/([^/]+)$/, "mine", (m) => renderItemForm(m[1]), 1],

@@ -154,12 +154,12 @@ test("dark mode: the main screens stay dark with readable text and no white chro
   const made = await fetch(`${loaner.baseUrl}/api/items`, {
     method: "POST",
     headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-    body: JSON.stringify({ name: "Cordless drill", note: "Battery lasts about 30 min.", donation: 5, groupIds: [groupId] }),
+    body: JSON.stringify({ name: "Cordless drill", note: "Battery lasts about 30 min.", donation: 5, groupIds: [groupId], lendable: true }),
   });
   assert.equal(made.status, 201);
   const { item } = (await made.json()) as { item: { id: string } };
-  await tab(page, "My items");
-  await page.getByRole("heading", { level: 1, name: "My items" }).waitFor();
+  await tab(page, "Cellar");
+  await page.getByRole("heading", { level: 1, name: "Cellar" }).waitFor();
   await assertDark(page, "my items");
   await tab(page, "Browse");
   await page.locator("button.tile", { hasText: "Cordless drill" }).waitFor();
@@ -182,7 +182,7 @@ test("dark mode: the main screens stay dark with readable text and no white chro
   const cover = await page.locator("#camera-add").boundingBox();
   assert.deepEqual([cover?.width, cover?.height], [390, 844], "the camera covers the screen");
   await page.locator("#camera-close").click();
-  await page.getByRole("heading", { level: 1, name: "My items" }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "Cellar" }).waitFor();
 
   await page.evaluate(() => (location.hash = "#/mine/new/form"));
   await page.locator("form.item-form").waitFor();

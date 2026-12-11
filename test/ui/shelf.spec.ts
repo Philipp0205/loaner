@@ -27,9 +27,9 @@ async function seed() {
   const max = await call("POST", "/api/auth/start", null, { name: "Max", email: "max@example.com" });
   const { group } = await call("POST", "/api/groups", lena.token, { name: "WG Lissabon" });
   for (const p of [sophie, max]) await call("POST", `/api/invites/${group.inviteCode}/join`, p.token);
-  const drill = (await call("POST", "/api/items", lena.token, { name: "Cordless drill", note: "Akku haelt ca. 30 Min.", donation: 5, groupIds: [group.id] })).item;
-  const tent = (await call("POST", "/api/items", lena.token, { name: "2-person tent", note: "", donation: null, groupIds: [group.id] })).item;
-  await call("POST", "/api/items", lena.token, { name: "Aluminium ladder", note: "", donation: null, groupIds: [group.id] });
+  const drill = (await call("POST", "/api/items", lena.token, { name: "Cordless drill", note: "Akku haelt ca. 30 Min.", donation: 5, groupIds: [group.id], lendable: true })).item;
+  const tent = (await call("POST", "/api/items", lena.token, { name: "2-person tent", note: "", donation: null, groupIds: [group.id], lendable: true })).item;
+  await call("POST", "/api/items", lena.token, { name: "Aluminium ladder", note: "", donation: null, groupIds: [group.id], lendable: true });
   await call("PUT", `/api/items/${drill.id}/photo`, lena.token, undefined, solidPng(800, 600, [190, 60, 50]));
   await call("PUT", `/api/items/${tent.id}/photo`, lena.token, undefined, solidPng(800, 600, [200, 150, 70]));
   const { today } = await call("GET", "/api/me", sophie.token);
