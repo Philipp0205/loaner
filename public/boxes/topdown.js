@@ -12,7 +12,7 @@ function slotLine(insert) {
 /** The per-insert button: Borrow, Ask when it is out, or Open for the owner. Opens the insert page or its thread. */
 function slotButton(insert, box) {
   const out = insert.slot && insert.slot.state === "out";
-  if (box.mine) return h("button", { type: "button", "data-slot-open": insert.id, onclick: () => go(`#/item/${insert.id}`) }, COPY.openInsert);
+  if (box.mine || insert.mine === true) return h("button", { type: "button", "data-slot-open": insert.id, onclick: () => go(`#/item/${insert.id}`) }, COPY.openInsert);
   if (out) return h("button", { type: "button", class: "slot-ask", "data-slot-ask": insert.id, onclick: () => go(`#/item/${insert.id}/messages`) }, COPY.ask);
   return h("button", { type: "button", class: "slot-borrow", "data-slot-borrow": insert.id, onclick: () => go(`#/item/${insert.id}`) }, COPY.borrow);
 }

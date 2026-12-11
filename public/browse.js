@@ -1,7 +1,8 @@
 import { api } from "./api.js";
 import { CELLAR_COPY } from "./cellar/copy.js";
 import { BOXES_COPY } from "./boxes/copy.js";
-import { crateTile } from "./boxes/tile.js";
+import { crateList } from "./boxes/pure.js";
+import { rackCrate } from "./boxes/tile.js";
 import { itemBoxPicker } from "./boxes/select.js";
 import { lendTag } from "./cellar/screen.js";
 import { requestsButton } from "./nav/requests-button.js";
@@ -54,13 +55,10 @@ export async function renderBrowse() {
     grid);
 }
 
-/** The group Shelf: a rack of the visible boxes as crate fronts, then "Loose stuff" with the loose inserts. */
+/** The group Shelf: one rack of crate fronts, the real boxes first and the virtual "Loose stuff" crate last. */
 function groupShelf(boxes, loose) {
-  return [
-    boxes.length ? shelf(boxes.map((box) => crateTile(box)), "crates") : null,
-    loose.length ? h("h2", { class: "loose-heading", "data-loose": "" }, BOXES_COPY.looseHeading) : null,
-    loose.length ? shelf(loose.map(tile)) : null,
-  ];
+  const crates = crateList(boxes, loose, BOXES_COPY.looseBox);
+  return shelf(crates.map((box) => rackCrate(box, "#/shelf/loose")), "crates");
 }
 
 /** One item as a small Eurobox insert: photo in the bin, name and status on the cream label strip. */

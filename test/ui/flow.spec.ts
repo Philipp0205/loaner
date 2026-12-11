@@ -5,6 +5,7 @@ import test from "node:test";
 import type { Page } from "playwright-core";
 import { bellBadge, openAlerts, openRequests, openWelcome, useLoaner } from "./harness.js";
 import { solidPng } from "./png.js";
+import { openCellarLoose, openShelfLoose } from "./loose-nav.js";
 
 const SHOTS = path.resolve("test/ui/screenshots/flow");
 const loaner = useLoaner();
@@ -89,13 +90,16 @@ test("Alice lends a drill to Bob, from invite to return", { timeout: 120_000 }, 
 
   // Bob browses, sees the item and its donation, and filters by available.
   await tab(bob, "Shelf");
+  await openShelfLoose(bob);
   await bob.locator('button.tile', { hasText: "Cordless drill" }).waitFor();
-  await bob.getByText("From Alice").waitFor();
+  await bob.getByText("From Alice").first().waitFor();
   await bob.getByText("Suggested donation: €5", { exact: true }).waitFor();
   await bob.locator(".tile .pill", { hasText: "Available" }).waitFor();
   await bob.waitForFunction(() => (document.querySelector(".tile img.photo") as HTMLImageElement | null)?.naturalWidth === 1200);
   await shot(bob, "bob-browse");
+  await bob.goBack();
   await bob.locator("#available-only").check();
+  await openShelfLoose(bob);
   await bob.locator('button.tile', { hasText: "Cordless drill" }).waitFor();
   await bob.locator('button.tile', { hasText: "Cordless drill" }).click();
   await bob.getByRole("heading", { level: 1, name: "Cordless drill" }).waitFor();
@@ -141,6 +145,7 @@ test("Alice lends a drill to Bob, from invite to return", { timeout: 120_000 }, 
   await alice.locator("article.card", { hasText: "Bob wants Cordless drill" }).getByRole("button", { name: "Handed over" }).click();
   await alice.locator("article.card", { hasText: "Bob wants Cordless drill" }).locator(".pill", { hasText: "Lent out" }).waitFor();
   await tab(alice, "Cellar");
+  await openCellarLoose(alice);
   await alice.locator("article.card", { hasText: "Cordless drill" }).locator(".pill", { hasText: "Lent to Bob until" }).waitFor();
   await shot(alice, "alice-lent");
   await tab(bob, "Shelf");
@@ -148,6 +153,7 @@ test("Alice lends a drill to Bob, from invite to return", { timeout: 120_000 }, 
   await bob.getByText("Nothing available right now").waitFor();
   await shot(bob, "bob-lent-filtered");
   await bob.locator("#available-only").uncheck();
+  await openShelfLoose(bob);
   await bob.locator(".tile .pill", { hasText: "Lent until" }).waitFor();
 
   // Alice marks it returned: available again.
@@ -155,6 +161,7 @@ test("Alice lends a drill to Bob, from invite to return", { timeout: 120_000 }, 
   await alice.locator("article.card", { hasText: "Bob wants Cordless drill" }).getByRole("button", { name: "Returned" }).click();
   await alice.getByText("Earlier").waitFor();
   await tab(alice, "Cellar");
+  await openCellarLoose(alice);
   await alice.locator("article.card", { hasText: "Cordless drill" }).locator(".pill", { hasText: "Available" }).waitFor();
   await shot(alice, "alice-returned");
 
@@ -169,6 +176,7 @@ test("Alice lends a drill to Bob, from invite to return", { timeout: 120_000 }, 
 
   // Bob sees it available again, and the same history.
   await tab(bob, "Shelf");
+  await openShelfLoose(bob);
   await bob.locator(".tile .pill", { hasText: "Available" }).waitFor();
   await bob.locator('button.tile', { hasText: "Cordless drill" }).click();
   await bob.locator("[data-history] li", { hasText: "Bob" }).waitFor();

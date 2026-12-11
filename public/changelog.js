@@ -7,6 +7,15 @@ import { normalizeEntries } from "./whats-new.js";
  */
 const RAW = [
   {
+    id: "2026-12-11-loose-box",
+    date: "2026-12-11",
+    title: "Loose stuff gets a box",
+    bullets: [
+      "Inserts that are not in a box now sit in a gray Loose stuff box on the Shelf.",
+      "The Cellar does the same on every shelf, so everything is in a box.",
+    ],
+  },
+  {
     id: "2026-12-11-switcher",
     date: "2026-12-11",
     title: "Easier group switching",

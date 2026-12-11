@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { Page } from "playwright-core";
 import { bellBadge, openAlerts, openRequests, openWelcome, useLoaner } from "./harness.js";
+import { openShelfLoose } from "./loose-nav.js";
 
 const loaner = useLoaner();
 
@@ -60,6 +61,7 @@ test("Bo messages Tess about her drill, Tess replies from her request card", { t
   await bo.locator("nav.ak-tabbar").waitFor();
 
   // Bo opens the drill and taps Message. An empty send is rejected and posts nothing.
+  await openShelfLoose(bo);
   await bo.locator("button.tile", { hasText: "Cordless drill" }).click();
   await bo.getByRole("heading", { level: 1, name: "Cordless drill" }).waitFor();
   assert.equal(await bo.locator("button.msg-btn [data-unread]").count(), 0, "no unread dot yet");

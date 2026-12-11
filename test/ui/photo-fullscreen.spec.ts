@@ -4,6 +4,7 @@ import type { Page } from "playwright-core";
 import { useLoaner } from "./harness.js";
 import { solidPng } from "./png.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
+import { openShelfLoose } from "./loose-nav.js";
 
 const loaner = useLoaner();
 const SIZE = { width: 390, height: 844 };
@@ -164,6 +165,7 @@ test("an item with no photo shows a placeholder that is not a control, and brows
   assert.equal(await p.locator(".hero button, .hero [role=button]").count(), 1, "only the Back button is a control in the hero");
 
   await p.goto(`${loaner.baseUrl}/#/`);
+  await openShelfLoose(p);
   await p.locator("button.tile", { hasText: "Cordless drill" }).waitFor();
   await p.waitForFunction(() => [...document.querySelectorAll<HTMLImageElement>(".tile img.photo")].some((i) => i.naturalWidth > 0));
   await p.locator(".tile img.photo").first().evaluate((el) => (el as HTMLElement).click());

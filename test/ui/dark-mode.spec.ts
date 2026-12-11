@@ -3,6 +3,7 @@ import test from "node:test";
 import type { BrowserContext, Page } from "playwright-core";
 import { openWelcome, signUp as signUpVia, useLoaner } from "./harness.js";
 import { ENTRIES, formatEntryDate } from "./whats-new-seen.js";
+import { openShelfLoose } from "./loose-nav.js";
 
 const loaner = useLoaner();
 
@@ -162,8 +163,11 @@ test("dark mode: the main screens stay dark with readable text and no white chro
   await page.getByRole("heading", { level: 1, name: "Cellar" }).waitFor();
   await assertDark(page, "my items");
   await tab(page, "Shelf");
+  await page.locator("[data-virtual-box]").waitFor();
+  await assertDark(page, "shelf, one crate");
+  await openShelfLoose(page);
   await page.locator("button.tile", { hasText: "Cordless drill" }).waitFor();
-  await assertDark(page, "shelf, one item");
+  await assertDark(page, "loose box, one item");
   await page.locator("button.tile", { hasText: "Cordless drill" }).click();
   await page.locator(".bar").waitFor();
   await assertDark(page, "item page");

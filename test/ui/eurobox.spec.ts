@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { useLoaner } from "./harness.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
+import { openShelfLoose } from "./loose-nav.js";
 
 const loaner = useLoaner();
 
@@ -26,6 +27,7 @@ for (const scheme of ["light", "dark"] as const) {
     const page = await ctx.newPage();
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${loaner.baseUrl}/`);
+    await openShelfLoose(page);
     await page.locator("[data-shelf] button.tile").first().waitFor();
 
     assert.equal(await page.locator("[data-shelf]").count(), 1, "one shelf");

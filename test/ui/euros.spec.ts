@@ -5,6 +5,7 @@ import test from "node:test";
 import type { Page } from "playwright-core";
 import { useLoaner } from "./harness.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
+import { openCellarLoose, openShelfLoose } from "./loose-nav.js";
 
 const SHOTS = path.resolve("test/ui/screenshots/euros");
 const loaner = useLoaner();
@@ -54,6 +55,7 @@ test("suggested donation shows as euros on the tile, the item page and the item 
 
   const browse = await signedIn(bob.token, { width: 390, height: 844 });
   await browse.goto(loaner.baseUrl);
+  await openShelfLoose(browse);
   const drillTile = browse.locator("button.tile", { hasText: "Cordless drill" });
   const tentTile = browse.locator("button.tile", { hasText: "Four person tent" });
   await drillTile.waitFor();
@@ -74,6 +76,7 @@ test("suggested donation shows as euros on the tile, the item page and the item 
   // Cellar cards do not show the amount, so there is nothing to format there.
   const owner = await signedIn(alice.token, { width: 390, height: 844 });
   await owner.goto(`${loaner.baseUrl}/#/mine`);
+  await openCellarLoose(owner);
   await owner.locator("article.card", { hasText: "Four person tent" }).waitFor();
   assert.equal(await owner.locator("article.card", { hasText: "Four person tent" }).getByText(/donation|€/).count(), 0);
 
@@ -108,6 +111,7 @@ test("a suggested donation in words shows on the tile, the item page and the bar
 
   const browse = await signedIn(bob.token, { width: 390, height: 844 });
   await browse.goto(loaner.baseUrl);
+  await openShelfLoose(browse);
   const tile = browse.locator("button.tile", { hasText: "Cordless drill" });
   await tile.waitFor();
   assert.equal(await tile.locator(".donation").innerText(), "Suggested donation: a beer");
@@ -133,6 +137,7 @@ test("a long donation in words wraps inside the tile and the bar without overflo
   await call("PATCH", `/api/items/${drill.id}`, alice.token, { donationText: "A homemade lemon cake for the whole street" });
   const page = await signedIn(bob.token, { width: 360, height: 780 });
   await page.goto(loaner.baseUrl);
+  await openShelfLoose(page);
   await page.locator("button.tile", { hasText: "Cordless drill" }).waitFor();
   const overflow = await page.evaluate(() => ({
     page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -156,6 +161,7 @@ for (const size of [{ width: 360, height: 780 }, { width: 390, height: 844 }]) {
     const { bob } = await seed();
     const page = await signedIn(bob.token, size);
     await page.goto(loaner.baseUrl);
+    await openShelfLoose(page);
     await page.locator("button.tile", { hasText: "Four person tent" }).waitFor();
     await page.locator("button.tile", { hasText: "Cordless drill" }).waitFor();
     await shot(page, `browse-${size.width}.png`);

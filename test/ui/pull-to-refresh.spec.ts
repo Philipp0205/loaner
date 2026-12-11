@@ -14,14 +14,14 @@ async function call(method: string, url: string, token: string | null, body?: un
   return res.json();
 }
 
-/** Two friends in one group. Ana owns one item. Fake data only. */
+/** Two friends in one group. Ana owns one loose item (the drill) and `add` makes her a box, so the Shelf gets one more crate. Fake data only. */
 async function seed(suffix: string) {
   const ana = await call("POST", "/api/auth/start", null, { name: `Ana${suffix}`, email: `ana${suffix.toLowerCase()}@example.com` });
   const ben = await call("POST", "/api/auth/start", null, { name: `Ben${suffix}`, email: `ben${suffix.toLowerCase()}@example.com` });
   const { group } = await call("POST", "/api/groups", ana.token, { name: "Flat 3B" });
   await call("POST", `/api/invites/${group.inviteCode}/join`, ben.token);
-  const add = (token: string, name: string) => call("POST", "/api/items", token, { name, note: "", donation: null, groupIds: [group.id], lendable: true });
-  const drill = (await add(ana.token, "Cordless drill")).item;
+  const add = (token: string, name: string) => call("POST", "/api/boxes", token, { name, lendable: true, groupIds: [group.id] });
+  const drill = (await call("POST", "/api/items", ana.token, { name: "Cordless drill", note: "", donation: null, groupIds: [group.id], lendable: true })).item;
   return { ana: ana.token as string, ben: ben.token as string, group, drill, add };
 }
 
@@ -48,7 +48,7 @@ async function drag(cdp: CDPSession, distance: number, lift: boolean) {
   if (lift) await touch(cdp, "touchEnd");
 }
 
-const tiles = (page: Page) => page.locator("button.tile");
+const tiles = (page: Page) => page.locator("button.crate-tile");
 
 test("pull to refresh on the Shelf: the spinner follows the finger, a new item appears, and the page is not reloaded", { timeout: 90_000 }, async () => {
   const { ana, ben, add } = await seed("A");

@@ -6,6 +6,7 @@ import type { Page } from "playwright-core";
 import { useLoaner } from "./harness.js";
 import { solidPng } from "./png.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
+import { openShelfLoose } from "./loose-nav.js";
 
 const SHOTS = path.resolve("test/ui/screenshots/shelf");
 const loaner = useLoaner();
@@ -64,6 +65,7 @@ for (const size of SIZES) {
   test(`shelf browse at ${size.width}px: Inter loaded, nothing leaves the origin, square photos, lent badge, 44px targets`, { timeout: 60_000 }, async () => {
     const { max } = await seed();
     const { page, hosts } = await open(max.token, size);
+    await openShelfLoose(page);
     await page.locator("button.tile", { hasText: "2-person tent" }).waitFor();
     await page.waitForFunction(() => document.querySelectorAll(".tile img.photo").length === 2 && [...document.querySelectorAll<HTMLImageElement>(".tile img.photo")].every((i) => i.naturalWidth > 0));
     await shot(page, `browse-${size.width}.png`);

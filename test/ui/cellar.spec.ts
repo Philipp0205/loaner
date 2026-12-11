@@ -3,6 +3,7 @@ import test from "node:test";
 import type { BrowserContext, Page } from "playwright-core";
 import { useLoaner } from "./harness.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
+import { openCellarLoose, openShelfLoose } from "./loose-nav.js";
 
 const loaner = useLoaner();
 
@@ -75,11 +76,12 @@ test("a shelf with an insert has no Delete, and the insert is tagged Private unt
   await section(page, "Tools").waitFor();
   assert.equal(await section(page, "Tools").locator("[data-shelf-delete]").count(), 0, "a shelf with inserts keeps no Delete");
   assert.equal(await section(page, "My shelf").locator("[data-shelf-delete]").count(), 1, "the empty shelf can go");
-  const saw = section(page, "Tools").locator("article.card", { hasText: "Saw" });
+  await openCellarLoose(page, section(page, "Tools"));
+  const saw = page.locator("article.card", { hasText: "Saw" });
   assert.equal(await saw.locator("[data-lend-tag]").getAttribute("data-lend-tag"), "private");
   assert.match(await saw.locator("[data-lend-tag]").innerText(), /Private/);
   assert.equal(await saw.locator("[data-lend-tag] svg").count(), 1, "a lock glyph marks it");
-  const drill = section(page, "Tools").locator("article.card", { hasText: "Drill" });
+  const drill = page.locator("article.card", { hasText: "Drill" });
   assert.match(await drill.locator("[data-lend-tag]").innerText(), /Lendable/);
   await ctx.close();
 });
@@ -116,6 +118,7 @@ test("a private item is hidden from another member on the Shelf until I switch o
   await alice.page.locator("[data-lend-tag='lendable']").waitFor();
 
   await bob.page.reload();
+  await openShelfLoose(bob.page);
   await bob.page.locator("button.tile", { hasText: "Cordless drill" }).waitFor();
 
   // Moving the insert to another shelf from the edit form.
@@ -125,7 +128,8 @@ test("a private item is hidden from another member on the Shelf until I switch o
   await alice.page.getByRole("button", { name: "Save changes" }).click();
   await alice.page.locator("[data-lend-tag='lendable']").waitFor();
   await alice.page.goto(`${loaner.baseUrl}/app#/mine`);
-  await section(alice.page, "Garage").locator("article.card", { hasText: "Cordless drill" }).waitFor();
+  await openCellarLoose(alice.page, section(alice.page, "Garage"));
+  await alice.page.locator("article.card", { hasText: "Cordless drill" }).waitFor();
   await alice.ctx.close();
   await bob.ctx.close();
 });
