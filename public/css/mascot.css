@@ -1,0 +1,13 @@
+/* The mascot row on the Shelf: the mascot on the left, the hint or the speech bubble on the right. */
+.mascot-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 4px 0 8px;
+}
+.mascot-hint { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mascot-hint strong { font-size: var(--fs-lg); }
+.mascot-hint span { color: var(--muted); font-size: var(--fs-sm); }
+.mascot-row.ak-mascot-talking .mascot-hint { display: none; }
+.mascot-row .ak-mascot-bubble { margin-left: 4px; }
+.wanted-flash { outline: 3px solid var(--teal); outline-offset: 2px; }

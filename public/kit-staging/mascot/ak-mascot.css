@@ -1,0 +1,114 @@
+/* AppKit.mascot: the round button, the face layers, the one-shot animations and the speech bubble. */
+.ak-mascot {
+  flex: none;
+  width: 96px;
+  height: 96px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--ak-hairline, rgb(128 128 128 / 0.3));
+  background: var(--ak-surface, transparent);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  --ak-ex: 0;
+  --ak-ey: 0;
+}
+.ak-mascot svg { width: 88px; height: 88px; display: block; pointer-events: none; }
+
+/* Face layers: all hidden, the data attributes the script sets show the right ones. */
+.ak-mascot .ak-m { display: none; }
+.ak-mascot[data-eyes="open"] .ak-m-eyes-open,
+.ak-mascot[data-eyes="big"] .ak-m-eyes-big,
+.ak-mascot[data-eyes="closed"] .ak-m-eyes-closed,
+.ak-mascot[data-mouth="smile"] .ak-m-mouth-smile,
+.ak-mascot[data-mouth="wide"] .ak-m-mouth-wide,
+.ak-mascot[data-mouth="sad"] .ak-m-mouth-sad,
+.ak-mascot[data-brows="1"] .ak-m-brows-sad,
+.ak-mascot[data-tear="1"] .ak-m-tear { display: inline; }
+.ak-mascot .ak-m-pupils { transform: translate(calc(var(--ak-ex) * 1px), calc(var(--ak-ey) * 1px)); transition: transform 0.08s linear; }
+
+.ak-mascot-wobble { animation: ak-mascot-wobble 0.52s ease-out; }
+.ak-mascot-pet svg { animation: ak-mascot-pet 0.9s ease-in-out; }
+@keyframes ak-mascot-wobble {
+  0% { transform: rotate(0) scale(1); }
+  20% { transform: rotate(-9deg) scale(1.06); }
+  45% { transform: rotate(7deg) scale(1.04); }
+  70% { transform: rotate(-3deg); }
+  100% { transform: rotate(0) scale(1); }
+}
+@keyframes ak-mascot-pet {
+  0%, 100% { transform: scale(1); }
+  30% { transform: scale(1.1, 0.92); }
+  60% { transform: scale(0.95, 1.06); }
+}
+
+/* Reduced motion: no animation, no eye movement. The class is also set from the option. */
+.ak-mascot-still .ak-m-pupils,
+.ak-mascot-still svg { transition: none; animation: none; }
+.ak-mascot-still.ak-mascot-wobble,
+.ak-mascot-still.ak-mascot-pet { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .ak-mascot,
+  .ak-mascot svg,
+  .ak-mascot .ak-m-pupils { animation: none !important; transition: none !important; }
+}
+
+/* The speech bubble: a rounded card with a tail on the left pointing at the mascot. */
+.ak-mascot-bubble {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 2px 2px 12px;
+  background: var(--ak-surface, #fff);
+  border: 1px solid var(--ak-hairline, rgb(128 128 128 / 0.3));
+  border-radius: 18px;
+  color: var(--ak-text, inherit);
+}
+.ak-mascot-bubble[hidden] { display: none; }
+.ak-mascot-bubble::before {
+  content: "";
+  position: absolute;
+  left: -7px;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin-top: -6px;
+  background: inherit;
+  border-left: 1px solid var(--ak-hairline, rgb(128 128 128 / 0.3));
+  border-bottom: 1px solid var(--ak-hairline, rgb(128 128 128 / 0.3));
+  transform: rotate(45deg);
+}
+.ak-mascot-say {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 4px 4px 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.ak-mascot-text { display: block; overflow-wrap: anywhere; }
+.ak-mascot-more { display: block; font-weight: 500; font-size: 0.8125rem; color: var(--ak-muted, inherit); }
+.ak-mascot-x {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  color: var(--ak-muted, inherit);
+  cursor: pointer;
+}

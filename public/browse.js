@@ -22,6 +22,7 @@ import { go, currentGroup, redraw, state } from "./state.js";
 import { busy, emptyState, fmtDate, h, skeletonList, statusPill, swrList, toast, wordmarkHeading } from "./util.js";
 import { icon } from "./icons.js";
 import { wantedSection } from "./wanted/ui.js";
+import { mascotRow } from "./mascot/shelf.js";
 
 /** The Shelf screen (#/shelf, was Browse): the group's lendable boxes and loose inserts, with the Requests button in the header. */
 export async function renderBrowse() {
@@ -50,6 +51,7 @@ export async function renderBrowse() {
   );
   return h("div", null,
     tabHeadWith(groupSwitcher(() => go("#/shelf")), "Shelf", requestsButton()),
+    mascotRow(group, () => redraw("#/shelf")),
     h("div", { class: "chips" }, filter),
     wantedSection(group, () => redraw("#/shelf")),
     grid);
