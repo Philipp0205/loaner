@@ -131,7 +131,7 @@ export function insertCard(item, rerender) {
   const where = item.lendable ? COPY.shared(groupNames || "no group") : COPY.privateHint;
   return h("article", { class: `card${item.lendable ? "" : " is-private"}`, "data-item": item.id },
     h("div", { class: "req-head" },
-      h("div", { class: "thumb" }, insertFrame(photoEl(item))),
+      h("div", { class: "thumb" }, insertFrame(photoEl(item, "", true))),
       h("div", { class: "grow" }, h("h3", null, item.name), lendTag(item), h("p", { class: "req-meta" }, where), item.category ? h("p", { class: "req-meta", "data-category": "" }, item.category) : null, statusPill(item)),
     ),
     h("div", { class: "acts" },

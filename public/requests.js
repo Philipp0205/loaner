@@ -35,7 +35,7 @@ export function requestCard(r, role, after) {
   const reply = h("input", { type: "text", maxlength: "280", "aria-label": "Reply (optional)", placeholder: "Reply (optional)" });
   const card = h("article", { class: "card", "data-request": r.id, "data-status": r.status, "data-box-request": r.box ? r.box.id : null },
     h("div", { class: "req-head" },
-      h("div", { class: "thumb" }, r.box ? boxChip(r.box) : photoEl(r.item)),
+      h("div", { class: "thumb" }, r.box ? boxChip(r.box) : photoEl(r.item, "", true)),
       h("div", { class: "grow" },
         h("h3", null, who),
         h("p", { class: "req-meta" }, r.status === "lent" ? [h("span", { class: `due${late ? " late" : ""}` }, `due ${fmtDate(r.until)}`), ` \u00b7 from ${fmtDate(r.from)}`] : fmtRange(r.from, r.until)),

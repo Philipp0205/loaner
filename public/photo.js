@@ -5,30 +5,31 @@ const urls = new Map();
 
 /**
  * A blob URL for one photo. With a photo id it is fetched from the per-photo route, otherwise from the
- * older first-photo route (request cards carry no ids). Cached per photo and edit version.
+ * older first-photo route (request cards carry no ids). Cached per photo, edit version and variant
+ * (`thumb` asks for the small thumbnail).
  */
-async function photoUrl(item, photoId) {
-  const key = photoId ? `${photoId}:${item.photoVersion}` : `${item.id}:${item.photoVersion}`;
+async function photoUrl(item, photoId, thumb) {
+  const key = `${photoId ? photoId : item.id}:${item.photoVersion}:${thumb ? "thumb" : "full"}`;
   if (!urls.has(key)) {
-    const path = photoId ? `/api/items/${item.id}/photos/${photoId}` : `/api/items/${item.id}/photo`;
-    urls.set(key, fetchBlob(path).then((blob) => (blob ? URL.createObjectURL(blob) : null)));
+    const base = photoId ? `/api/items/${item.id}/photos/${photoId}` : `/api/items/${item.id}/photo`;
+    urls.set(key, fetchBlob(thumb ? `${base}?thumb=1` : base).then((blob) => (blob ? URL.createObjectURL(blob) : null)));
   }
   return urls.get(key);
 }
 
 /** An <img> for one photo of an item. `photoId` may be omitted to get the first photo. */
-export function photoElAt(item, photoId, extra = "") {
+export function photoElAt(item, photoId, extra = "", thumb = false) {
   const img = h("img", { class: `photo ${extra}`, alt: `Photo of ${item.name}`, loading: "lazy" });
-  photoUrl(item, photoId).then((url) => {
+  photoUrl(item, photoId, thumb).then((url) => {
     if (url) img.src = url;
   });
   return img;
 }
 
 /** An <img> for the item's first photo, or a plain placeholder when it has no photo. */
-export function photoEl(item, extra = "") {
+export function photoEl(item, extra = "", thumb = false) {
   if (!item.hasPhoto) return h("div", { class: `photo none ${extra}` }, "No photo");
-  return photoElAt(item, item.photoIds ? item.photoIds[0] : undefined, extra);
+  return photoElAt(item, item.photoIds ? item.photoIds[0] : undefined, extra, thumb);
 }
 
 /** Shrinks a picked image to at most `max` pixels on the long side and returns a JPEG blob under 2 MB. */
