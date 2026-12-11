@@ -22,9 +22,8 @@ export const LABELS_COPY = {
   count: (n) => (n === 1 ? "1 sticker" : `${n} stickers`),
   brand: "Boxophil",
   colorChip: (name) => `${name} crate`,
-  // Cellar and Browse
+  // Cellar and Shelf
   printLabels: "Print labels",
-  scanLabel: "Scan a box label",
   // Scan
   scanTitle: "Scan a box label",
   scanHint: "Point at the QR label on the crate.",

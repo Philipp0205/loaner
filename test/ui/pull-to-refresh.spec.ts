@@ -50,9 +50,9 @@ async function drag(cdp: CDPSession, distance: number, lift: boolean) {
 
 const tiles = (page: Page) => page.locator("button.tile");
 
-test("pull to refresh on Browse: the spinner follows the finger, a new item appears, and the page is not reloaded", { timeout: 90_000 }, async () => {
+test("pull to refresh on the Shelf: the spinner follows the finger, a new item appears, and the page is not reloaded", { timeout: 90_000 }, async () => {
   const { ana, ben, add } = await seed("A");
-  const { ctx, page, cdp } = await open(ben, "#/browse");
+  const { ctx, page, cdp } = await open(ben, "#/shelf");
   await tiles(page).first().waitFor();
   assert.equal(await tiles(page).count(), 1);
 
@@ -91,7 +91,7 @@ test("pull to refresh on Browse: the spinner follows the finger, a new item appe
 test("a short pull springs back without refreshing, and a pull from a scrolled page does nothing", { timeout: 90_000 }, async () => {
   const { ana, ben, add } = await seed("B");
   for (let i = 1; i <= 12; i++) await add(ana, `Extra ${String(i).padStart(2, "0")}`);
-  const { ctx, page, cdp } = await open(ben, "#/browse");
+  const { ctx, page, cdp } = await open(ben, "#/shelf");
   await tiles(page).first().waitFor();
   let fetches = 0;
   await page.route("**/api/groups/*/shelf*", async (route) => {
@@ -144,12 +144,12 @@ test("pull to refresh on Requests: a request made elsewhere shows up, with fresh
 
 test("the pull is bound only while the signed-in app shows, and never twice", { timeout: 90_000 }, async () => {
   const { ben } = await seed("D");
-  const { ctx, page, cdp } = await open(ben, "#/browse");
+  const { ctx, page, cdp } = await open(ben, "#/shelf");
   // Redraw a few times: still a single bound gesture and a single indicator.
   const tab = (name: string) => page.locator(".ak-tabbar").getByRole("button", { name });
   await tab("You").click();
   await page.getByRole("heading", { level: 1, name: "You" }).waitFor();
-  await tab("Browse").click();
+  await tab("Shelf").click();
   await tiles(page).first().waitFor();
   await drag(cdp, 200, false);
   await page.locator(".ak-ptr-pulling").waitFor();
@@ -169,7 +169,7 @@ test("the pull is bound only while the signed-in app shows, and never twice", { 
   await ctx.close();
 });
 
-test("a pull inside a group chat does nothing, and pull to refresh still works on Browse", { timeout: 90_000 }, async () => {
+test("a pull inside a group chat does nothing, and pull to refresh still works on the Shelf", { timeout: 90_000 }, async () => {
   const { ana, ben, group, add } = await seed("E");
   for (let i = 1; i <= 25; i++) await call("POST", `/api/groups/${group.id}/chat`, ana, { text: `Message ${i}` });
   const { ctx, page, cdp } = await open(ben, `#/group/${group.id}/chat`);
@@ -196,8 +196,8 @@ test("a pull inside a group chat does nothing, and pull to refresh still works o
   assert.equal(refreshes, 0, "nothing was refreshed");
   assert.equal(await marker(page), "same page", "no full page reload");
 
-  // Browse still pulls to refresh.
-  await page.evaluate(() => { location.hash = "#/browse"; });
+  // The Shelf still pulls to refresh.
+  await page.evaluate(() => { location.hash = "#/shelf"; });
   await tiles(page).first().waitFor();
   await add(ana, "Aluminium ladder");
   await drag(cdp, 200, true);

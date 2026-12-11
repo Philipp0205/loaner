@@ -40,7 +40,7 @@ test("a member asks the group, another says I have it, the author is alerted, op
   await bea.locator("nav.ak-tabbar").waitFor();
 
   // Alex sees the empty state, then posts from the sheet. One group, so there is no picker.
-  await tab(alex, "Browse");
+  await tab(alex, "Shelf");
   await alex.locator("#wanted-ask").waitFor();
   await alex.getByRole("heading", { name: "Nothing wanted right now" }).waitFor();
   await alex.locator("#wanted-ask").click();
@@ -85,7 +85,7 @@ test("a member asks the group, another says I have it, the author is alerted, op
   // Alex closes it from the detail, and it leaves the open list.
   await alex.locator("[data-close-wanted]").click();
   await alex.getByText("This request is closed.").waitFor();
-  await tab(alex, "Browse");
+  await tab(alex, "Shelf");
   await alex.getByRole("heading", { name: "Nothing wanted right now" }).waitFor();
   assert.equal(await card(alex, "A tile cutter").count(), 0);
 

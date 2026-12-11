@@ -1,0 +1,24 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+// Plain browser modules with no DOM at import time.
+// @ts-expect-error plain browser module without types
+import { actionCount, aliasFor } from "../public/nav/pure.js";
+// @ts-expect-error plain browser module without types
+import { NAV_COPY } from "../public/nav/copy.js";
+
+test("old routes are aliases: #/browse goes to #/shelf, #/cellar to #/mine, new routes are left alone", () => {
+  assert.equal(aliasFor("#/browse"), "#/shelf");
+  assert.equal(aliasFor("#/cellar"), "#/mine");
+  for (const hash of ["#/shelf", "#/mine", "#/requests", "#/scan", "#/browse/x"]) assert.equal(aliasFor(hash), null, hash);
+});
+
+test("the Requests count is pending plus approved, and ignores lent, returned, declined and cancelled", () => {
+  const list = ["pending", "pending", "approved", "lent", "returned", "declined", "cancelled"].map((status) => ({ status }));
+  assert.equal(actionCount(list), 3);
+  assert.equal(actionCount([]), 0);
+});
+
+test("nav copy has no em dash", () => {
+  for (const value of Object.values(NAV_COPY)) assert.ok(!String(typeof value === "function" ? value(2) : value).includes("\u2014"));
+});

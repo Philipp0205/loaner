@@ -14,7 +14,7 @@ async function call(method: string, url: string, token: string | null, body?: un
   return res.json();
 }
 
-/** One person in one group with `count` items, so Browse is taller than the phone. Fake data only. */
+/** One person in one group with `count` items, so the Shelf is taller than the phone. Fake data only. */
 async function seed(name: string, count = 14) {
   const person = await call("POST", "/api/auth/start", null, { name, email: `${name.toLowerCase()}@example.com` });
   const { group } = await call("POST", "/api/groups", person.token, { name: "Flat 3B" });
@@ -52,11 +52,11 @@ test("native feel: html classes, glass tab bar, and a large title that collapses
   assert.deepEqual(html, { native: true, noBounce: true });
   assert.notEqual(await page.locator(".ak-tabbar").evaluate((el) => getComputedStyle(el).backdropFilter), "none", "the tab bar is glass");
 
-  const title = page.getByRole("heading", { level: 1, name: "Browse" });
+  const title = page.getByRole("heading", { level: 1, name: "Shelf" });
   await title.waitFor();
   assert.equal(await title.getAttribute("class"), "ak-large-title");
   assert.equal(await page.locator(".ak-navbar.ak-collapsed").count(), 0, "at the top the navbar title is hidden");
-  assert.ok(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight + 300), "Browse is taller than the phone");
+  assert.ok(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight + 300), "Shelf is taller than the phone");
 
   await page.evaluate(() => window.scrollTo(0, 400));
   await page.locator(".ak-navbar.ak-collapsed").waitFor();
@@ -89,7 +89,7 @@ test("lists: skeletons on a first visit, then the saved copy shows at once befor
   await tab(page, "You").click();
   await page.getByRole("heading", { level: 1, name: "You" }).waitFor();
   const before = delivered;
-  await tab(page, "Browse").click();
+  await tab(page, "Shelf").click();
   await page.locator("button.tile").first().waitFor({ timeout: 700 });
   assert.equal(delivered, before, "tiles showed before the fresh response was delivered");
   assert.equal(await page.locator("button.tile").count(), 4);
@@ -117,26 +117,26 @@ test("tab bar: tapping the active tab scrolls to the top, or leaves a sub screen
 
   await page.evaluate(() => window.scrollTo(0, 500));
   assert.ok((await scrollY(page)) > 400);
-  await tab(page, "Browse").click();
+  await tab(page, "Shelf").click();
   await page.waitForFunction(() => window.scrollY === 0);
-  assert.ok(["", "#/browse"].includes(new URL(page.url()).hash), "a root reselect stays at the tab root");
+  assert.ok(["", "#/shelf"].includes(new URL(page.url()).hash), "a root reselect stays at the tab root");
 
-  // Browse keeps its place while another tab is open.
+  // The Shelf keeps its place while another tab is open.
   await page.evaluate(() => window.scrollTo(0, 300));
   const kept = await scrollY(page);
   await tab(page, "You").click();
   await page.getByRole("heading", { level: 1, name: "You" }).waitFor();
   assert.ok((await scrollY(page)) < 50, "You starts at the top");
-  await tab(page, "Browse").click();
+  await tab(page, "Shelf").click();
   await page.locator("button.tile").first().waitFor();
   await page.waitForFunction((y) => Math.abs(window.scrollY - y) < 5, kept);
 
-  // On an item, tapping Browse returns to the Browse root.
+  // On an item, tapping Shelf returns to the Shelf root.
   await page.locator("button.tile", { hasText: "Item 03" }).click();
   await page.getByRole("heading", { level: 1, name: "Item 03" }).waitFor();
-  await tab(page, "Browse").click();
-  await page.getByRole("heading", { level: 1, name: "Browse" }).waitFor();
-  assert.equal(new URL(page.url()).hash, "#/browse");
+  await tab(page, "Shelf").click();
+  await page.getByRole("heading", { level: 1, name: "Shelf" }).waitFor();
+  assert.equal(new URL(page.url()).hash, "#/shelf");
   await ctx.close();
 });
 
@@ -149,7 +149,7 @@ test("page transitions: a deeper screen pushes, going back pops, a tab switch do
 
   await tab(page, "You").click();
   await page.getByRole("heading", { level: 1, name: "You" }).waitFor();
-  await tab(page, "Browse").click();
+  await tab(page, "Shelf").click();
   await page.locator("button.tile").first().waitFor();
   assert.deepEqual(await navLog(), [], "switching tabs is a plain swap");
 
@@ -158,7 +158,7 @@ test("page transitions: a deeper screen pushes, going back pops, a tab switch do
   assert.deepEqual(await navLog(), ["push"]);
 
   await page.getByRole("button", { name: "Back" }).click();
-  await page.getByRole("heading", { level: 1, name: "Browse" }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "Shelf" }).waitFor();
   assert.deepEqual(await navLog(), ["push", "pop"]);
   await page.waitForFunction(() => !document.documentElement.hasAttribute("data-ak-nav"));
   await ctx.close();
@@ -194,7 +194,7 @@ test("a new service worker shows an update bar, and Reload swaps it in with one 
   // so the update check fetches the real sw.js: different bytes, a new worker, as after a deploy.
   await ctx.route("**/sw.js", async (route) => {
     const res = await route.fetch();
-    await route.fulfill({ response: res, body: (await res.text()).replace('const VERSION = "v38"', 'const VERSION = "v38-old"') });
+    await route.fulfill({ response: res, body: (await res.text()).replace('const VERSION = "v39"', 'const VERSION = "v39-old"') });
   });
   await ctx.addInitScript(() => sessionStorage.setItem("loads", String(Number(sessionStorage.getItem("loads") || 0) + 1)));
 
@@ -203,7 +203,7 @@ test("a new service worker shows an update bar, and Reload swaps it in with one 
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.waitForFunction(() => !!navigator.serviceWorker.controller, undefined, { timeout: 30_000 });
   assert.equal(await page.locator("#sw-update").count(), 0, "a first install is not an update");
-  assert.deepEqual(await page.evaluate(() => caches.keys()), ["loaner-shell-v38-old"]);
+  assert.deepEqual(await page.evaluate(() => caches.keys()), ["loaner-shell-v39-old"]);
 
   await ctx.unroute("**/sw.js");
   await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())!.update(); });
@@ -215,7 +215,7 @@ test("a new service worker shows an update bar, and Reload swaps it in with one 
   await bar.getByRole("button", { name: "Reload" }).click();
   await page.waitForFunction(() => sessionStorage.getItem("loads") === "2", undefined, { timeout: 30_000 });
   await page.locator("button.tile").first().waitFor();
-  await page.waitForFunction(async () => (await caches.keys()).join() === "loaner-shell-v38", undefined, { timeout: 30_000 });
+  await page.waitForFunction(async () => (await caches.keys()).join() === "loaner-shell-v39", undefined, { timeout: 30_000 });
   await page.waitForTimeout(800);
   assert.equal(await page.evaluate(() => sessionStorage.getItem("loads")), "2", "exactly one reload");
   assert.equal(await page.locator("#sw-update").count(), 0, "the bar is gone on the new version");

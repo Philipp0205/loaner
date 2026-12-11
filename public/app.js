@@ -16,7 +16,8 @@ import { renderMessages } from "./messages.js";
 import { renderAlerts } from "./alerts.js";
 import { renderWanted } from "./wanted/detail.js";
 import { syncBells } from "./alerts/bell.js";
-import { TABS, tabBadges } from "./nav/tabs.js";
+import { TABS, SCAN_TAB, tabBadges } from "./nav/tabs.js";
+import { aliasFor } from "./nav/pure.js";
 import { renderYou } from "./you.js";
 import { go, loadGroups, loadMe, redraw, state } from "./state.js";
 import { h, listsSettled, toast } from "./util.js";
@@ -39,8 +40,8 @@ AppKit.installPrompt.init({
 
 const root = document.getElementById("root");
 
-let currentTab = "browse";
-// Set by a tab tap, so the next screen change is a plain switch with no slide.
+let currentTab = "shelf";
+// Set by a tap on a tab, so the next screen change is a plain switch with no slide.
 let tappedTab = false;
 
 /**
@@ -58,13 +59,15 @@ const bar = AppKit.tabbar({
     go(`#/${id}`);
   },
   onReselect: (id) => {
-    if ((location.hash || "#/browse") !== `#/${id}`) go(`#/${id}`);
+    if ((location.hash || "#/shelf") !== `#/${id}`) go(`#/${id}`);
   },
   scrollTopOnReselect: true,
   rememberScroll: true,
   label: "Main",
   badgeLabel: "unread",
 });
+// The kit has no hook for a special tab, so the middle one gets a class that layout.css draws as the raised round button.
+bar.el.querySelector(`[data-tab="${SCAN_TAB}"]`)?.classList.add("tab-raised");
 
 /**
  * Moves the highlight and refreshes the badges. `active` is null on Alerts (a pushed screen with no tab),
@@ -84,11 +87,12 @@ function showBar() {
 
 // The fourth item is how deep the screen sits in its tab: 0 is a tab root. A deeper screen pushes, a shallower one pops.
 // Alerts has no tab (null): it opens from the header bell as a pushed screen, and the bar highlights nothing.
+// Requests opens from the Shelf header button, so it is one step deeper in the Shelf tab and highlights Shelf.
 const ROUTES = [
-  [/^#\/browse$/, "browse", () => renderBrowse(), 0],
-  [/^#\/item\/([^/]+)\/messages\/([^/]+)$/, "browse", (m) => renderMessages(m[1], m[2]), 2],
-  [/^#\/item\/([^/]+)\/messages$/, "browse", (m) => renderMessages(m[1], null), 2],
-  [/^#\/item\/([^/]+)$/, "browse", (m) => renderItem(m[1]), 1],
+  [/^#\/shelf$/, "shelf", () => renderBrowse(), 0],
+  [/^#\/item\/([^/]+)\/messages\/([^/]+)$/, "shelf", (m) => renderMessages(m[1], m[2]), 2],
+  [/^#\/item\/([^/]+)\/messages$/, "shelf", (m) => renderMessages(m[1], null), 2],
+  [/^#\/item\/([^/]+)$/, "shelf", (m) => renderItem(m[1]), 1],
   [/^#\/mine$/, "mine", () => renderCellar(), 0],
   [/^#\/mine\/new$/, "mine", () => renderCamera(), 1],
   [/^#\/mine\/new\/form$/, "mine", () => renderItemForm(null), 2],
@@ -97,14 +101,14 @@ const ROUTES = [
   [/^#\/box\/([^/]+)\/borrow$/, "mine", (m) => renderBox(m[1], { borrow: true }), 1],
   [/^#\/labels$/, "mine", () => renderLabels(null), 1],
   [/^#\/labels\/([^/]+)$/, "mine", (m) => renderLabels(m[1]), 2],
-  [/^#\/scan$/, null, () => renderScan(), 1],
+  [/^#\/scan$/, "scan", () => renderScan(), 0],
   [/^#\/b\/([A-Za-z0-9_-]+)$/, null, (m) => renderLabelLink(m[1]), 1],
-  [/^#\/requests$/, "requests", () => renderRequests(), 0],
+  [/^#\/requests$/, "shelf", () => renderRequests(), 1],
   [/^#\/chat$/, "chat", () => renderChatList(), 0],
   [/^#\/alerts$/, null, () => renderAlerts(), 1],
   [/^#\/you$/, "you", () => renderYou(), 0],
   [/^#\/group\/([^/]+)\/chat$/, "chat", (m) => renderChat(m[1]), 1],
-  [/^#\/wanted\/([^/]+)$/, "browse", (m) => renderWanted(m[1]), 1],
+  [/^#\/wanted\/([^/]+)$/, "shelf", (m) => renderWanted(m[1]), 1],
 ];
 
 let serial = 0;
@@ -130,7 +134,7 @@ async function refreshAll() {
 const pull = createPullRefresh({
   refreshAll,
   refreshShared,
-  hash: () => location.hash || "#/browse",
+  hash: () => location.hash || "#/shelf",
   onError: () => toast(REFRESH_COPY.failed, "error"),
 });
 
@@ -146,7 +150,7 @@ function dropNativeParts() {
 /** Edge swipe back, only while a screen is deeper than its tab root. It does nothing outside an installed app. */
 function setSwipe(depth, tab) {
   if (depth > 0 && !swipeHandle) {
-    swipeHandle = AppKit.transition.swipeBack({ onBack: () => (history.length > 1 ? history.back() : go(`#/${tab || "browse"}`)) });
+    swipeHandle = AppKit.transition.swipeBack({ onBack: () => (history.length > 1 ? history.back() : go(`#/${tab || "shelf"}`)) });
   } else if (depth === 0 && swipeHandle) {
     swipeHandle.destroy();
     swipeHandle = null;
@@ -190,10 +194,16 @@ async function show() {
     root.replaceChildren(renderAddEmail(show));
     return;
   }
-  const hash = location.hash || "#/browse";
+  const hash = location.hash || "#/shelf";
+  // Old names (#/browse, #/cellar) are replaced by the new ones, so old links and alerts keep working.
+  const renamed = aliasFor(hash);
+  if (renamed) {
+    location.replace(renamed);
+    return;
+  }
   const found = ROUTES.map(([pattern, tab, view, depth]) => [pattern.exec(hash), tab, view, depth]).find(([match]) => match);
   if (!found) {
-    location.replace("#/browse");
+    location.replace("#/shelf");
     return;
   }
   const [match, tab, view, depth] = found;
@@ -222,7 +232,7 @@ async function show() {
     titleHandle = null;
     root.replaceChildren(h("main", { class: "page ak-screen" }, confirmBanner(), screen));
     // Moving the highlight restores the scroll the tab had, for a tab tap. Anything else starts at the top.
-    // A screen can name its own tab (a box page is under Cellar for the owner and Browse for anyone else).
+    // A screen can name its own tab (a box page is under Cellar for the owner and Shelf for anyone else).
     const shownTab = screen.dataset?.tab || tab;
     updateBar(shownTab);
     if (!tapped) window.scrollTo(0, 0);

@@ -14,7 +14,7 @@ async function call(method: string, url: string, token: string | null, body?: un
 }
 
 for (const scheme of ["light", "dark"] as const) {
-  test(`Browse shows tiles as Eurobox inserts on a shelf in ${scheme} mode`, { timeout: 60_000 }, async () => {
+  test(`Shelf shows tiles as Eurobox inserts on a shelf in ${scheme} mode`, { timeout: 60_000 }, async () => {
     const lena = await call("POST", "/api/auth/start", null, { name: "Lena", email: "lena@example.com" });
     const { group } = await call("POST", "/api/groups", lena.token, { name: "WG Lissabon" });
     for (const name of ["Cordless drill", "2-person tent", "Aluminium ladder"]) {

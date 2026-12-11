@@ -29,7 +29,7 @@ The mockups are static HTML drafts with fake example data. Their tab bar still s
 |---|---|
 | ![Open box](mockups/boxophil/box-light.png) | ![Scan](mockups/boxophil/scan-light.png) |
 
-- **Shelf (was Browse).** The group view shows only what members marked lendable. It is a rack of Eurobox fronts. Each crate shows its label, how many inserts it holds, and a status: "On the shelf", or "with Anna" with her avatar. Below it, "Loose stuff" is a row of standalone lendable inserts, drawn smaller than the crates. Requests move onto this screen, as a section or a button. The exact placement is open.
+- **Shelf (was Browse).** The group view shows only what members marked lendable. It is a rack of Eurobox fronts. Each crate shows its label, how many inserts it holds, and a status: "On the shelf", or "with Anna" with her avatar. Below it, "Loose stuff" is a row of standalone lendable inserts, drawn smaller than the crates. Requests move onto this screen, as a button in the header with a count (see Decided).
 - **Cellar (was My items).** The personal view shows my shelves, boxes and inserts, including private ones. I can create, rename and reorder shelves, move boxes between shelves, and move inserts between boxes or to loose. Each box and insert has a lendable or private switch. There is no mockup yet (see follow-ups).
 - **Open box.** The box header is a crate front with its QR sticker. Below it, a top view of the crate shows the inserts inside. An insert that is out is an empty dashed slot, marked "out · Jonas". Each insert has a Borrow button, or Ask when it is out. "Borrow whole box" is the main action. Comments and loan history have entry cards. In the group view, private inserts are hidden. In my Cellar, they show with a "private" tag.
 - **Scan.** A camera view with a teal QR frame over a crate label. A sheet below shows the box it found, with Open box, Borrow whole box and Borrow an insert.
@@ -209,6 +209,8 @@ Each step is small and can ship on its own.
 
 - **Private by default.** New boxes and new inserts are private. Nothing is shared by surprise. Existing items stay lendable through the migration.
 - **Lendable insert in a private box.** It shows on the group Shelf on its own, as a loose insert. The private box itself stays hidden.
+- **Requests on the Shelf.** A Requests button with a count on the Shelf header opens the Requests screen. The count is the pending requests on my items and boxes plus the approved ones waiting for handover. The Requests tab is gone. The Requests screen stays at `#/requests`, has a back button to the Shelf, and highlights the Shelf tab.
+
 - **Domain.** loanso.me stays for now. Nothing gets bought.
 - **Installed apps and push.** The manifest `id` is `/`. With `id`, `start_url`, the origin, the storage keys and the database file name unchanged, installed home-screen apps and push subscriptions keep working. Only the name and icon change. PR 1 does this.
 - **Camera and fallback.** Scan reads QR codes with `BarcodeDetector` where the browser has it (every 250 ms, back camera). Everywhere else, and when the camera is missing or refused, the app shows the camera fallback text. A typed 6 character code printed under the QR works in every browser, and the typed-code form is always shown below the viewfinder. The codes avoid look-alikes (no 0, O, 1, I, L).
@@ -218,4 +220,3 @@ Each step is small and can ship on its own.
 
 - **QR sticker placement.** The QR sits in the label slot on the front, as in the mockups (decided in PR 6). The only part still open is whether a second sticker on the short side, next to the handle, is useful.
 - **Early return of one insert.** Can one insert from a whole-box loan be returned before the rest of the box?
-- **Requests on the Shelf.** Is it a section on the Shelf screen or a button that opens the current Requests screen?

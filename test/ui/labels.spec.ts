@@ -168,8 +168,8 @@ test("Print labels: one sticker per ticked box with an svg QR, and an A4 print l
 test("Scan: a member types the code, gets the box sheet, and opens the box", { timeout: 120_000 }, async () => {
   const w = await world();
   const { page } = w.ben;
-  await page.goto(app("#/browse"));
-  await page.locator("[data-scan-button]").click();
+  await page.goto(app("#/shelf"));
+  await page.locator(".ak-tabbar").getByRole("button", { name: "Scan" }).click();
   await page.locator("[data-scan-page]").waitFor();
   assert.ok(await page.locator("[data-scan-form]").isVisible(), "the typed form is always there");
   assert.equal(await page.locator("[data-scan-form] .field span").innerText(), "Type the code under the QR");
@@ -210,7 +210,7 @@ test("Scan: a member types the code, gets the box sheet, and opens the box", { t
   // The owner gets Open box only.
   const owner = w.ana.page;
   await owner.goto(app("#/mine"));
-  await owner.locator("[data-scan-button]").click();
+  await owner.locator(".ak-tabbar").getByRole("button", { name: "Scan" }).click();
   await owner.locator("#scan-code").fill(w.label.code);
   await owner.locator("[data-scan-find]").click();
   const mine = owner.locator("[data-scan-sheet]");
@@ -285,6 +285,8 @@ test("Scan: the camera path with stubbed getUserMedia and BarcodeDetector ends i
   assert.equal(await page.evaluate(() => (window as any).__calls), after, "no detection after leaving the route");
 
   // The same camera path, leaving by a tab instead of a result, also stops the camera.
+  // Scan is a tab root now, so coming back from the box page pops with a slide. A fresh load keeps this click ahead of the first found sheet.
+  await page.goto("about:blank");
   await page.goto(app("#/scan"));
   await page.locator("#scan-video").waitFor({ state: "visible" });
   await page.locator("nav.ak-tabbar").getByRole("button", { name: /You/ }).click();

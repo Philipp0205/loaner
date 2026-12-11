@@ -21,7 +21,7 @@ async function subscribe(page: Page, who: string): Promise<void> {
 }
 
 async function openYou(page: Page) {
-  await tab(page, "Browse");
+  await tab(page, "Shelf");
   await tab(page, "You");
   const card = page.locator("section.card[data-group]");
   await card.getByRole("heading", { name: "Members" }).waitFor();

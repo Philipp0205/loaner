@@ -97,6 +97,13 @@ export async function openAlerts(page: Page): Promise<void> {
   await page.getByRole("heading", { level: 1, name: "Alerts" }).waitFor();
 }
 
+/** Opens the Shelf tab, taps its Requests button and waits for the Requests screen. */
+export async function openRequests(page: Page): Promise<void> {
+  await page.locator(".ak-tabbar").getByRole("button", { name: "Shelf" }).click();
+  await page.locator("[data-requests-button]").click();
+  await page.getByRole("heading", { level: 1, name: "Requests" }).waitFor();
+}
+
 /** Registers test.before and test.after. Read baseUrl and browser inside tests. `env` is passed to the server's config, `chromeArgs` to Chrome. */
 export function useLoaner(env: NodeJS.ProcessEnv = {}, chromeArgs: string[] = []) {
   let server: Server | undefined;

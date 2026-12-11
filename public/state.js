@@ -62,8 +62,8 @@ export function go(hash) {
   else location.hash = hash;
 }
 
-/** The route being shown. An empty hash means Browse. */
-const here = () => location.hash || "#/browse";
+/** The route being shown. An empty hash means the Shelf. */
+const here = () => location.hash || "#/shelf";
 
 /**
  * Call when an action starts. The returned function says whether the person is still on the route

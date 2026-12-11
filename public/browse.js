@@ -4,7 +4,7 @@ import { BOXES_COPY } from "./boxes/copy.js";
 import { crateTile } from "./boxes/tile.js";
 import { itemBoxPicker } from "./boxes/select.js";
 import { lendTag } from "./cellar/screen.js";
-import { scanButton } from "./labels/scan.js";
+import { requestsButton } from "./nav/requests-button.js";
 import { alertsBell, tabHead } from "./alerts/bell.js";
 import { DONATION_COPY } from "./donation/copy.js";
 import { donationLabel, hasDonation } from "./donation/label.js";
@@ -21,19 +21,20 @@ import { busy, emptyState, fmtDate, h, skeletonList, statusPill, swrList, toast,
 import { icon } from "./icons.js";
 import { wantedSection } from "./wanted/ui.js";
 
+/** The Shelf screen (#/shelf, was Browse): the group's lendable boxes and loose inserts, with the Requests button in the header. */
 export async function renderBrowse() {
   const group = currentGroup();
   if (!group) {
     return h("div", null,
       h("div", { class: "page-head brandbar" }, wordmarkHeading(), alertsBell()),
       emptyState("No groups yet", "Create a group for your family, flatmates or club, then send them the invite link. Or open a link a friend sent you."),
-      h("div", { class: "card" }, h("h2", { style: "margin-top:0" }, "Start a group"), createGroupForm(() => go("#/browse"))),
+      h("div", { class: "card" }, h("h2", { style: "margin-top:0" }, "Start a group"), createGroupForm(() => go("#/shelf"))),
     );
   }
-  const select = h("select", { id: "group-switch", "aria-label": "Group", onchange: (event) => { setGroup(event.target.value); go("#/browse"); } },
+  const select = h("select", { id: "group-switch", "aria-label": "Group", onchange: (event) => { setGroup(event.target.value); go("#/shelf"); } },
     state.groups.map((g) => h("option", { value: g.id, selected: g.id === group.id }, g.name)));
   const filter = h("label", { class: "chip" },
-    h("input", { type: "checkbox", id: "available-only", checked: state.availableOnly, onchange: (event) => { state.availableOnly = event.target.checked; go("#/browse"); } }),
+    h("input", { type: "checkbox", id: "available-only", checked: state.availableOnly, onchange: (event) => { state.availableOnly = event.target.checked; go("#/shelf"); } }),
     "Available only");
   const grid = h("div", { class: "swr-mount" });
   swrList(
@@ -48,9 +49,9 @@ export async function renderBrowse() {
     () => skeletonList("tile", 6),
   );
   return h("div", null,
-    tabHead("Browse", scanButton(), h("span", { class: "switch" }, select)),
+    tabHead("Shelf", requestsButton(), h("span", { class: "switch" }, select)),
     h("div", { class: "chips" }, filter),
-    wantedSection(group, () => redraw("#/browse")),
+    wantedSection(group, () => redraw("#/shelf")),
     grid);
 }
 
@@ -135,7 +136,7 @@ function stickyBar(item, action) {
 
 function history_back() {
   if (window.history.length > 1) window.history.back();
-  else go("#/browse");
+  else go("#/shelf");
 }
 
 function donationNote(item) {

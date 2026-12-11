@@ -7,6 +7,16 @@ import { normalizeEntries } from "./whats-new.js";
  */
 const RAW = [
   {
+    id: "2026-12-11-tabs",
+    date: "2026-12-11",
+    title: "New tab bar",
+    bullets: [
+      "Browse is now Shelf.",
+      "Scan sits in the middle of the tab bar.",
+      "Requests are on the Shelf, behind the Requests button with a count.",
+    ],
+  },
+  {
     id: "2026-12-11-qr-labels",
     date: "2026-12-11",
     title: "QR labels for your boxes",

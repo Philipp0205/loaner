@@ -52,3 +52,14 @@ body:has(#ak-install-prompt) .page { padding-top: var(--s3); }
 .ak-tab:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ink); }
 /* The kit badge is crimson with white type. Boxophil keeps its teal badge with the accent ink. */
 .ak-tabbar .ak-badge { background: var(--ak-accent); color: var(--ak-accent-ink); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; }
+
+/* Scan, the middle tab: a round accent button that rises above the bar, its label under it in the accent ink. */
+.ak-tab.tab-raised { justify-content: flex-end; padding-bottom: 4px; color: var(--teal-ink); font-weight: 700; }
+.ak-tab.tab-raised[aria-current="page"] { color: var(--teal-ink); }
+.ak-tab.tab-raised .ak-tab-icon { box-sizing: border-box; width: 56px; height: 56px; padding: 15px; border-radius: 50%; background: var(--ak-accent); color: var(--ak-accent-ink); stroke: currentColor; box-shadow: 0 4px 12px rgb(0 0 0 / 0.28), 0 0 0 4px var(--ak-bg); }
+.ak-tab.tab-raised[aria-current="page"] .ak-tab-icon { box-shadow: 0 4px 12px rgb(0 0 0 / 0.28), 0 0 0 4px var(--ak-bg), 0 0 0 6px var(--ak-accent); }
+
+/* The Requests button in the Shelf header, with the count of what needs my action. */
+.req-btn { position: relative; display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 18px; font-size: 14px; font-weight: 600; }
+.req-badge { position: static; background: var(--ak-accent); color: var(--ak-accent-ink); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; }
+.req-badge[hidden] { display: none; }

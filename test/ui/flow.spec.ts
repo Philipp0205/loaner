@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import type { Page } from "playwright-core";
-import { bellBadge, openAlerts, openWelcome, useLoaner } from "./harness.js";
+import { bellBadge, openAlerts, openRequests, openWelcome, useLoaner } from "./harness.js";
 import { solidPng } from "./png.js";
 
 const SHOTS = path.resolve("test/ui/screenshots/flow");
@@ -88,7 +88,7 @@ test("Alice lends a drill to Bob, from invite to return", { timeout: 120_000 }, 
   await alice.waitForFunction(() => (document.querySelector("img.photo.big") as HTMLImageElement | null)?.naturalWidth === 1200);
 
   // Bob browses, sees the item and its donation, and filters by available.
-  await tab(bob, "Browse");
+  await tab(bob, "Shelf");
   await bob.locator('button.tile', { hasText: "Cordless drill" }).waitFor();
   await bob.getByText("From Alice").waitFor();
   await bob.getByText("Suggested donation: €5", { exact: true }).waitFor();
@@ -117,7 +117,7 @@ test("Alice lends a drill to Bob, from invite to return", { timeout: 120_000 }, 
 
   // Alice sees the notification (unread badge) and approves.
   await alice.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-  await tab(alice, "Requests");
+  await openRequests(alice);
   await bellBadge(alice).waitFor();
   assert.equal(await bellBadge(alice).textContent(), "1");
   assert.equal(await alice.locator(".ak-tabbar .ak-badge").count(), 0, "alerts are not counted on the tab bar");
@@ -133,7 +133,7 @@ test("Alice lends a drill to Bob, from invite to return", { timeout: 120_000 }, 
   await shot(alice, "alice-approved");
 
   // Bob is told. The bell lives on tab roots, so he leaves the item page first.
-  await tab(bob, "Requests");
+  await openRequests(bob);
   await openAlerts(bob);
   await bob.locator("article.card", { hasText: "Request approved" }).getByText("Alice said yes to Cordless drill").waitFor();
 
@@ -143,7 +143,7 @@ test("Alice lends a drill to Bob, from invite to return", { timeout: 120_000 }, 
   await tab(alice, "Cellar");
   await alice.locator("article.card", { hasText: "Cordless drill" }).locator(".pill", { hasText: "Lent to Bob until" }).waitFor();
   await shot(alice, "alice-lent");
-  await tab(bob, "Browse");
+  await tab(bob, "Shelf");
   // The filter is still on, so the lent item is hidden. Turning it off shows who has it.
   await bob.getByText("Nothing available right now").waitFor();
   await shot(bob, "bob-lent-filtered");
@@ -151,7 +151,7 @@ test("Alice lends a drill to Bob, from invite to return", { timeout: 120_000 }, 
   await bob.locator(".tile .pill", { hasText: "Lent until" }).waitFor();
 
   // Alice marks it returned: available again.
-  await tab(alice, "Requests");
+  await openRequests(alice);
   await alice.locator("article.card", { hasText: "Bob wants Cordless drill" }).getByRole("button", { name: "Returned" }).click();
   await alice.getByText("Earlier").waitFor();
   await tab(alice, "Cellar");
@@ -168,11 +168,11 @@ test("Alice lends a drill to Bob, from invite to return", { timeout: 120_000 }, 
   await shot(alice, "alice-history");
 
   // Bob sees it available again, and the same history.
-  await tab(bob, "Browse");
+  await tab(bob, "Shelf");
   await bob.locator(".tile .pill", { hasText: "Available" }).waitFor();
   await bob.locator('button.tile', { hasText: "Cordless drill" }).click();
   await bob.locator("[data-history] li", { hasText: "Bob" }).waitFor();
-  await tab(bob, "Browse");
+  await tab(bob, "Shelf");
   await openAlerts(bob);
   await bob.getByRole("heading", { name: "Returned" }).waitFor();
 

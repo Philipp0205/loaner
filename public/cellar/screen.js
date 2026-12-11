@@ -5,7 +5,6 @@ import { BOXES_COPY } from "../boxes/copy.js";
 import { newBoxForm } from "../boxes/form.js";
 import { crateTile } from "../boxes/tile.js";
 import { LABELS_COPY } from "../labels/copy.js";
-import { scanButton } from "../labels/scan.js";
 import { insertFrame, shelf as shelfBoard } from "../eurobox/insert.js";
 import { photoEl } from "../photo.js";
 import { go, redraw, state } from "../state.js";
@@ -25,7 +24,7 @@ export async function renderCellar() {
     ({ shelves }) => [newShelfForm(rerender), ...shelves.map((s) => shelfSection(s, shelves, rerender))],
     () => skeletonList("card", 3),
   );
-  return h("div", null, tabHead(COPY.title, scanButton(), add), labelsLink(), list);
+  return h("div", null, tabHead(COPY.title, add), labelsLink(), list);
 }
 
 /** The Print labels link under the Cellar header. It opens the sticker sheet. */

@@ -43,7 +43,7 @@ function welcome() {
         const res = await api("POST", "/api/auth/start", { name: input.querySelector("input").value, email: email.querySelector("input").value });
         markNewAccountSeen();
         await finish(res);
-        go("#/browse");
+        go("#/shelf");
       } catch (e) {
         error.textContent = e.message;
       }
@@ -89,7 +89,7 @@ function recoverScreen() {
           else await api("POST", `/api/invites/${inviteCode}/join`);
         }
         history.replaceState(null, "", "/");
-        go("#/browse");
+        go("#/shelf");
       } catch (e) {
         error.textContent = e.message;
       }
@@ -145,7 +145,7 @@ async function joinScreen(code) {
       setPendingInvite(code);
       return renderAddEmail(() => {
         history.replaceState(null, "", "/");
-        go("#/browse");
+        go("#/shelf");
       }, group.name);
     }
   }
@@ -178,7 +178,7 @@ async function joinScreen(code) {
         }
         history.replaceState(null, "", "/");
         toast(`You joined ${group.name}`);
-        go("#/browse");
+        go("#/shelf");
       } catch (e) {
         error.textContent = e.message;
       }

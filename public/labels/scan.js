@@ -1,9 +1,8 @@
 import { api } from "../api.js";
 import { crateFront } from "../boxes/tile.js";
-import { icon } from "../icons.js";
 import { showSheet } from "../overlay.js";
-import { go } from "../state.js";
-import { h, largeTitleHead } from "../util.js";
+import { h } from "../util.js";
+import { tabHead } from "../alerts/bell.js";
 import { LABELS_COPY as COPY } from "./copy.js";
 import { canBorrowWhole, cameraProblem, isCodeShape, normalizeCode, readsQr, tokenFromScan } from "./pure.js";
 import { closeThenGo } from "./sheet.js";
@@ -20,11 +19,6 @@ export function stopScan() {
   timer = null;
   if (stream) for (const track of stream.getTracks()) track.stop();
   stream = null;
-}
-
-/** The round scan button for a header (Browse, Cellar). It opens #/scan. */
-export function scanButton() {
-  return h("button", { type: "button", class: "icon-btn", "data-scan-button": "", "aria-label": COPY.scanLabel, onclick: () => go("#/scan") }, icon("scan"));
 }
 
 /** The bottom sheet for a found box: crate front, name, count and owner, and the buttons that fit who is looking. */
@@ -175,7 +169,7 @@ export function renderScan() {
 
   start();
   return h("section", { class: "scan-page", "data-scan-page": "", "aria-label": COPY.scanTitle },
-    largeTitleHead(COPY.scanTitle),
+    tabHead(COPY.scanTitle),
     h("div", { class: "viewfinder" }, video, fallback, h("span", { class: "scan-frame", "aria-hidden": "true" })),
     status,
     codeForm((code) => found(`/api/labels/code/${encodeURIComponent(code)}`)));
