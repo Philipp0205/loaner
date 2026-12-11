@@ -43,6 +43,9 @@
 .ak-room-text, .ak-room-gone { margin: 2px 0 0; font-size: 16px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
 .ak-room-text a { color: var(--ak-accent); text-decoration: underline; text-underline-offset: 2px; word-break: break-all; }
 .ak-room-gone { color: var(--ak-muted); font-style: italic; }
+/* An @Name of a member, in that member's colour (--mention). A mention of me gets a soft fill and normal text, so it stays AA. */
+.ak-room-mention { color: var(--mention, var(--ak-accent)); font-weight: 600; }
+.ak-room-mention.is-me { padding: 0 3px; border-radius: 4px; background: color-mix(in srgb, var(--mention, var(--ak-accent)) 24%, transparent); color: var(--ak-text); }
 .ak-room-msg.is-swipe-ready { opacity: 0.8; }
 .ak-room-msg.is-pending { opacity: 0.6; }
 .ak-room-msg.is-failed { cursor: pointer; }
@@ -151,6 +154,18 @@
   padding: 8px max(16px, var(--ak-safe-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) max(16px, var(--ak-safe-left, 0px));
   background: var(--ak-bg);
 }
+/* The @ picker sits right above the composer, inside .ak-room, so the log's scroll box and the composer do not clip it. */
+.ak-room-mentions {
+  position: absolute; left: max(16px, var(--ak-safe-left, 0px)); right: max(16px, var(--ak-safe-right, 0px)); bottom: 100%; z-index: 6;
+  max-height: calc(6 * 44px); overflow-y: auto; overscroll-behavior: contain; padding: 4px 0;
+  border: 0.5px solid var(--ak-hairline); border-radius: 14px; background: var(--ak-surface-2); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+.ak-room-mentions[hidden] { display: none; }
+.ak-room-mention-option { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; color: var(--ak-text); font-size: 16px; cursor: pointer; }
+.ak-room-mention-option.is-active { background: var(--ak-surface-3); }
+@media (hover: hover) { .ak-room-mention-option:hover { background: var(--ak-surface-3); } }
+.ak-room-mention-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--mention, var(--ak-faint)); }
+.ak-room-mention-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ak-room-reply-slot { flex: 1 0 100%; min-width: 0; }
 .ak-room-reply-slot:empty { display: none; }
 .ak-room-reply { position: relative; display: flex; align-items: center; gap: 4px; min-width: 0; padding: 0 0 0 12px; border-radius: 12px; background: var(--ak-surface-2); }

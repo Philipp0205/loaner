@@ -1,6 +1,6 @@
 /*
- * AppKit.chatRoom: a group chat that looks and behaves like Spontaco's circle chat. Message rows with a
- * coloured bar and name, reactions, replies, edit and delete. Plain DOM, no dependencies, no imports from
+ * AppKit.chatRoom: a group chat. Message rows with a coloured bar and name, reactions, replies, edit
+ * and delete. Plain DOM, no dependencies, no imports from
  * the app: everything the app owns (routes, strings, login) comes in through the options.
  *
  *   var room = AppKit.chatRoom.mount(el, {
@@ -12,6 +12,7 @@
  *     remove: function (id) { ... },                              // resolves when deleted
  *     markRead: function () { ... },                              // optional
  *     poll: true, pollMs: 3000,                                   // poll: false turns polling off
+ *     members: [{ id, name }, ...],                               // optional, or a function returning it: unique colours and @ mentions
  *     copy: { send: 'Send', ... }                                 // optional strings, English defaults below
  *   });
  *   room.refresh(); room.destroy();
@@ -35,7 +36,7 @@
   }
 
   var REACTIONS = ['\uD83D\uDC4D', '\u2764\uFE0F', '\uD83D\uDE02', '\uD83D\uDE2E', '\uD83D\uDE22', '\uD83D\uDD25', '\uD83D\uDE0D'];
-  // Twelve hues that read on both black and white (WCAG AA), the same ones Spontaco uses.
+  // Twelve hues that read on both black and white (WCAG AA).
   var COLORS = ['#dd341a', '#b26017', '#857532', '#6d7c34', '#3c852e', '#2e8559', '#31817b', '#267da8', '#466de5', '#7d66c5', '#ad47cf', '#de158a'];
   var LONG_PRESS_MS = 500;
   var MOVE_CANCEL_PX = 8;
@@ -48,7 +49,10 @@
   var NEAR_BOTTOM_PX = 80;
   var INPUT_MAX_PX = 136;
   var SNIPPET_MAX = 120;
+  var MENTION_QUERY_MAX = 30;
+  var MENTION_LIMIT = 6;
   var DEFAULT_COPY = {
+    mentionsLabel: 'Mention a member',
     send: 'Send', sending: 'Sending\u2026', failed: 'Not sent. Tap to retry.', empty: 'No messages yet.',
     placeholder: 'Message', you: 'You', edited: 'edited', deleted: 'Message deleted',
     react: 'React', reply: 'Reply', copy: 'Copy', copied: 'Copied', edit: 'Edit', del: 'Delete',
@@ -60,9 +64,16 @@
 
   // ---------- pure helpers (no DOM) ----------
 
-  /** A stable colour for an id: the same person always gets the same one. */
-  function colorFor(id) {
+  /**
+   * A colour for an id. With an ordered list of member ids, a member gets COLORS[index % 12] (unique for the
+   * first twelve). An id that is not in the list, or no list, gets a stable hash colour.
+   */
+  function colorFor(id, ids) {
     var text = String(id === null || id === undefined ? '' : id);
+    var at = Array.isArray(ids) ? ids.indexOf(text) : -1;
+    if (at >= 0) {
+      return COLORS[at % COLORS.length];
+    }
     var hash = 2166136261;
     for (var i = 0; i < text.length; i++) {
       hash ^= text.charCodeAt(i);
@@ -172,10 +183,105 @@
     return String(text === null || text === undefined ? '' : text).replace(/^\s+|\s+$/g, '');
   }
 
+  // ---------- mentions (no DOM) ----------
+
+  /** True for a letter, a digit or an underscore. Used the same way on the server (server/chat-room.ts). */
+  function isWordChar(ch) {
+    return !!ch && (/[0-9_]/.test(ch) || ch.toLowerCase() !== ch.toUpperCase());
+  }
+
+  /** The name at `at` after an @: longest first, case-insensitive, not followed by a word character. */
+  function nameAt(text, at, sorted) {
+    for (var i = 0; i < sorted.length; i++) {
+      var end = at + sorted[i].length;
+      if (text.slice(at, end).toLowerCase() === sorted[i].toLowerCase() && !isWordChar(text.charAt(end))) {
+        return sorted[i];
+      }
+    }
+    return null;
+  }
+
+  function longestFirst(names) {
+    var seen = {};
+    var out = [];
+    for (var i = 0; i < names.length; i++) {
+      if (typeof names[i] === 'string' && names[i] !== '' && !seen[names[i]]) {
+        seen[names[i]] = true;
+        out.push(names[i]);
+      }
+    }
+    return out.sort(function (a, b) { return b.length - a.length; });
+  }
+
+  /**
+   * The @Names of `names` in a text, as { start, end, name }. An @ counts at the start or after a non-word
+   * character, so an email address is not a mention. Longest name wins, case is ignored, a name ends at a
+   * non-word character. Hits are in text order and do not overlap.
+   */
+  function findMentions(text, names) {
+    var source = String(text === null || text === undefined ? '' : text);
+    var sorted = longestFirst(names || []);
+    var hits = [];
+    var i = 0;
+    while (i < source.length) {
+      var name = source.charAt(i) === '@' && !isWordChar(source.charAt(i - 1)) ? nameAt(source, i + 1, sorted) : null;
+      if (name === null) {
+        i += 1;
+      } else {
+        hits.push({ start: i, end: i + 1 + name.length, name: name });
+        i += 1 + name.length;
+      }
+    }
+    return hits;
+  }
+
+  /** The mention being typed at the caret: { start, query } or null. The @ is at the start or after a non-word character. */
+  function mentionAt(text, caret) {
+    var source = String(text === null || text === undefined ? '' : text);
+    for (var i = caret - 1; i >= 0 && caret - i <= MENTION_QUERY_MAX; i--) {
+      var ch = source.charAt(i);
+      if (ch === '\n' || ch === '\r') {
+        return null;
+      }
+      if (ch === '@') {
+        var query = source.slice(i + 1, caret);
+        return !isWordChar(source.charAt(i - 1)) && !/^\s/.test(query) ? { start: i, query: query } : null;
+      }
+    }
+    return null;
+  }
+
+  /** Members to offer for a query, never me: names that start with it first, then names with a word that does. */
+  function mentionMatches(people, query, selfId, limit) {
+    var q = String(query || '').toLowerCase();
+    var first = [];
+    var later = [];
+    for (var i = 0; i < (people || []).length; i++) {
+      var name = String(people[i].name).toLowerCase();
+      if (people[i].id === selfId) {
+        continue;
+      }
+      if (name.indexOf(q) === 0) {
+        first.push(people[i]);
+      } else if (name.indexOf(' ' + q) >= 0) {
+        later.push(people[i]);
+      }
+    }
+    return first.concat(later).slice(0, limit || MENTION_LIMIT);
+  }
+
+  /** Replaces the typed "@query" (start to caret) with "@Name " and says where the caret goes: { text, caret }. */
+  function insertMention(text, start, caret, name) {
+    var source = String(text);
+    var add = '@' + name + ' ';
+    return { text: source.slice(0, start) + add + source.slice(caret), caret: start + add.length };
+  }
+
   var pure = {
     REACTIONS: REACTIONS, COLORS: COLORS, colorFor: colorFor, dayKey: dayKey, dayLabel: dayLabel, needsDayLine: needsDayLine,
     isGrouped: isGrouped, toggleReaction: toggleReaction, snippet: snippet, swipeReady: swipeReady,
-    movedTooFar: movedTooFar, enterSends: enterSends
+    movedTooFar: movedTooFar, enterSends: enterSends, findMentions: findMentions, mentionAt: mentionAt,
+    mentionMatches: mentionMatches, insertMention: insertMention
   };
 
   // ---------- small DOM helpers ----------
@@ -367,6 +473,11 @@
     list.setAttribute('aria-live', 'polite');
     var form = element('form', 'ak-room-compose');
     var replyBox = element('div', 'ak-room-reply-slot');
+    var picker = element('div', 'ak-room-mentions');
+    picker.setAttribute('role', 'listbox');
+    picker.setAttribute('aria-label', copy.mentionsLabel);
+    picker.setAttribute('hidden', '');
+    var mention = null;     // { start, items, active } while the picker is open
     var input = element('textarea', 'ak-room-input');
     input.setAttribute('rows', '1');
     input.setAttribute('placeholder', copy.placeholder);
@@ -376,12 +487,36 @@
     var sendButton = element('button', 'ak-room-send', copy.send);
     sendButton.setAttribute('type', 'submit');
     sendButton.disabled = true;
+    form.appendChild(picker);
     form.appendChild(replyBox);
     form.appendChild(input);
     form.appendChild(sendButton);
     root.appendChild(list);
     root.appendChild(form);
     host.appendChild(root);
+
+    // ---------- members and colours ----------
+
+    /** The members now: an array, or what the function returns, cleaned to { id, name }. Read on every use. */
+    function members() {
+      var raw = typeof opts.members === 'function' ? opts.members() : opts.members;
+      var out = [];
+      for (var i = 0; Array.isArray(raw) && i < raw.length; i++) {
+        if (raw[i] && typeof raw[i].id === 'string' && typeof raw[i].name === 'string' && raw[i].name !== '') {
+          out.push({ id: raw[i].id, name: raw[i].name });
+        }
+      }
+      return out;
+    }
+
+    function memberIds() {
+      return members().map(function (member) { return member.id; });
+    }
+
+    /** The colour of one person: their place in the member list, else the hash. */
+    function colorOf(id) {
+      return colorFor(id, memberIds());
+    }
 
     function nearBottom() {
       return list.scrollHeight - list.scrollTop - list.clientHeight < NEAR_BOTTOM_PX;
@@ -436,10 +571,72 @@
         var m = all[i];
         parts.push([m.id, m.state || '', m.editedAt || '', m.deleted ? 'd' : '', reactionKey(m), m.replyTo ? m.replyTo.id + (m.replyTo.deleted ? 'd' : '') : ''].join(':'));
       }
-      return parts.join('|') + '#' + (editing ? editing.id : '');
+      return parts.join('|') + '#' + (editing ? editing.id : '') + '#' + members().map(function (m) { return m.id + ':' + m.name; }).join(',');
     }
 
     // ---------- rows ----------
+
+    /** Wraps each @Name of a member in a span. Text nodes only, anchors are skipped, nothing is parsed as markup. */
+    function markMentions(node) {
+      var people = members();
+      if (people.length === 0) {
+        return;
+      }
+      var names = people.map(function (m) { return m.name; });
+      textNodes(node).forEach(function (text) {
+        splitMentions(text, names, people);
+      });
+    }
+
+    function textNodes(node) {
+      var out = [];
+      for (var i = 0; i < node.childNodes.length; i++) {
+        var child = node.childNodes[i];
+        if (child.nodeType === 3) {
+          out.push(child);
+        } else if (child.nodeType === 1 && child.tagName !== 'A') {
+          out = out.concat(textNodes(child));
+        }
+      }
+      return out;
+    }
+
+    function memberNamed(people, name) {
+      for (var i = 0; i < people.length; i++) {
+        if (people[i].name.toLowerCase() === name.toLowerCase()) {
+          return people[i];
+        }
+      }
+      return null;
+    }
+
+    function mentionNode(label, member) {
+      var span = element('span', 'ak-room-mention' + (member.id === meId ? ' is-me' : ''), label);
+      span.style.setProperty('--mention', colorOf(member.id));
+      return span;
+    }
+
+    /** Replaces one text node by plain text and mention spans. */
+    function splitMentions(text, names, people) {
+      var hits = findMentions(text.textContent, names);
+      if (hits.length === 0) {
+        return;
+      }
+      var parent = text.parentNode;
+      var source = text.textContent;
+      var at = 0;
+      hits.forEach(function (hit) {
+        if (hit.start > at) {
+          parent.insertBefore(document.createTextNode(source.slice(at, hit.start)), text);
+        }
+        parent.insertBefore(mentionNode(source.slice(hit.start, hit.end), memberNamed(people, hit.name)), text);
+        at = hit.end;
+      });
+      if (at < source.length) {
+        parent.insertBefore(document.createTextNode(source.slice(at)), text);
+      }
+      parent.removeChild(text);
+    }
 
     function fillText(node, text) {
       if (AppKit.chatLinks && typeof AppKit.chatLinks.render === 'function') {
@@ -447,6 +644,7 @@
       } else {
         node.textContent = String(text);
       }
+      markMentions(node);
     }
 
     function quoteNode(quote) {
@@ -455,7 +653,7 @@
       }
       var node = button('ak-room-quote');
       var mine = quote.userId === meId;
-      node.style.setProperty('--quote', colorFor(quote.userId || quote.id));
+      node.style.setProperty('--quote', colorOf(quote.userId || quote.id));
       node.setAttribute('data-quote-id', quote.id);
       node.appendChild(element('strong', '', mine ? copy.you : String(quote.name)));
       node.appendChild(element('span', '', String(quote.snippet)));
@@ -600,7 +798,7 @@
       var cls = 'ak-room-msg' + (mine ? ' is-me' : '') + (grouped ? ' is-grouped' : '') + (state ? ' is-' + state : '') + (deleted ? ' is-deleted' : '');
       var node = element('article', cls);
       node.setAttribute('data-id', message.id);
-      node.style.setProperty('--person', colorFor(message.userId));
+      node.style.setProperty('--person', colorOf(message.userId));
       node.appendChild(headerNode(message, mine, live));
       if (message.replyTo && !deleted) {
         node.appendChild(quoteNode(message.replyTo));
@@ -857,7 +1055,7 @@
 
     function startReply(message) {
       var mine = message.userId === meId;
-      replyTo = { id: message.id, userId: message.userId, name: String(message.userName || ''), snippet: snippet(message.body), color: colorFor(message.userId), mine: mine };
+      replyTo = { id: message.id, userId: message.userId, name: String(message.userName || ''), snippet: snippet(message.body), color: colorOf(message.userId), mine: mine };
       barFor = null;
       render(false, true);
       drawReply();
@@ -1254,6 +1452,7 @@
       }
       var text = input.value;
       input.value = '';
+      closePicker();
       fit();
       syncButton();
       sendText(text);
@@ -1262,9 +1461,113 @@
     function onInput() {
       fit();
       syncButton();
+      updatePicker();
+    }
+
+    // ---------- the mention picker ----------
+
+    function caretOf() {
+      return typeof input.selectionStart === 'number' ? input.selectionStart : input.value.length;
+    }
+
+    function closePicker() {
+      mention = null;
+      picker.setAttribute('hidden', '');
+      picker.textContent = '';
+      input.removeAttribute('aria-activedescendant');
+    }
+
+    /** Opens, refreshes or closes the picker for the "@query" at the caret. Needs members. */
+    function updatePicker() {
+      var at = mentionAt(input.value, caretOf());
+      var people = at ? mentionMatches(members(), at.query, meId) : [];
+      if (people.length === 0) {
+        closePicker();
+        return;
+      }
+      var same = mention && mention.start === at.start && mention.items.length === people.length;
+      mention = { start: at.start, items: people, active: same ? mention.active : 0 };
+      drawPicker();
+    }
+
+    function optionNode(member, at) {
+      var on = mention.active === at;
+      var option = element('div', 'ak-room-mention-option' + (on ? ' is-active' : ''));
+      option.setAttribute('role', 'option');
+      option.setAttribute('id', 'ak-room-mention-' + at);
+      option.setAttribute('aria-selected', on ? 'true' : 'false');
+      var dot = element('span', 'ak-room-mention-dot');
+      dot.style.setProperty('--mention', colorOf(member.id));
+      option.appendChild(dot);
+      option.appendChild(element('span', 'ak-room-mention-name', member.name));
+      // Keep the focus in the textarea so the keyboard stays open.
+      option.addEventListener('pointerdown', function (event) { event.preventDefault(); });
+      option.addEventListener('mousedown', function (event) { event.preventDefault(); });
+      option.addEventListener('click', function () { pickMention(at); });
+      return option;
+    }
+
+    function drawPicker() {
+      picker.textContent = '';
+      mention.items.forEach(function (member, at) {
+        picker.appendChild(optionNode(member, at));
+      });
+      picker.removeAttribute('hidden');
+      input.setAttribute('aria-activedescendant', 'ak-room-mention-' + mention.active);
+      var on = picker.children[mention.active];
+      if (on) {
+        on.scrollIntoView({ block: 'nearest' });
+      }
+    }
+
+    function pickMention(at) {
+      if (!mention || !mention.items[at]) {
+        return;
+      }
+      var done = insertMention(input.value, mention.start, caretOf(), mention.items[at].name);
+      input.value = done.text;
+      closePicker();
+      input.focus({ preventScroll: true });
+      input.setSelectionRange(done.caret, done.caret);
+      fit();
+      syncButton();
+    }
+
+    function moveActive(step) {
+      var count = mention.items.length;
+      mention.active = (mention.active + step + count) % count;
+      drawPicker();
+    }
+
+    /** Keys while the picker is open. True when it took the key. Enter is left alone on touch, where it breaks the line. */
+    function pickerKey(event) {
+      if (!mention || event.isComposing || event.keyCode === 229) {
+        return false;
+      }
+      var key = event.key;
+      if (key === 'ArrowDown' || key === 'ArrowUp') {
+        moveActive(key === 'ArrowDown' ? 1 : -1);
+      } else if (key === 'Tab' || (key === 'Enter' && !event.shiftKey && !touchUi())) {
+        pickMention(mention.active);
+      } else if (key === 'Escape') {
+        closePicker();
+      } else {
+        return false;
+      }
+      event.preventDefault();
+      return true;
+    }
+
+    function onKeyup(event) {
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'Home' || event.key === 'End') {
+        updatePicker();
+      }
     }
 
     function onKeydown(event) {
+      if (pickerKey(event)) {
+        return;
+      }
       if (enterSends(event, touchUi())) {
         event.preventDefault();
         submit();
@@ -1278,6 +1581,9 @@
 
     input.addEventListener('input', onInput);
     input.addEventListener('keydown', onKeydown);
+    input.addEventListener('keyup', onKeyup);
+    input.addEventListener('click', updatePicker);
+    input.addEventListener('blur', closePicker);
     form.addEventListener('submit', onSubmit);
 
     render(false);
@@ -1316,6 +1622,9 @@
         document.removeEventListener('keydown', onDocKeydown);
         input.removeEventListener('input', onInput);
         input.removeEventListener('keydown', onKeydown);
+        input.removeEventListener('keyup', onKeyup);
+        input.removeEventListener('click', updatePicker);
+        input.removeEventListener('blur', closePicker);
         form.removeEventListener('submit', onSubmit);
         if (root.parentNode) {
           root.parentNode.removeChild(root);

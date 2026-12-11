@@ -71,9 +71,11 @@ export async function renderChat(groupId) {
   clearUnread(groupId);
   const mute = muteControl(groupId, first.muted);
 
+  let latestMembers = first.members || [];
   const load = async () => {
     const thread = first || (await api("GET", base));
     first = null;
+    latestMembers = thread.members || latestMembers;
     mute.set(thread.muted);
     return thread;
   };
@@ -89,6 +91,7 @@ export async function renderChat(groupId) {
   mountWhenAttached(screen, host, {
     meId: state.user.id,
     load,
+    members: () => latestMembers,
     send: async (text, extra) => (await api("POST", base, extra ? { text, replyTo: extra.replyTo } : { text })).message,
     react: (id, emoji, on) => api("POST", `${messagePath(base, id)}/reactions`, { emoji, on }),
     edit: async (id, text) => (await api("PATCH", messagePath(base, id), { text })).message,

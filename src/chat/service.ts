@@ -13,8 +13,8 @@ export type GroupChat = {
   ensure(groupId: string): void;
   /** Unread messages per group id for one person. */
   unreadCounts(userId: string, groupIds: string[]): Promise<Record<string, number>>;
-  /** After a post: queue one push per member who is not the sender and has not muted the chat. */
-  schedulePush(groupId: string, senderId: string): void;
+  /** After a post: queue one push per member who is not the sender, has not muted the chat and is not in `exclude`. */
+  schedulePush(groupId: string, senderId: string, exclude?: string[]): void;
   /** Fires the due pushes (everything with force). Tests call this instead of waiting out the window. */
   flush(force?: boolean): Promise<void>;
   /** Shutdown: sends what is queued, then stops the timers. Call it before closing the database. */
@@ -56,14 +56,14 @@ export function createGroupChat(ctx: Ctx, options: GroupChatOptions = {}): Group
       groupIds.forEach(ensure);
       return await chat.unreadCounts(userId, groupIds);
     },
-    schedulePush(groupId, senderId) {
+    schedulePush(groupId, senderId, exclude = []) {
       const recipients = all<{ user_id: string }>(
         ctx.db,
         `SELECT m.user_id FROM memberships m
          WHERE m.group_id = ? AND m.user_id <> ?
            AND NOT EXISTS (SELECT 1 FROM chat_mutes c WHERE c.chat_id = m.group_id AND c.user_id = m.user_id)`,
         groupId, senderId,
-      ).map((row) => row.user_id);
+      ).map((row) => row.user_id).filter((id) => !exclude.includes(id));
       // The body is empty on purpose: the batcher keeps it as a preview, and nothing here may carry the text.
       if (recipients.length) batcher.schedule({ chatId: groupId, recipients, body: "" });
     },

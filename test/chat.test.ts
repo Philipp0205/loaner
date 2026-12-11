@@ -124,7 +124,11 @@ test("chat routes: members post and read in order, the sender is named, and the 
     const { alice, bob, group } = await flat(app);
     assert.equal((app.db.prepare("SELECT COUNT(*) AS n FROM chats").get() as { n: number }).n, 0, "no chat row until someone opens it");
     const empty = await ok(app, "GET", chatPath(group.id), { token: bob.token });
-    assert.deepEqual(empty, { messages: [], muted: false });
+    assert.deepEqual(empty, {
+      messages: [],
+      muted: false,
+      members: [{ id: alice.id, name: "Alice" }, { id: bob.id, name: "Bob" }],
+    });
     app.advance(1000);
     const first = await ok(app, "POST", chatPath(group.id), { token: alice.token, status: 201, body: { text: "  Hello all\r\n" } });
     assert.equal(first.message.body, "Hello all");
