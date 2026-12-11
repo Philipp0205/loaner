@@ -51,21 +51,18 @@ function closeIt(button, w, change) {
   });
 }
 
-/** The Wanted section on Browse: a header with the ask button, then the open requests (or an empty state). */
+/** The Wanted section on the Shelf: a header, then the open requests (or an empty state). The mascot asks. */
 export function wantedSection(group, onChange) {
   const mount = h("div", { class: "wanted-list" });
   const draw = ({ wanted }) => mount.replaceChildren(...(wanted.length
     ? wanted.map((w) => wantedCard(w, onChange))
     : [emptyState(C.emptyTitle, C.emptyText)]));
   api("GET", `/api/groups/${group.id}/wanted`).then(draw).catch((e) => mount.replaceChildren(h("p", { class: "error-text", role: "alert" }, e.message)));
-  const ask = h("button", { type: "button", id: "wanted-ask", onclick: () => openPost(group, onChange) }, C.ask);
-  return h("section", { id: "wanted", "data-wanted-section": "" },
-    h("div", { class: "row", style: "justify-content:space-between;align-items:center" }, h("h2", null, C.section), state.groups.length ? ask : null),
-    mount);
+  return h("section", { id: "wanted", "data-wanted-section": "" }, h("h2", null, C.section), mount);
 }
 
-/** The "Does anyone have ...?" sheet. With one group there is no picker. The Browse group is the default. */
-function openPost(group, onChange) {
+/** The "Does anyone have ...?" sheet. With one group there is no picker. The Shelf group is the default. The mascot opens it. */
+export function openPost(group, onChange) {
   let control = null;
   const head = h("div", { class: "ak-sheet-head" }, h("div", { class: "ak-grabber" }), h("h2", { id: "wanted-title" }, C.sheetTitle), h("p", { class: "muted small" }, C.sheetHelp));
   const box = h("textarea", { id: "wanted-text", rows: "3", maxlength: String(WANTED_MAX), placeholder: C.textPlaceholder });

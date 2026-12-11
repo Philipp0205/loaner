@@ -305,7 +305,7 @@ test("index.html loads the kit in order, has the four theme-color metas, and the
   const scripts = [...html.matchAll(/<script ([^>]*)src="([^"]+)"/g)].map((m) => ({ src: m[2], module: /type="module"/.test(m[1]) }));
   assert.deepEqual(
     scripts.map((s) => s.src),
-    ["/app-kit/theme-color.js", "/app-kit/install-prompt.js", "/app-kit/ak-dom.js", "/app-kit/ak-nav.js", "/app-kit/ak-sheet.js", "/app-kit/ak-donate.js", "/app-kit/ak-tabbar.js", "/app-kit/ak-toast.js", "/app-kit/ak-native.js", "/app-kit/ak-transition.js", "/app-kit/ak-swr.js", "/app-kit/ak-sw-register.js", "/app-kit/ak-chat.js", "/app-kit/ak-chat-links.js", "/kit-staging/chat-room/ak-chat-room.js", "/app.js"],
+    ["/app-kit/theme-color.js", "/app-kit/install-prompt.js", "/app-kit/ak-dom.js", "/app-kit/ak-nav.js", "/app-kit/ak-sheet.js", "/app-kit/ak-donate.js", "/app-kit/ak-tabbar.js", "/app-kit/ak-toast.js", "/app-kit/ak-native.js", "/app-kit/ak-transition.js", "/app-kit/ak-swr.js", "/app-kit/ak-sw-register.js", "/app-kit/ak-chat.js", "/app-kit/ak-chat-links.js", "/kit-staging/chat-room/ak-chat-room.js", "/kit-staging/mascot/ak-mascot.js", "/app.js"],
   );
   assert.deepEqual(scripts.filter((s) => s.module).map((s) => s.src), ["/app.js"], "only app.js is a module, so the kit scripts run first");
   assert.doesNotMatch(html, /id="toasts"/, "the kit makes #ak-toasts itself");
@@ -342,7 +342,7 @@ test("the dark mode and app kit entries are in What's new", async () => {
   assert.equal(dark.title, "Dark mode");
   const kit = CHANGELOG.find((item) => item.id === "2026-11-15-app-kit");
   assert.ok(kit, "the app kit entry is kept");
-  assert.equal(CHANGELOG[0].id, "2026-12-11-chat", "the newest entry is the new chat one");
+  assert.equal(CHANGELOG[0].id, "2026-12-11-mascot", "the newest entry is the mascot one");
   assert.ok(CHANGELOG.some((item) => item.id === "2026-12-11-loose-box"), "the loose box entry is kept");
   assert.ok(CHANGELOG.some((item) => item.id === "2026-12-11-tabs"), "the tab bar entry is kept");
   assert.ok(CHANGELOG.some((item) => item.id === "2026-12-11-whole-box"), "the whole-box entry is kept");

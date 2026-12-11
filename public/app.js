@@ -279,6 +279,8 @@ async function pollUnread() {
       state.user = me.user;
       showConfirmed();
     }
+    // The Shelf mascot listens, so its bubble follows this poll and needs no poller of its own.
+    document.dispatchEvent(new Event("loaner:polled"));
   } catch {
     /* a missed poll is fine */
   }
