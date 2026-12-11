@@ -87,7 +87,7 @@ test("Owner opens the QR label on a box, sees the code, prints a new one, and th
   for (const who of [w.ana, w.ben, w.cleo]) await who.ctx.close();
 });
 
-test("Print labels: one sticker per ticked box with an svg QR, and an A4 print layout of 2 by 5", { timeout: 120_000 }, async () => {
+test("Print labels: one sticker per ticked box with an svg QR, and an A4 print layout of 2 by 4", { timeout: 120_000 }, async () => {
   const ana = await person("Ana", () => {
     (window as any).__prints = 0;
     window.print = () => { (window as any).__prints += 1; };
@@ -100,10 +100,10 @@ test("Print labels: one sticker per ticked box with an svg QR, and an A4 print l
   await page.locator("[data-print-labels]").click();
   await page.locator("[data-sticker]").first().waitFor();
   assert.equal(await page.locator("[data-sticker]").count(), 11, "all ticked by default");
-  assert.equal(await page.locator("[data-sticker-page]").count(), 2, "ten to a page");
+  assert.equal(await page.locator("[data-sticker-page]").count(), 2, "eight to a page");
   assert.equal(await page.locator("[data-sticker] .sticker-qr svg path").count(), 11);
   const first = page.locator("[data-sticker]").first();
-  assert.match(await first.locator("[data-sticker-code]").innerText(), /^Code: [23456789A-HJKMNP-Z]{6}$/);
+  assert.match(await first.locator("[data-sticker-code]").innerText(), /^[23456789A-HJKMNP-Z]{6}$/);
   assert.equal(await first.locator(".sticker-name").innerText(), "Box 1");
   assert.equal(await first.locator(".sticker-brand").innerText(), "Boxophil");
   assert.ok(await first.locator(".sticker-chip").count(), "a crate color chip");
@@ -121,35 +121,56 @@ test("Print labels: one sticker per ticked box with an svg QR, and an A4 print l
   await page.locator("[data-print-sheet]").click();
   assert.equal(await page.evaluate(() => (window as any).__prints), 1, "Print calls window.print()");
 
-  // Paper: A4, a 2 by 5 grid of 95 x 54 mm stickers with a 34 mm QR, and no app chrome.
+  // Paper: A4 with no margin, a 2 by 4 grid of 105 x 74.25 mm stickers with a 50 mm QR, and no app chrome.
   await page.emulateMedia({ media: "print" });
   const layout = await page.evaluate(() => {
     const px = 96 / 25.4;
     const grid = document.querySelector("[data-sticker-page]")!;
+    const origin = grid.getBoundingClientRect();
     const stickers = [...grid.querySelectorAll<HTMLElement>("[data-sticker]")];
     const rects = stickers.map((el) => el.getBoundingClientRect());
     const qr = stickers[0].querySelector(".sticker-qr")!.getBoundingClientRect();
     const pageRules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]).map((rule) => rule.cssText).filter((text) => text.startsWith("@page"));
+    const overflow = stickers.some((el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1);
     return {
       count: stickers.length,
-      columns: new Set(rects.map((r) => Math.round(r.left))).size,
-      rows: new Set(rects.map((r) => Math.round(r.top))).size,
+      perPage: grid.querySelectorAll("[data-sticker]").length,
+      lefts: [...new Set(rects.map((r) => Math.round(((r.left - origin.left) / px) * 100) / 100))],
+      tops: [...new Set(rects.map((r) => Math.round(((r.top - origin.top) / px) * 100) / 100))],
+      gridWidth: origin.width / px,
+      gridHeight: origin.height / px,
       width: rects[0].width / px,
       height: rects[0].height / px,
       qr: qr.width / px,
+      qrHeight: qr.height / px,
+      overflow,
+      namePt: (parseFloat(getComputedStyle(stickers[0].querySelector(".sticker-name")!).fontSize) * 72) / 96,
+      codePt: (parseFloat(getComputedStyle(stickers[0].querySelector(".sticker-code")!).fontSize) * 72) / 96,
+      codeWeight: getComputedStyle(stickers[0].querySelector(".sticker-code")!).fontWeight,
       pageRules,
       tabbar: [...document.querySelectorAll("nav.ak-tabbar")].some((el) => getComputedStyle(el).display !== "none"),
       controls: [...document.querySelectorAll("#root .no-print")].some((el) => getComputedStyle(el).display !== "none"),
     };
   });
-  assert.equal(layout.count, 10);
-  assert.equal(layout.columns, 2);
-  assert.equal(layout.rows, 5);
-  assert.ok(Math.abs(layout.width - 95) < 0.6 && Math.abs(layout.height - 54) < 0.6, `${layout.width} x ${layout.height} mm`);
-  assert.ok(Math.abs(layout.qr - 34) < 0.6, `${layout.qr} mm QR`);
-  assert.ok(layout.pageRules.some((text) => /size:\s*A4/i.test(text) && /margin/.test(text)), layout.pageRules.join());
+  const near = (a: number, b: number) => Math.abs(a - b) < 0.6;
+  assert.equal(layout.count, 8);
+  assert.equal(layout.perPage, 8, "8 per page");
+  assert.ok(layout.lefts.length === 2 && near(layout.lefts[0], 0) && near(layout.lefts[1], 105), layout.lefts.join());
+  assert.ok(layout.tops.length === 4 && [0, 74.25, 148.5, 222.75].every((t, i) => near(layout.tops[i], t)), layout.tops.join());
+  assert.ok(near(layout.gridWidth, 210) && near(layout.gridHeight, 297), `${layout.gridWidth} x ${layout.gridHeight} mm grid`);
+  assert.ok(near(layout.width, 105) && near(layout.height, 74.25), `${layout.width} x ${layout.height} mm`);
+  assert.ok(near(layout.qr, layout.qrHeight) && layout.qr >= 48 && layout.qr <= 52, `${layout.qr} mm QR`);
+  assert.ok(layout.namePt >= 21.99 && layout.namePt > layout.codePt, `name ${layout.namePt}pt, code ${layout.codePt}pt`);
+  assert.ok(layout.codePt >= 8 && layout.codePt <= 10, `code ${layout.codePt}pt`);
+  assert.equal(layout.codeWeight, "400", "the code is regular weight");
+  assert.equal(layout.overflow, false, "nothing spills out of a sticker");
+  assert.ok(layout.pageRules.some((text) => /size:\s*A4/i.test(text) && /margin:\s*0(mm|px)?\s*;/.test(text)), layout.pageRules.join());
   assert.equal(layout.tabbar, false, "the tab bar is hidden when printing");
   assert.equal(layout.controls, false, "the buttons are hidden when printing");
+
+  // The real PDF: 11 boxes are 2 pages (8 + 3), with no blank page between or after.
+  const pdf = (await page.pdf({ format: "A4", preferCSSPageSize: true })).toString("latin1");
+  assert.equal((pdf.match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length, 2, "two A4 pages");
   await ana.ctx.close();
 
   // One box from its own page: only that sticker.
@@ -163,6 +184,33 @@ test("Print labels: one sticker per ticked box with an svg QR, and an A4 print l
   assert.deepEqual(await one.page.locator("[data-sticker] .sticker-name").allInnerTexts(), ["Solo"]);
   assert.match(one.page.url(), new RegExp(`#/labels/${boxId}$`));
   await one.ctx.close();
+});
+
+test("Print labels: no title word is broken in print, long words shrink instead", { timeout: 120_000 }, async () => {
+  const ana = await person("Ana");
+  const names = ["Christmas", "Gartenmöbel Auflagen Box", "Weihnachtsdeko"];
+  for (const name of names) await call("POST", "/api/boxes", ana.token, { name, color: "blue" });
+  await ana.page.goto(app("#/labels"));
+  await ana.page.locator("[data-sticker]").nth(2).waitFor();
+  await ana.page.emulateMedia({ media: "print" });
+  await ana.page.evaluate(() => document.fonts.ready);
+  const result = await ana.page.evaluate(() => [...document.querySelectorAll(".sticker-name")].map((el) => {
+    const text = el.firstChild as Text;
+    const words = [...text.data.matchAll(/\S+/g)];
+    const pieces = words.map((m) => {
+      const range = document.createRange();
+      range.setStart(text, m.index!);
+      range.setEnd(text, m.index! + m[0].length);
+      return range.getClientRects().length;
+    });
+    return { text: text.data, pieces, pt: (parseFloat(getComputedStyle(el).fontSize) * 72) / 96 };
+  }));
+  for (const row of result) assert.ok(row.pieces.every((n) => n === 1), `${row.text} has a broken word: ${row.pieces.join()} at ${row.pt}pt`);
+  const by = Object.fromEntries(result.map((row) => [row.text, row.pt]));
+  // Chrome stores font sizes in 1/64 px steps, so 22pt reads back as 21.99997pt.
+  assert.ok(by["Christmas"] >= 21.99, `Christmas at ${by["Christmas"]}pt`);
+  assert.ok(by["Weihnachtsdeko"] >= 14 && by["Weihnachtsdeko"] < 21.99, `long word at ${by["Weihnachtsdeko"]}pt`);
+  await ana.ctx.close();
 });
 
 test("Scan: a member types the code, gets the box sheet, and opens the box", { timeout: 120_000 }, async () => {

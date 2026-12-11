@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 // @ts-expect-error plain browser module without types
-import { CODE_ALPHABET, PER_PAGE, canBorrowWhole, cameraProblem, isCodeShape, normalizeCode, pages, readsQr, ticked, toggled, tokenFromScan } from "../public/labels/pure.js";
+import { CODE_ALPHABET, PER_PAGE, canBorrowWhole, cameraProblem, fitSize, isCodeShape, normalizeCode, pages, readsQr, ticked, toggled, tokenFromScan } from "../public/labels/pure.js";
 // @ts-expect-error plain browser module without types
 import { LABELS_COPY } from "../public/labels/copy.js";
 
@@ -36,10 +36,18 @@ test("scan support: the detector must list qr_code (or not say, in which case it
   assert.equal(cameraProblem(null), "none");
 });
 
-test("sticker sheet: ten per A4 page, ticking and borrowing rules", () => {
-  const boxes = Array.from({ length: 23 }, (_, i) => ({ id: `b${i}` }));
-  assert.equal(PER_PAGE, 10);
-  assert.deepEqual(pages(boxes).map((page: unknown[]) => page.length), [10, 10, 3]);
+test("fitSize: keeps the base when the word fits, scales down linearly, never below the minimum", () => {
+  assert.equal(fitSize(30, 100, 120, 18), 30, "fits");
+  assert.equal(fitSize(30, 120, 120, 18), 30, "exactly fits");
+  assert.equal(fitSize(30, 200, 100, 18), 18, "half would be 15, clamped to the minimum");
+  assert.equal(fitSize(30, 150, 100, 18), 20, "scaled to fit");
+  assert.equal(fitSize(30, 1000, 100, 18), 18, "far too wide stays at the minimum");
+});
+
+test("sticker sheet: eight per A4 page, ticking and borrowing rules", () => {
+  const boxes = Array.from({ length: 19 }, (_, i) => ({ id: `b${i}` }));
+  assert.equal(PER_PAGE, 8);
+  assert.deepEqual(pages(boxes).map((page: unknown[]) => page.length), [8, 8, 3]);
   assert.deepEqual(pages([]), []);
   const some = toggled(new Set(["b1"]), "b2");
   assert.deepEqual([...some], ["b1", "b2"]);
@@ -56,4 +64,5 @@ test("copy: the code line, no em dashes anywhere", () => {
   assert.equal(LABELS_COPY.foundLine(1, "Lea"), "1 insert \u00b7 Lea's box");
   const all = JSON.stringify(Object.values(LABELS_COPY).map((v) => (typeof v === "function" ? (v as (...a: unknown[]) => string)(2, "x") : v)));
   assert.ok(!all.includes("\u2014"));
+  assert.match(LABELS_COPY.sheetHint, /A4.*8.*2 by 4.*100%.*actual size.*None/);
 });

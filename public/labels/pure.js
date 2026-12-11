@@ -3,8 +3,8 @@
 /** Letters and digits of a label code: no 0, O, 1, I or L. */
 export const CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 export const CODE_LENGTH = 6;
-/** Stickers on one A4 page: 2 columns by 5 rows. */
-export const PER_PAGE = 10;
+/** Stickers on one A4 page: 2 columns by 4 rows. */
+export const PER_PAGE = 8;
 
 /** A typed code as the server wants it: upper case, spaces and dashes dropped. */
 export function normalizeCode(value) {
@@ -44,11 +44,20 @@ export function cameraProblem(error) {
   return name === "NotAllowedError" || name === "SecurityError" ? "permission" : "none";
 }
 
-/** Splits boxes into A4 pages of ten stickers. */
+/** Splits boxes into A4 pages of eight stickers. */
 export function pages(boxes, perPage = PER_PAGE) {
   const out = [];
   for (let i = 0; i < boxes.length; i += perPage) out.push(boxes.slice(i, i + perPage));
   return out;
+}
+
+/**
+ * The title size that keeps its longest word on one line: basePx if the word fits the column, else the largest
+ * size (linear scale) that fits, never below minPx. Below minPx the word may break (CSS break-word fallback).
+ */
+export function fitSize(basePx, longestWordPx, columnPx, minPx) {
+  if (!(longestWordPx > columnPx)) return basePx;
+  return Math.max(minPx, (basePx * columnPx) / longestWordPx);
 }
 
 /** The ids after ticking or unticking one. Order of the list is kept by the caller, so this returns a Set. */

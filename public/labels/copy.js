@@ -13,7 +13,7 @@ export const LABELS_COPY = {
   // Sticker sheet
   sheetTitle: "Print labels",
   back: "\u2190 Back",
-  sheetHint: "Tick the boxes to print. A4 sheet, 2 by 5 stickers.",
+  sheetHint: "Tick the boxes to print. A4 sheet, 8 labels per sheet (2 by 4). Print at 100% (actual size) with margins set to None, not \"fit to page\".",
   tickAll: "Tick all",
   tickNone: "Tick none",
   printSheet: "Print",
