@@ -142,6 +142,9 @@ export function updateBox(ctx: Ctx, userId: string, boxId: string, changes: BoxC
 export function deleteBox(ctx: Ctx, userId: string, boxId: string): void {
   tx(ctx.db, () => {
     const box = requireBox(ctx, userId, boxId);
+    if (get(ctx.db, "SELECT 1 AS x FROM requests WHERE box_id = ? AND status IN ('pending', 'approved', 'lent')", box.id)) {
+      throw new HttpError(409, "close the open requests first");
+    }
     run(ctx.db, "UPDATE items SET box_id = NULL, shelf_id = ? WHERE box_id = ?", box.shelf_id, box.id);
     run(ctx.db, "DELETE FROM boxes WHERE id = ?", box.id);
   });

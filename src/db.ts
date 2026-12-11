@@ -6,6 +6,7 @@ import { migrateCellar } from "./cellar/schema.js";
 import { migrateChat } from "./chat/schema.js";
 import { migrateComments } from "./comments/schema.js";
 import { PHOTOS_SCHEMA, migratePhotos } from "./photos/migrate.js";
+import { migrateLoans } from "./loans/schema.js";
 import { migrateWanted } from "./wanted/schema.js";
 
 const SCHEMA = `
@@ -167,6 +168,7 @@ export function openDb(file: string): DatabaseSync {
   migrateComments(db);
   migrateCellar(db);
   migrateBoxes(db);
+  migrateLoans(db);
   return db;
 }
 

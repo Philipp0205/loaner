@@ -88,3 +88,26 @@ export function boxSavePlan(currentBoxId, chosenBoxId) {
 export function boxLendFields(lendable, groupIds) {
   return { lendable: !!lendable, groupIds: [...groupIds] };
 }
+
+/** True when an insert sits in its slot now (not out on a loan). Inserts without a slot count as in. */
+export function isIn(insert) {
+  return !insert.slot || insert.slot.state !== "out";
+}
+
+/** How many inserts the viewer sees and how many of them are in the box. */
+export function slotCounts(inserts) {
+  return { total: inserts.length, inside: inserts.filter(isIn).length };
+}
+
+/** Which inserts a whole-box loan would take (those in) and which stay behind (those out), by name. */
+export function loanPlan(inserts) {
+  return {
+    included: inserts.filter(isIn).map((insert) => insert.name),
+    behind: inserts.filter((insert) => !isIn(insert)).map((insert) => insert.name),
+  };
+}
+
+/** The columns of the top-down grid: 3 for most boxes, fewer for a tiny one. */
+export function slotColumns(count) {
+  return Math.max(1, Math.min(3, count));
+}

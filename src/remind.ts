@@ -5,7 +5,7 @@ import type { Ctx } from "./types.js";
 
 export type LentRow = {
   id: string;
-  item_id: string;
+  item_id: string | null;
   item_name: string;
   owner_id: string;
   owner_name: string;
@@ -32,15 +32,18 @@ export function classify(rows: LentRow[], today: string): Due {
   };
 }
 
-/** Finds due items for `now` in `tz`. Reads only. */
+/**
+ * Finds due loans for `now` in `tz`. Reads only. A whole-box loan is one parent row (item_id NULL, owner from the
+ * box), so items and boxes are LEFT JOINs. Child rows are left out, so a box goes out once, not once per insert.
+ */
 export function findDue(ctx: Ctx, now: number, tz: string): Due {
   const rows = all<LentRow>(
     ctx.db,
-    `SELECT r.id, r.item_id, i.name AS item_name, i.owner_id, o.name AS owner_name,
+    `SELECT r.id, r.item_id, COALESCE(i.name, bx.name) AS item_name, COALESCE(i.owner_id, bx.owner_id) AS owner_id, o.name AS owner_name,
             r.borrower_id, b.name AS borrower_name, r.until_date, r.reminded, r.nudged_on
-     FROM requests r JOIN items i ON i.id = r.item_id
-     JOIN users o ON o.id = i.owner_id JOIN users b ON b.id = r.borrower_id
-     WHERE r.status = 'lent'
+     FROM requests r LEFT JOIN items i ON i.id = r.item_id LEFT JOIN boxes bx ON bx.id = r.box_id
+     JOIN users o ON o.id = COALESCE(i.owner_id, bx.owner_id) JOIN users b ON b.id = r.borrower_id
+     WHERE r.status = 'lent' AND r.parent_request_id IS NULL
      ORDER BY r.until_date, r.id`,
   );
   return classify(rows, isoDate(now, tz));

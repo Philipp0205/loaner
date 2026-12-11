@@ -184,7 +184,7 @@ export function itemRoutes(): Route[] {
         ).map((row) => row.id);
         return {
           item: itemView(req.ctx, item, user.id),
-          history: itemHistory(req.ctx, item.id),
+          history: itemHistory(req.ctx, item.id, user.id),
           myRequestIds: mine,
           // For a borrower: their thread with the owner has something they have not opened. Owners get false here (their threads are per borrower).
           unreadMessages: item.owner_id !== user.id && threadUnread(req.ctx, item.id, user.id, user.id),
