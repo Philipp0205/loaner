@@ -28,6 +28,9 @@ import { considerWhatsNew } from "./whats-new-ui.js";
 import { REFRESH_COPY } from "./refresh/copy.js";
 import { createPullRefresh } from "./refresh/pull.js";
 import { startKeyboardViewport } from "./keyboard/viewport.js";
+import { startSync } from "./offline/outbox.js";
+import { startOfflineStatus } from "./offline/status.js";
+import { prewarm } from "./offline/prewarm.js";
 
 const { AppKit } = window;
 
@@ -203,6 +206,8 @@ async function show() {
     root.replaceChildren(renderAddEmail(show));
     return;
   }
+  startSync();
+  startOfflineStatus();
   const hash = location.hash || "#/shelf";
   // Old names (#/browse, #/cellar) are replaced by the new ones, so old links and alerts keep working.
   const renamed = aliasFor(hash);
@@ -264,6 +269,8 @@ async function show() {
   }, { direction });
   if (mine !== serial) return;
   considerWhatsNew();
+  // Keep the cellar on this phone while there is a connection, once the Shelf or the Cellar has drawn.
+  if (hash === "#/shelf" || hash === "#/mine") prewarm();
 }
 
 /**

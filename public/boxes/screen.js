@@ -3,6 +3,8 @@ import { lendTag } from "../cellar/screen.js";
 import { goBack } from "../nav/back.js";
 import { boxParent } from "../nav/parent.js";
 import { go, redraw } from "../state.js";
+import { moveBody } from "../offline/pure.js";
+import { toastSaved } from "../offline/status.js";
 import { LABELS_COPY } from "../labels/copy.js";
 import { openLabelSheet } from "../labels/sheet.js";
 import { busy, h, toast } from "../util.js";
@@ -90,8 +92,9 @@ function putInSection(box, shelves, rerender) {
     h("option", { value: "" }, COPY.putInChoose),
     loose.map((item) => h("option", { value: item.id }, item.name)));
   const add = h("button", { class: "primary", type: "button", "data-put-in": "", onclick: () => select.value && busy(add, async () => {
-    await api("PUT", `/api/items/${select.value}/box`, { boxId: box.id });
-    toast(COPY.putInDone);
+    const item = loose.find((entry) => entry.id === select.value);
+    const result = await api("PUT", `/api/items/${select.value}/box`, moveBody(item, box.id, null));
+    toastSaved(result, COPY.putInDone);
     await rerender();
   }) }, COPY.putIn);
   return h("section", { class: "stack" }, h("h2", null, COPY.putIn), h("div", { class: "shelf-form" }, select, add));

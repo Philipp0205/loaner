@@ -8,6 +8,7 @@ import { rackCrate } from "../boxes/tile.js";
 import { LABELS_COPY } from "../labels/copy.js";
 import { insertFrame, shelf as shelfBoard } from "../eurobox/insert.js";
 import { photoEl } from "../photo.js";
+import { toastSaved } from "../offline/status.js";
 import { go, redraw, state } from "../state.js";
 import { busy, h, skeletonList, statusPill, swrList, toast } from "../util.js";
 import { CELLAR_COPY as COPY } from "./copy.js";
@@ -123,8 +124,8 @@ export function lendTag(item) {
 /** One insert on a shelf, with its tag and the usual actions. */
 export function insertCard(item, rerender) {
   const toggle = h("button", { type: "button", onclick: () => busy(toggle, async () => {
-    await api("PATCH", `/api/items/${item.id}`, { available: !item.available });
-    toast(item.available ? "Paused" : "Available again");
+    const result = await api("PATCH", `/api/items/${item.id}`, { available: !item.available });
+    toastSaved(result, item.available ? "Paused" : "Available again");
     await rerender();
   }) }, item.available ? "Pause" : "Make available");
   const groupNames = item.groupIds.map((id) => (state.groups.find((g) => g.id === id) || { name: "?" }).name).join(", ");

@@ -23,6 +23,8 @@ import { commentRoutes } from "./comments/routes.js";
 import { labelRoutes } from "./labels/routes.js";
 import type { Config } from "./config.js";
 import { get } from "./db.js";
+import { once } from "./offline/idempotency.js";
+import { offlineRoutes } from "./offline/routes.js";
 import { createMailer } from "./mail.js";
 import type { DatabaseSync } from "node:sqlite";
 import type { PushSender } from "./push.js";
@@ -101,6 +103,7 @@ export function createApp(deps: AppDeps): http.RequestListener {
     ...cellarRoutes(),
     ...boxRoutes(),
     ...labelRoutes(),
+    ...offlineRoutes(),
     ...commentRoutes(),
     ...photoRoutes(),
     ...requestRoutes(),
@@ -168,7 +171,11 @@ export function createApp(deps: AppDeps): http.RequestListener {
       // An account from before email was required adds one first. Only the routes that do that stay open to it.
       if (user && !entry.route.open && !entry.route.allowNoEmail && needsEmail(user)) throw new HttpError(403, "add an email first");
       const body = await readBody(req, entry.route.maxBody ?? 16 * 1024, { message: "that upload is too large" });
-      const result = await entry.route.handler({ ctx, user, params, query: url.searchParams, raw: req, body });
+      const call = async () => entry.route.handler({ ctx, user, params, query: url.searchParams, raw: req, body });
+      // A signed-in write with an Idempotency-Key runs once, a repeat gets the stored reply (see offline/idempotency.ts).
+      const header = req.headers["idempotency-key"];
+      const keyed = user && method !== "GET" && header !== undefined;
+      const result = keyed ? await once(ctx, user.id, String(header), method, url.pathname, call) : await call();
       if (result instanceof Reply) {
         if (result.bytes) sendBytes(res, result.status, result.bytes, result.headers);
         else sendJson(res, result.status, result.body, result.headers);
