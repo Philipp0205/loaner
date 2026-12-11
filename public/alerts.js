@@ -33,14 +33,16 @@ export async function renderAlerts() {
     h("article", { class: `card${n.read ? "" : " unread"}`, "data-note": n.type },
       h("div", { class: "card-top" }, h("h3", null, n.title), h("span", { class: "muted small" }, fmtMoment(n.createdAt))),
       h("p", { style: "margin:6px 0 0" }, n.body),
-      n.requestId || n.itemId || n.wantedId ? h("div", { style: "margin-top:6px" }, h("button", { type: "button", class: "link", onclick: () => open(n) }, n.type === "request_new" ? ALERTS_COPY.reviewRequest : ALERTS_COPY.open)) : null,
+      n.requestId || n.itemId || n.wantedId || n.groupId ? h("div", { style: "margin-top:6px" }, h("button", { type: "button", class: "link", onclick: () => open(n) }, n.type === "request_new" ? ALERTS_COPY.reviewRequest : ALERTS_COPY.open)) : null,
     ),
   );
   return h("div", null, head, cards);
 }
 
 async function open(n) {
-  if (n.type === "wanted_reply" && n.wantedId) {
+  if (n.type === "chat_mention" && n.groupId) {
+    go(`#/group/${n.groupId}/chat`);
+  } else if (n.type === "wanted_reply" && n.wantedId) {
     go(`#/wanted/${n.wantedId}`);
   } else if (n.type === "message" && n.itemId) {
     // The borrower's own thread has no borrower id in the route. The owner's names the borrower.

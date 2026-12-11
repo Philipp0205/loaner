@@ -12,6 +12,7 @@ type NoteRow = {
   request_id: string | null;
   borrower_id: string | null;
   wanted_id: string | null;
+  group_id: string | null;
   created_at: number;
   read_at: number | null;
 };
@@ -25,7 +26,7 @@ export function notificationRoutes(): Route[] {
         const user = me(req);
         const rows = all<NoteRow>(
           req.ctx.db,
-          "SELECT id, type, title, body, item_id, request_id, borrower_id, wanted_id, created_at, read_at FROM notifications WHERE user_id = ? ORDER BY created_at DESC, id LIMIT 100",
+          "SELECT id, type, title, body, item_id, request_id, borrower_id, wanted_id, group_id, created_at, read_at FROM notifications WHERE user_id = ? ORDER BY created_at DESC, id LIMIT 100",
           user.id,
         );
         return {
@@ -39,6 +40,7 @@ export function notificationRoutes(): Route[] {
             requestId: row.request_id,
             borrowerId: row.borrower_id,
             wantedId: row.wanted_id,
+            groupId: row.group_id,
             createdAt: row.created_at,
             read: row.read_at !== null,
           })),

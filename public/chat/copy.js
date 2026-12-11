@@ -40,6 +40,7 @@ export const ROOM_COPY = {
   reactFailed: "Could not save that reaction.",
   editFailed: "Could not save that edit.",
   deleteFailed: "Could not delete that message.",
+  mentionsLabel: "Mention a member",
 };
 
 /** The label of an unread badge, for assistive tech. */

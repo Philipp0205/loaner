@@ -6,7 +6,7 @@ import test from "node:test";
 await import(new URL("../public/kit-staging/chat-room/ak-chat-room.js", import.meta.url).href);
 const pure = (globalThis as any).window.AppKit.chatRoom.pure as {
   REACTIONS: string[]; COLORS: string[];
-  colorFor: (id: string) => string; dayKey: (ms: number) => string; dayLabel: (ms: number, now: number) => string;
+  colorFor: (id: string, ids?: string[]) => string; dayKey: (ms: number) => string; dayLabel: (ms: number, now: number) => string;
   needsDayLine: (a: any, b: any) => boolean; isGrouped: (a: any, b: any) => boolean;
   toggleReaction: (list: any[], emoji: string) => any[]; snippet: (text: string, max?: number) => string;
   swipeReady: (dx: number, dy: number) => boolean; movedTooFar: (dx: number, dy: number) => boolean;
@@ -18,6 +18,13 @@ const msg = (userId: string, iso: string) => ({ userId, createdAt: at(iso) });
 
 test("chat room: the seven quick reactions match the server list", () => {
   assert.deepEqual(pure.REACTIONS, ["👍", "❤️", "😂", "😮", "😢", "🔥", "😍"]);
+});
+
+test("chat room: with the member ids, 3 and 12 members all get different colours", () => {
+  for (const size of [3, 12]) {
+    const ids = Array.from({ length: size }, (_, i) => `member-${i}`);
+    assert.equal(new Set(ids.map((id) => pure.colorFor(id, ids))).size, size, `${size} members`);
+  }
 });
 
 test("chat room: a colour is stable per id, comes from the palette, and different ids spread out", () => {

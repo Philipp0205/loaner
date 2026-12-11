@@ -3,7 +3,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { migrateBoxes } from "./boxes/schema.js";
 import { migrateCellar } from "./cellar/schema.js";
-import { migrateChat } from "./chat/schema.js";
+import { migrateChat, migrateChatNotes } from "./chat/schema.js";
 import { migrateComments } from "./comments/schema.js";
 import { migrateExample } from "./example/schema.js";
 import { migrateLabels } from "./labels/schema.js";
@@ -167,6 +167,7 @@ export function openDb(file: string): DatabaseSync {
   migrate(db);
   migratePhotos(db);
   migrateChat(db);
+  migrateChatNotes(db);
   migrateWanted(db);
   migrateComments(db);
   migrateCellar(db);

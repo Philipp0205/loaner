@@ -7,6 +7,12 @@ import { normalizeEntries } from "./whats-new.js";
  */
 const RAW = [
   {
+    id: "2026-12-11-mentions",
+    date: "2026-12-11",
+    title: "Mention people in chat",
+    bullets: ["Type @ to tag a group member.", "Everyone gets their own color."],
+  },
+  {
     id: "2026-12-11-mascot",
     date: "2026-12-11",
     title: "Meet the box",

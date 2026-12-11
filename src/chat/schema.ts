@@ -29,6 +29,12 @@ export function migrateChat(db: DatabaseSync): void {
   migrateRoom(db);
 }
 
+/** Adds the nullable group_id on notifications (a chat mention opens its group's chat). Idempotent. */
+export function migrateChatNotes(db: DatabaseSync): void {
+  const columns = db.prepare("PRAGMA table_info(notifications)").all() as unknown as { name: string }[];
+  if (!columns.some((column) => column.name === "group_id")) db.exec("ALTER TABLE notifications ADD COLUMN group_id TEXT");
+}
+
 /** One reaction: a person put one emoji on one message. A second tap by the same person removes the row. */
 const REACTIONS_TABLE = `
 CREATE TABLE IF NOT EXISTS chat_reactions (

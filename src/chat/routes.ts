@@ -1,4 +1,7 @@
 import { requireMember } from "../access.js";
+import { get } from "../db.js";
+import { flush } from "../notify.js";
+import { chatMembers, mentionTargets, noteMentions } from "./mentions.js";
 import { checkDelete, checkEdit, checkReact, planReaction, type Refusal } from "../kit-staging/chat-room/rules.js";
 import { HttpError, Reply, jsonBody, me, type Req, type Route } from "../types.js";
 import { chatList } from "./list.js";
@@ -53,7 +56,7 @@ export function chatRoutes(groupChat: GroupChat): Route[] {
         const user = member(req);
         const thread = await chat.thread(req.params.id, user.id);
         await chat.markRead(req.params.id, user.id);
-        return { ...thread, messages: decorate(req.ctx.db, req.params.id, thread.messages, user.id) };
+        return { ...thread, messages: decorate(req.ctx.db, req.params.id, thread.messages, user.id), members: chatMembers(req.ctx, req.params.id) };
       },
     },
     {
@@ -66,7 +69,11 @@ export function chatRoutes(groupChat: GroupChat): Route[] {
         const result = await chat.post(req.params.id, { id: user.id, name: user.name }, body.text);
         if (!result.ok) return new Reply(400, { error: REASONS[result.reason], reason: result.reason });
         if (replyTo) setReplyTo(req.ctx.db, result.message.id, replyTo);
-        groupChat.schedulePush(req.params.id, user.id);
+        const mentioned = mentionTargets(req.ctx, req.params.id, result.message.body, user.id);
+        const group = get<{ name: string }>(req.ctx.db, "SELECT name FROM groups WHERE id = ?", req.params.id);
+        const pushes = noteMentions(req.ctx, { id: req.params.id, name: group?.name ?? "" }, user.name, result.message.id, mentioned);
+        groupChat.schedulePush(req.params.id, user.id, mentioned);
+        await flush(req.ctx, pushes);
         return new Reply(201, { message: decorate(req.ctx.db, req.params.id, [result.message], user.id)[0] });
       },
     },

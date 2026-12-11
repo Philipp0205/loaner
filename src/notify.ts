@@ -17,7 +17,8 @@ export type NoteType =
   | "late"
   | "message"
   | "wanted_reply"
-  | "item_comment";
+  | "item_comment"
+  | "chat_mention";
 
 export type NoteInput = {
   userId: string;
@@ -30,6 +31,8 @@ export type NoteInput = {
   borrowerId?: string | null;
   /** For a wanted_reply note: the wanted request, so the alert can open it. */
   wantedId?: string | null;
+  /** For a chat_mention note: the group, so the alert can open its chat. */
+  groupId?: string | null;
   /** Where a tap on the push goes. Defaults to the alerts list. */
   url?: string;
   /** Push tag. Defaults to the type plus the request or item id. */
@@ -43,7 +46,7 @@ export type NoteInput = {
 export function addNote(ctx: Ctx, input: NoteInput): PendingPush {
   run(
     ctx.db,
-    "INSERT INTO notifications (id, user_id, type, title, body, item_id, request_id, created_at, borrower_id, wanted_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    "INSERT INTO notifications (id, user_id, type, title, body, item_id, request_id, created_at, borrower_id, wanted_id, group_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     newId(),
     input.userId,
     input.type,
@@ -54,6 +57,7 @@ export function addNote(ctx: Ctx, input: NoteInput): PendingPush {
     ctx.now(),
     input.borrowerId ?? null,
     input.wantedId ?? null,
+    input.groupId ?? null,
   );
   return {
     userId: input.userId,
