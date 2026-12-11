@@ -64,7 +64,8 @@ async function queueWrite(method, path, body, key) {
 /** A fresh GET reply: remember it, and show it with any queued changes laid over it. */
 async function keepFresh(path, data) {
   if (!data || path.startsWith("/api/auth/")) return data;
-  await saveResponse(path, data);
+  // The copy is written in the background: IndexedDB keeps the order, and the screen does not wait for it.
+  saveResponse(path, data);
   return (await count()) > 0 ? applyPending(path, data, await pending()) : data;
 }
 
