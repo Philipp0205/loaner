@@ -306,7 +306,7 @@ test("index.html loads the kit in order, has the four theme-color metas, and the
   const scripts = [...html.matchAll(/<script ([^>]*)src="([^"]+)"/g)].map((m) => ({ src: m[2], module: /type="module"/.test(m[1]) }));
   assert.deepEqual(
     scripts.map((s) => s.src),
-    ["/app-kit/theme-color.js", "/app-kit/install-prompt.js", "/app-kit/ak-dom.js", "/app-kit/ak-nav.js", "/app-kit/ak-sheet.js", "/app-kit/ak-donate.js", "/app-kit/ak-tabbar.js", "/app-kit/ak-toast.js", "/app-kit/ak-native.js", "/app-kit/ak-transition.js", "/app-kit/ak-swr.js", "/app-kit/ak-sw-register.js", "/app-kit/ak-chat.js", "/app-kit/ak-chat-links.js", "/kit-staging/chat-room/ak-chat-room.js", "/kit-staging/mascot/ak-mascot.js", "/app-kit/ak-offline.js", "/app-kit/ak-offline-status.js", "/app.js"],
+    ["/app-kit/theme-color.js", "/app-kit/install-prompt.js", "/app-kit/ak-dom.js", "/app-kit/ak-nav.js", "/app-kit/ak-sheet.js", "/app-kit/ak-donate.js", "/app-kit/ak-tabbar.js", "/app-kit/ak-toast.js", "/app-kit/ak-native.js", "/app-kit/ak-transition.js", "/app-kit/ak-swr.js", "/app-kit/ak-sw-register.js", "/app-kit/ak-chat.js", "/app-kit/ak-chat-links.js", "/kit-staging/chat-room/ak-chat-room.js", "/kit-staging/mascot/ak-mascot.js", "/app-kit/ak-speech-bubble.js", "/app-kit/ak-offline.js", "/app-kit/ak-offline-status.js", "/app.js"],
   );
   assert.deepEqual(scripts.filter((s) => s.module).map((s) => s.src), ["/app.js"], "only app.js is a module, so the kit scripts run first");
   assert.doesNotMatch(html, /id="toasts"/, "the kit makes #ak-toasts itself");

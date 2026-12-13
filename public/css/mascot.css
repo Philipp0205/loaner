@@ -1,5 +1,6 @@
 /* The mascot row on the Shelf: the mascot on the left, the hint or the speech bubble on the right. */
 .mascot-row {
+  position: relative; /* the speech bubble is placed inside the row */
   display: flex;
   align-items: center;
   gap: 16px;
@@ -13,3 +14,6 @@
 .mascot-row.ak-mascot-talking .mascot-hint { display: none; }
 .mascot-row .ak-mascot-bubble { margin-left: 4px; }
 .wanted-flash { outline: 3px solid var(--teal); outline-offset: 2px; }
+
+/* While the speech bubble shows beside the mascot, it stands in for the hint. */
+.mascot-row:has(.ak-speech-bubble) .mascot-hint { visibility: hidden; }

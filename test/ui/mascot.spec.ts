@@ -39,7 +39,7 @@ async function seed(prefix: string) {
   return { ana, ben, group, item, today };
 }
 
-const bubble = (page: Page) => page.locator(".ak-mascot-bubble:not([hidden])");
+const bubble = (page: Page) => page.locator(".ak-speech-bubble");
 
 test("the mascot sits under the header at 96 px, shows the hint and opens the Ask the group form", { timeout: 90_000 }, async () => {
   const { ana } = await seed("Hint");
@@ -63,7 +63,7 @@ test("the mascot button has no border", { timeout: 90_000 }, async () => {
   assert.equal(width, "0px");
 });
 
-test("a request on my tent shows a bubble with the name and item, and tapping it opens Requests", { timeout: 90_000 }, async () => {
+test("a request on my tent shows a bubble beside the mascot with the name and item, and tapping it opens the sheet", { timeout: 90_000 }, async () => {
   const { ana, ben, item, today } = await seed("Req");
   await call("POST", `/api/items/${item.id}/requests`, ben, { from: today, until: today, message: "" });
   const { page } = await open(ana);
@@ -71,46 +71,48 @@ test("a request on my tent shows a bubble with the name and item, and tapping it
   assert.match(await bubble(page).innerText(), /^ReqBen would like your Tent, \d+ \w{3}/);
   assert.equal(await bubble(page).getAttribute("aria-live"), "polite");
   assert.equal(await page.locator("[data-mascot]").getAttribute("data-mood"), "excited");
-  assert.equal(await page.locator("[data-mascot-hint]").isVisible(), false, "the bubble replaces the hint");
-  await bubble(page).locator(".ak-mascot-say").click();
-  await page.getByRole("heading", { level: 1, name: "Requests" }).waitFor();
+  assert.equal(await bubble(page).locator("xpath=..").evaluate((p) => p.classList.contains("mascot-row")), true, "inside the mascot row");
+  assert.equal(await page.locator(".ak-mascot-bubble:not([hidden])").count(), 0, "the old inline bubble is not used");
+  await bubble(page).click();
+  await page.getByRole("dialog", { name: "Requests and wanted" }).waitFor();
 });
 
-test("a wanted post from Ben gives a bubble, tapping it highlights the card, and X hides it for good", { timeout: 90_000 }, async () => {
+test("a wanted post from Ben gives a bubble with his words", { timeout: 90_000 }, async () => {
   const { ana, ben, group } = await seed("Want");
   await call("POST", `/api/groups/${group.id}/wanted`, ben, { text: "a tile cutter" });
-  const { ctx, page } = await open(ana);
+  const { page } = await open(ana);
   await bubble(page).waitFor();
   assert.match(await bubble(page).innerText(), /WantBen asks: "a tile cutter"/);
-  await bubble(page).locator(".ak-mascot-say").click();
-  await page.locator("article[data-wanted].wanted-flash").waitFor();
-
-  const x = bubble(page).locator(".ak-mascot-x");
-  const xbox = await x.boundingBox();
-  assert.ok(xbox && xbox.width >= 44 && xbox.height >= 44, "the X has a 44 px hit area");
-  await x.click();
-  await page.locator(".ak-mascot-bubble[hidden]").waitFor({ state: "attached" });
-  await page.getByText("Need something?").waitFor();
-  await page.reload();
-  await page.locator("[data-mascot]").waitFor();
-  await page.getByText("Need something?").waitFor();
-  assert.equal(await bubble(page).count(), 0, "still hidden after a reload");
-
-  await call("POST", `/api/groups/${group.id}/wanted`, ben, { text: "a ladder" });
-  await page.reload();
-  await bubble(page).waitFor();
-  assert.match(await bubble(page).innerText(), /a ladder/, "a new one shows again");
-  await ctx.close();
+  assert.equal(await page.locator("[data-wanted-section]").count(), 0, "no Wanted section on the Shelf");
 });
 
-test("with several things open the bubble says the first and how many more", { timeout: 90_000 }, async () => {
-  const { ana, ben, group, item, today } = await seed("Many");
-  await call("POST", `/api/items/${item.id}/requests`, ben, { from: today, until: today, message: "" });
+test("with several wanted posts open the bubble gives a summary", { timeout: 90_000 }, async () => {
+  const { ana, ben, group } = await seed("Many");
   await call("POST", `/api/groups/${group.id}/wanted`, ben, { text: "a ladder" });
   await call("POST", `/api/groups/${group.id}/wanted`, ben, { text: "a saw" });
   const { page } = await open(ana);
   await bubble(page).waitFor();
-  assert.match(await bubble(page).innerText(), /would like your Tent[\s\S]*\+2 more/);
+  assert.equal((await bubble(page).innerText()).trim(), "2 new wanted items");
+});
+
+test("the bubble waits 1.5 s, shows at most 3 times a day, and a fourth visit has only the hint", { timeout: 120_000 }, async () => {
+  const { ana, ben, group } = await seed("Cap");
+  await call("POST", `/api/groups/${group.id}/wanted`, ben, { text: "a ladder" });
+  const { ctx, page } = await open(ana);
+  assert.equal(await bubble(page).count(), 0, "not at once");
+  await bubble(page).waitFor();
+  for (let visit = 2; visit <= 3; visit += 1) {
+    await page.reload();
+    await bubble(page).waitFor();
+  }
+  assert.match(await page.evaluate(() => localStorage.getItem("loaner_mascot_bubble") ?? ""), /"count":3/);
+  await page.reload();
+  await page.locator("[data-mascot]").waitFor();
+  await page.waitForTimeout(3000);
+  assert.equal(await bubble(page).count(), 0, "no fourth bubble today");
+  await page.getByText("Need something?").waitFor();
+  assert.equal(await page.locator("[data-mascot]").getAttribute("data-mood"), "excited", "still excited while something is open");
+  await ctx.close();
 });
 
 test("reduced motion has no animation or eye movement, and the mascot reads in light and dark", { timeout: 90_000 }, async () => {

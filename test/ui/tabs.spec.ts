@@ -83,16 +83,17 @@ test("#/browse is an alias that redirects to #/shelf", { timeout: 60_000 }, asyn
   await ctx.close();
 });
 
-test("the Requests button counts what needs my action, opens Requests, and Back returns to the Shelf", { timeout: 90_000 }, async () => {
+test("the menu button counts what needs my action, opens Requests, and Back returns to the Shelf", { timeout: 90_000 }, async () => {
   const { owner, friend } = await seed("Req");
 
   const mine = await open(owner, "#/shelf");
-  const badge = mine.page.locator("[data-requests-count]");
+  const badge = mine.page.locator("[data-needs-count]");
   await badge.waitFor();
   assert.equal((await badge.textContent())?.trim(), "1", "one pending request on my item");
   assert.equal(await mine.page.locator(".ak-tabbar [data-tab=requests]").count(), 0, "no Requests tab");
 
-  await mine.page.locator("[data-requests-button]").click();
+  await mine.page.locator("[data-needs-menu]").click();
+  await mine.page.locator("[data-needs-row='requests']").click();
   await h1(mine.page, "Requests").waitFor();
   assert.equal(new URL(mine.page.url()).hash, "#/requests");
   assert.equal(await tab(mine.page, "Shelf").getAttribute("aria-current"), "page", "the Shelf tab stays highlighted");
@@ -105,9 +106,9 @@ test("the Requests button counts what needs my action, opens Requests, and Back 
 
   // The friend asked, so nothing waits on them: the button has no count.
   const theirs = await open(friend, "#/shelf");
-  await theirs.page.locator("[data-requests-button]").waitFor();
+  await theirs.page.locator("[data-needs-menu]").waitFor();
   await theirs.page.waitForTimeout(500);
-  assert.equal(await theirs.page.locator("[data-requests-count]").isVisible(), false, "no count for the borrower");
+  assert.equal(await theirs.page.locator("[data-needs-count]").isVisible(), false, "no count for the borrower");
   await theirs.ctx.close();
 });
 
@@ -116,15 +117,15 @@ test("an approved request still counts until it is handed over", { timeout: 90_0
   const { requests } = await call("GET", "/api/requests", owner);
   await call("POST", `/api/requests/${requests[0].id}/approve`, owner, { reply: "" });
   const { ctx, page } = await open(owner, "#/shelf");
-  const badge = page.locator("[data-requests-count]");
+  const badge = page.locator("[data-needs-count]");
   await badge.waitFor();
   assert.equal((await badge.textContent())?.trim(), "1");
   await call("POST", `/api/requests/${requests[0].id}/handover`, owner);
   await tab(page, "Cellar").click();
   await h1(page, "Cellar").waitFor();
   await tab(page, "Shelf").click();
-  await page.locator("[data-requests-button]").waitFor();
-  await page.waitForFunction(() => document.querySelector("[data-requests-count]")?.hasAttribute("hidden") === true);
+  await page.locator("[data-needs-menu]").waitFor();
+  await page.waitForFunction(() => document.querySelector("[data-needs-count]")?.hasAttribute("hidden") === true);
   await ctx.close();
 });
 
@@ -151,7 +152,8 @@ for (const scheme of ["light", "dark"] as const) {
       assert.equal(await tab(page, name).getAttribute("aria-current"), "page", `${name} is highlighted`);
       assert.equal(await noSideScroll(page), 0, `no horizontal scroll on ${name}`);
     }
-    await page.locator("[data-requests-button]").click();
+    await page.locator("[data-needs-menu]").click();
+    await page.locator("[data-needs-row='requests']").click();
     await h1(page, "Requests").waitFor();
     assert.equal(await noSideScroll(page), 0, "no horizontal scroll on Requests");
     await ctx.close();

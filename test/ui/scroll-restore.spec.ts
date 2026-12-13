@@ -63,10 +63,9 @@ const clickAt = (el: Element) => {
 const openShelfItem = (page: Page) => page.locator("button.crate-tile[data-box]").nth(10).evaluate(clickAt);
 const openCellarItem = (page: Page) => page.locator("button.crate-tile[data-box]").nth(8).evaluate(clickAt);
 
-/** The Shelf is done loading: the crates and the Wanted list are in, so nothing above the crates moves later. */
+/** The Shelf is done loading: the crates are in, so nothing above them moves later. */
 async function shelfLoaded(page: Page) {
   await page.locator("button.crate-tile").nth(23).waitFor();
-  await page.locator("[data-wanted-section] .wanted-list > *").first().waitFor();
 }
 
 const back = (page: Page) => page.locator("[data-back]").click();

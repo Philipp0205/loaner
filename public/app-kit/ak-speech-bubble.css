@@ -1,0 +1,39 @@
+/* AppKit.speechBubble: a floating bubble beside an anchor, with the corner toward it (bottom left). */
+.ak-speech-bubble {
+  position: absolute;
+  max-width: min(240px, 70%);
+  box-sizing: border-box;
+  padding: 6px 12px;
+  border-radius: var(--ak-radius-md) var(--ak-radius-md) var(--ak-radius-md) 4px;
+  background: var(--ak-surface-2, #2c2c2e);
+  color: var(--ak-text, inherit);
+  border: 1px solid var(--ak-hairline, rgb(128 128 128 / 0.3));
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.18);
+  font-family: var(--ak-font, inherit);
+  font-size: var(--ak-fs-sm, 13px);
+  font-weight: var(--ak-fw-bold, 700);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  z-index: 2;
+}
+.ak-speech-bubble-text {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.ak-speech-bubble-text:focus-visible {
+  outline: 2px solid var(--ak-accent-2);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ak-speech-bubble { animation: ak-speech-bubble-pop 220ms ease-out; transform-origin: 0 100%; }
+}
+@keyframes ak-speech-bubble-pop { from { opacity: 0; transform: scale(0.8); } }

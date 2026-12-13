@@ -1,13 +1,13 @@
 // The shell, caching and update flow come from the app kit worker. This file adds the push handlers.
 importScripts("/app-kit/ak-sw.js");
 
-const VERSION = "v51"; // loaner-v51
+const VERSION = "v52"; // loaner-v52
 const SHELL = [
   "/offline/copy.js", "/offline/idb.js", "/offline/pure.js", "/offline/net.js", "/offline/cache.js", "/offline/outbox.js", "/offline/status.js", "/offline/prewarm.js",
   "/app-kit/ak-offline.js", "/app-kit/ak-offline-status.js", "/app-kit/ak-offline-status.css",
   "/nav/back.js", "/nav/parent.js",
   "/keyboard/pure.js", "/keyboard/viewport.js",
-  "/kit-staging/mascot/ak-mascot.js", "/kit-staging/mascot/ak-mascot.css", "/css/mascot.css",
+  "/kit-staging/mascot/ak-mascot.js", "/kit-staging/mascot/ak-mascot.css", "/css/mascot.css", "/app-kit/ak-speech-bubble.js", "/app-kit/ak-speech-bubble.css",
   "/mascot/art.js", "/mascot/copy.js", "/mascot/needs.js", "/mascot/shelf.js",
   "/kit-staging/chat-room/ak-chat-room.js", "/kit-staging/chat-room/ak-chat-room.css", "/app-kit/ak-chat-links.js",
   "/labels/copy.js", "/labels/pure.js", "/labels/qr.js", "/labels/sheet.js", "/labels/scan.js", "/css/labels.css",
@@ -30,7 +30,8 @@ const SHELL = [
   "/refresh/copy.js", "/refresh/pull.js", "/refresh/pure.js",
   "/chat/copy.js", "/chat/pure.js", "/chat/screen.js",
   "/groups/copy.js", "/groups/pure.js", "/groups/switcher.js", "/scroll/pure.js", "/scroll/memory.js",
-  "/alerts/copy.js", "/alerts/return.js", "/alerts/bell.js", "/nav/tabs.js", "/nav/pure.js", "/nav/copy.js", "/nav/requests-button.js",
+  "/alerts/copy.js", "/alerts/return.js", "/alerts/bell.js", "/nav/tabs.js", "/nav/pure.js", "/nav/copy.js",
+  "/needs/copy.js", "/needs/pure.js", "/needs/load.js", "/needs/ui.js",
   "/wanted/copy.js", "/wanted/ui.js", "/wanted/detail.js",
   "/comments/copy.js", "/comments/section.js", "/history/copy.js", "/history/section.js",
   "/manifest.webmanifest?v=1", "/logo.svg", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/icon.svg", "/icons/apple-touch-icon.png",

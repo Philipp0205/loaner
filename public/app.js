@@ -15,6 +15,7 @@ import { renderRequests } from "./requests.js";
 import { renderMessages } from "./messages.js";
 import { renderAlerts } from "./alerts.js";
 import { renderWanted } from "./wanted/detail.js";
+import { renderWantedScreen } from "./needs/ui.js";
 import { syncBells } from "./alerts/bell.js";
 import { TABS, SCAN_TAB, tabBadges } from "./nav/tabs.js";
 import { aliasFor, chatLinkGroup } from "./nav/pure.js";
@@ -114,6 +115,7 @@ const ROUTES = [
   [/^#\/scan$/, "scan", () => renderScan(), 0],
   [/^#\/b\/([A-Za-z0-9_-]+)$/, null, (m) => renderLabelLink(m[1]), 1],
   [/^#\/requests$/, "shelf", () => renderRequests(), 1],
+  [/^#\/wanted$/, "shelf", () => renderWantedScreen(), 1],
   [/^#\/chat$/, "chat", () => renderChatTab(), 0],
   [/^#\/alerts$/, null, () => renderAlerts(), 1],
   [/^#\/you$/, "you", () => renderYou(), 0],

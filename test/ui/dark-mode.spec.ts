@@ -192,9 +192,10 @@ test("dark mode: the main screens stay dark with readable text and no white chro
   await page.locator("form.item-form").waitFor();
   await assertDark(page, "new item form");
 
-  // Requests (from the Shelf button), Scan, Chat, Alerts (from the bell), You.
+  // Requests (from the Shelf menu), Scan, Chat, Alerts (from the bell), You.
   await tab(page, "Shelf");
-  await page.locator("[data-requests-button]").click();
+  await page.locator("[data-needs-menu]").click();
+  await page.locator("[data-needs-row='requests']").click();
   await page.getByRole("heading", { level: 1, name: "Requests" }).waitFor();
   await assertDark(page, "requests");
   await tab(page, "Scan");
