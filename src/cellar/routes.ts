@@ -1,4 +1,5 @@
 import { ITEM_SELECT, type ItemRow } from "../access.js";
+import { isTopLevel } from "../boxes/contents.js";
 import { boxView } from "../boxes/routes.js";
 import { listBoxes } from "../boxes/store.js";
 import { all, tx } from "../db.js";
@@ -15,7 +16,7 @@ function shelfView(shelf: ShelfRow, boxes: unknown[], inserts: unknown[]) {
 function cellar(ctx: Ctx, userId: string) {
   const shelves = ensureShelf(ctx, userId);
   const rows = all<ItemRow>(ctx.db, `${ITEM_SELECT} WHERE i.owner_id = ? ORDER BY i.created_at DESC, i.id`, userId);
-  const views = rows.map((row) => ({ shelfId: row.shelf_id, boxId: row.box_id, view: itemView(ctx, row, userId) }));
+  const views = rows.filter(isTopLevel).map((row) => ({ shelfId: row.shelf_id, boxId: row.box_id, view: itemView(ctx, row, userId) }));
   const boxes = listBoxes(ctx, userId);
   return shelves.map((shelf) => {
     const shelfBoxes = boxes

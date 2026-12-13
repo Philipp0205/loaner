@@ -70,9 +70,10 @@ function shelfSection(shelf, shelves, rerender) {
   const head = h("div", { class: "shelf-head" });
   const boxForm = h("div", { class: "box-new" });
   const showHead = () => head.replaceChildren(h("h2", null, shelf.name), shelfActions(shelf, shelves, rerender, showRename, showBoxForm));
-  const showBoxForm = () => boxForm.replaceChildren(newBoxForm(shelf, async () => {
+  // A new box opens straight away, so its empty state can invite to add the first item.
+  const showBoxForm = () => boxForm.replaceChildren(newBoxForm(shelf, async (box) => {
     toast(BOXES_COPY.boxCreated);
-    await rerender();
+    go(`#/box/${box.id}`);
   }, () => boxForm.replaceChildren()));
   const showRename = () => head.replaceChildren(nameForm(shelf.name, COPY.save, async (name) => {
     await api("PATCH", `/api/shelves/${shelf.id}`, { name });

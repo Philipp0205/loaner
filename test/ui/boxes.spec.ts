@@ -43,6 +43,11 @@ test("Cellar: make a red box, put an insert in, take it out, delete the box and 
   await shelf.locator("[data-box-name]").fill("Camping <b>box</b>");
   await shelf.getByRole("radio", { name: "Red" }).check();
   await shelf.getByRole("button", { name: "Create box" }).click();
+  // A new box opens straight away, with an invitation to add the first item.
+  await page.getByRole("heading", { level: 1, name: "Camping <b>box</b>" }).waitFor();
+  await page.locator("[data-box-empty-add]").waitFor();
+  await page.locator("[data-box-add]").waitFor();
+  await page.goBack();
   const crate = shelf.locator("button.crate-tile[data-box]");
   await crate.waitFor();
   assert.equal(await crate.getAttribute("data-color"), "red");
