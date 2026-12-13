@@ -40,7 +40,7 @@ export function groupLend(existing, idPrefix = "box") {
   return { node, values: () => boxLendFields(lend.checked, chosen) };
 }
 
-/** The "New box" form for one shelf: name, color, and the lend switch. `onDone()` runs after the box is made. */
+/** The "New box" form for one shelf: name, color, and the lend switch. `onDone(box)` runs after the box is made. */
 export function newBoxForm(shelf, onDone, onCancel) {
   const name = h("input", { type: "text", maxlength: "40", required: true, "aria-label": COPY.boxNameLabel, "data-box-name": "" });
   const colors = colorPicker("gray", () => {}, `new-box-${shelf.id}`);
@@ -54,8 +54,8 @@ export function newBoxForm(shelf, onDone, onCancel) {
     event.preventDefault();
     busy(submit, async () => {
       try {
-        await api("POST", "/api/boxes", { name: name.value, shelfId: shelf.id, color: colors.value(), ...lend.values() });
-        await onDone();
+        const { box } = await api("POST", "/api/boxes", { name: name.value, shelfId: shelf.id, color: colors.value(), ...lend.values() });
+        await onDone(box);
       } catch (e) {
         error.textContent = e.message;
       }

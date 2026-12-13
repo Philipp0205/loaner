@@ -5,6 +5,7 @@ import { toastSaved } from "../offline/status.js";
 import { go } from "../state.js";
 import { busy, h } from "../util.js";
 import { BOXES_COPY as COPY } from "./copy.js";
+import { contentsSummary } from "./add/pure.js";
 import { palette, placeholderLetter, slotColumns } from "./pure.js";
 import { isDark } from "./tile.js";
 
@@ -37,11 +38,13 @@ function binPhoto(insert) {
   return h("div", { class: `slot-ph${insert.hasPhoto ? "" : " empty"}`, ...(insert.hasPhoto ? {} : { "data-slot-placeholder": "" }) }, inner);
 }
 
-/** The label strip under the photo: name, state line, and the private tag for the owner. */
+/** The label strip under the photo: name, state line, the short contents line, and the private tag for the owner. */
 function binLabel(insert, box) {
+  const held = contentsSummary(insert.contents);
   return h("div", { class: "slot-label" },
     h("strong", { class: "slot-name" }, insert.name),
     h("small", { class: "slot-line" }, slotLine(insert)),
+    held ? h("small", { class: "slot-holds", "data-slot-holds": "" }, COPY.holds(held.names, held.more)) : null,
     box.mine && !insert.lendable ? h("span", { class: "slot-tag", "data-slot-private": "" }, COPY.slotPrivate) : null,
   );
 }

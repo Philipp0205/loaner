@@ -5,16 +5,22 @@ import { DONATION_COPY } from "./donation/copy.js";
 import { donationInputValue, hasDonation } from "./donation/label.js";
 import { donationFields, parseDonation } from "./donation/parse.js";
 import { insertFrame } from "./eurobox/insert.js";
-import { boxSavePlan } from "./boxes/pure.js";
+import { afterAddAnother, placePlan, savedTarget } from "./boxes/add/pure.js";
+import { BOXES_COPY } from "./boxes/copy.js";
 import { lendControls } from "./cellar/lend.js";
+import { OFFLINE_COPY } from "./offline/copy.js";
+import { isOffline } from "./offline/net.js";
 import { photoEl } from "./photo.js";
 import { PHOTO_COPY } from "./photos/copy.js";
 import { photoPicker } from "./photos/picker.js";
 import { go, stayedPut } from "./state.js";
 import { busy, h, toast } from "./util.js";
 
-/** The add and edit form for an item. The Cellar screen itself lives in cellar/screen.js. */
-export async function renderItemForm(id) {
+/**
+ * The add and edit form for an item. The Cellar screen itself lives in cellar/screen.js.
+ * `start` ({ boxId, insertId }) preselects the box and the insert for a new item added from a box page.
+ */
+export async function renderItemForm(id, start = {}) {
   const existing = id ? (await api("GET", `/api/items/${id}`)).item : null;
   if (id && !existing.mine) throw new Error("Only the owner can edit this item.");
   const { shelves } = await api("GET", "/api/cellar");
@@ -33,9 +39,15 @@ export async function renderItemForm(id) {
   const sync = () => amountField.classList.toggle("hidden", !wantsDonation.checked);
   wantsDonation.addEventListener("change", sync);
   sync();
-  const lend = lendControls(existing, shelves);
+  const lend = lendControls(existing, shelves, start);
   const error = h("p", { class: "error-text", role: "alert" });
-  const save = h("button", { class: "primary block", type: "submit" }, existing ? "Save changes" : "Add item");
+  const save = h("button", { class: "primary block", type: "submit" }, existing ? "Save changes" : BOXES_COPY.addItem);
+  const another = existing ? null : h("button", { class: "block", type: "submit", "data-add-another": "" }, BOXES_COPY.addAnother);
+  // "Add and add another" only makes sense for a new item that goes into a box.
+  const syncAnother = () => another && another.classList.toggle("hidden", !lend.boxId());
+  lend.onBox(syncAnother);
+  syncAnother();
+  const cancelTo = start.boxId ? `#/box/${start.boxId}` : "#/mine";
   const form = h("form", { class: "stack item-form" },
     h("h1", null, existing ? "Edit item" : "Add an item"),
     h("label", { class: "field" }, h("span", null, "Name"), name),
@@ -48,29 +60,44 @@ export async function renderItemForm(id) {
     lend.node,
     error,
     save,
-    h("button", { class: "link block", type: "button", onclick: () => { clearDraft(); go("#/mine"); } }, "Cancel"),
+    another,
+    h("button", { class: "link block", type: "button", onclick: () => { clearDraft(); go(cancelTo); } }, "Cancel"),
   );
+  /** Clears the fields "Add and add another" starts over with, keeps box, insert and lend settings, focuses the name. */
+  const startOver = () => {
+    const next = afterAddAnother({});
+    name.value = next.name;
+    note.value = next.note;
+    wantsDonation.checked = next.wantsDonation;
+    amount.value = next.amount;
+    sync();
+    picker.clear();
+    name.focus();
+  };
   form.addEventListener("submit", (event) => {
     event.preventDefault();
+    const again = !!another && event.submitter === another;
     const samePlace = stayedPut();
-    busy(save, async () => {
+    busy(again ? another : save, async () => {
       try {
+        // Creating needs the server to check the place, so it never waits in the outbox.
+        if (!existing && (isOffline() || navigator.onLine === false)) throw new Error(OFFLINE_COPY.needsConnection);
         let fields = donationFields(null);
         if (wantsDonation.checked) {
           const parsed = parseDonation(amount.value);
           if (parsed.error) throw new Error(parsed.error);
           fields = donationFields(parsed);
         }
-        const { boxId, ...lendValues } = lend.values();
-        const plan = boxSavePlan(existing ? existing.boxId : null, boxId);
+        const { boxId, insertId, ...lendValues } = lend.values();
+        const plan = placePlan({ boxId: existing && existing.boxId, insertId: existing && existing.insertId }, { boxId, insertId });
         if (!plan.sendShelf) delete lendValues.shelfId;
         const body = { name: name.value, note: note.value, category: category.value || null, ...fields, ...lendValues };
         let itemId = id;
         // Taking an insert out of its box comes first, so its shelf can change in the same save.
         if (existing && plan.box === null) await api("PUT", `/api/items/${id}/box`, { boxId: null });
         if (existing) await api("PATCH", `/api/items/${id}`, body);
-        else itemId = (await api("POST", "/api/items", body)).item.id;
-        if (plan.box && plan.box !== "keep") await api("PUT", `/api/items/${itemId}/box`, { boxId: plan.box });
+        else itemId = (await api("POST", "/api/items", { ...body, boxId, insertId })).item.id;
+        if (existing && plan.box && plan.box !== "keep") await api("PUT", `/api/items/${itemId}/box`, { boxId: plan.box, insertId: plan.insertId });
         const failed = await syncPhotos(itemId, picker);
         if (!existing) clearDraft();
         if (failed) {
@@ -79,8 +106,9 @@ export async function renderItemForm(id) {
           if (samePlace()) go(`#/mine/edit/${itemId}`);
           return;
         }
-        toast(existing ? "Saved" : "Item added");
-        if (samePlace()) go(`#/item/${itemId}`);
+        toast(existing ? "Saved" : BOXES_COPY.itemAdded);
+        if (again) startOver();
+        else if (samePlace()) go(existing ? `#/item/${itemId}` : savedTarget(boxId, itemId));
       } catch (e) {
         error.textContent = e.message;
       }
@@ -91,7 +119,9 @@ export async function renderItemForm(id) {
     const del = h("button", { class: "danger block", type: "button", style: "margin-top:20px", onclick: () => deleteItem(existing, del) }, "Delete item");
     parts.push(del);
   }
-  return h("div", null, parts);
+  const page = h("div", null, parts);
+  if (start.boxId) page.dataset.parent = cancelTo;
+  return page;
 }
 
 /** Deletes the removed photos, then uploads the new ones one at a time. Returns true if any step failed. */

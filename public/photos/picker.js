@@ -59,5 +59,7 @@ export function photoPicker(existing, startBlobs = []) {
     added: () => entries.filter((entry) => entry.blob).map((entry) => entry.blob),
     removed: () => [...removedIds],
     count: () => entries.length,
+    /** Drops every shown photo (new ones only, no saved photo is marked removed). For a form that starts over. */
+    clear: () => { entries.length = 0; draw(); },
   };
 }

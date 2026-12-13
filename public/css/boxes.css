@@ -39,6 +39,7 @@
 .slot.out .slot-photo { filter: grayscale(.9) brightness(.8); }
 .slot-label { display: flex; flex-direction: column; gap: 2px; padding: 6px 4px; background: var(--label); color: var(--label-ink); font-size: .8rem; }
 .slot-line { font-size: .68rem; color: var(--label-muted); }
+.slot-holds { font-size: .68rem; color: var(--label-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
 .slot-tag { font-size: .7rem; font-weight: 700; text-transform: uppercase; }
 .slot button { margin: 6px; min-height: 32px; padding: 0 14px; border-radius: 18px; }
 .slot-borrow { background: var(--fill); color: var(--fill-ink); border: 0; }

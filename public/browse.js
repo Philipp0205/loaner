@@ -1,6 +1,7 @@
 import { api } from "./api.js";
 import { CELLAR_COPY } from "./cellar/copy.js";
 import { BOXES_COPY } from "./boxes/copy.js";
+import { inInsertLine, insideSection } from "./boxes/add/inside.js";
 import { crateList } from "./boxes/pure.js";
 import { rackCrate } from "./boxes/tile.js";
 import { itemBoxPicker } from "./boxes/select.js";
@@ -82,12 +83,14 @@ export function tile(item) {
 export async function renderItem(id) {
   const rerender = () => redraw(`#/item/${id}`);
   const { item, history, myRequestIds, unreadMessages } = await api("GET", `/api/items/${id}`);
+  const inLine = await inInsertLine(item);
   const parts = [
     h("div", { class: "hero" },
       insertFrame(photoGallery(item), "hero-frame"),
       h("button", { class: "fab", type: "button", "aria-label": "Back", onclick: () => goBack(itemParent(item)) }, icon("back")),
     ),
     h("div", { class: "title-label", "data-insert-label": "" }, h("h1", null, item.name)),
+    inLine,
     h("div", { class: "row" }, statusPill(item), item.mine ? lendTag(item) : null, item.category ? h("span", { class: "muted small", "data-category": "" }, item.category) : null, item.mine ? h("span", { class: "muted small" }, "Yours") : null),
     h("hr", { class: "rule" }),
     h("div", { class: "host" },
@@ -97,6 +100,7 @@ export async function renderItem(id) {
     ),
     item.note ? [h("hr", { class: "rule" }), h("p", { class: "note" }, item.note)] : null,
     hasDonation(item) ? [h("hr", { class: "rule" }), donationNote(item)] : null,
+    insideSection(item),
   ];
   let bar = null;
 

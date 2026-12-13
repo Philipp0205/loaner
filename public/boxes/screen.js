@@ -9,6 +9,7 @@ import { LABELS_COPY } from "../labels/copy.js";
 import { openLabelSheet } from "../labels/sheet.js";
 import { busy, h, toast } from "../util.js";
 import { BOXES_COPY as COPY } from "./copy.js";
+import { newInRoute } from "./add/pure.js";
 import { colorPicker, groupLend, renameForm } from "./form.js";
 import { exampleHint, exampleTag } from "./example.js";
 import { looseInserts, slotCounts } from "./pure.js";
@@ -40,7 +41,7 @@ export async function renderBox(id, { borrow = false } = {}) {
   showTitle(title, box, rerender);
   if (box.mine) {
     const { shelves } = await cellar;
-    parts.push(putInSection(box, shelves, rerender), actionsSection(box, shelves, rerender));
+    parts.push(addItemSection(box), putInSection(box, shelves, rerender), actionsSection(box, shelves, rerender));
   }
   parts.push(historyCard(box));
   const page = h("div", { class: "detail box-page", "data-box-page": box.id }, parts, box.mine ? null : loanBar(box));
@@ -82,6 +83,12 @@ function showTitle(title, box, rerender) {
     await rerender();
   }, normal));
   normal();
+}
+
+/** The owner's primary Add item button, with an invitation when the box is empty. It opens the item form in this box. */
+function addItemSection(box) {
+  const button = h("button", { class: "primary block", type: "button", "data-box-add": "", onclick: () => go(newInRoute(box.id)) }, COPY.addItem);
+  return h("section", { class: "stack box-add" }, box.inserts.length ? null : h("p", { class: "muted", "data-box-empty-add": "" }, COPY.emptyBoxAdd), button);
 }
 
 /** "Put an insert in": pick one of my loose inserts, from any shelf. It takes this box's shelf. */
