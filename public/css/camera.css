@@ -37,3 +37,11 @@ html:has(.camera).ak-status-strip body::before { display: none; }
 .cam-controls > :first-child { justify-self: stretch; }
 .cam-controls > :last-child { justify-self: stretch; }
 .cam-controls .cam-shutter.hidden { display: block !important; visibility: hidden; }
+
+/* The overlay version of the camera (over the item form) and the Take photo button in the picker. */
+.picker-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
+.picker-take {
+  min-height: 44px; padding: 0 var(--s4); border-radius: var(--r-btn); font: 600 var(--fs-md)/1.2 var(--font);
+  border: 1px solid var(--line); background: var(--card); color: inherit; cursor: pointer;
+}
+.picker-take:disabled { opacity: 0.5; cursor: default; }
