@@ -11,7 +11,7 @@ Invite-only app for lending things to friends. Spec: `docs/brief.md`. Read it be
 
 ## Gate
 
-`scripts/check.sh` must pass before you claim anything is done. It runs `npm ci`, `npm run typecheck`, `npm test`, `npm run test:ui` in order and stops at the first failure. Report what it actually printed.
+Do not run `scripts/check.sh` or the full `npm run test:ui`: the dispatching bot runs the full check after your session, once, on the shared lock. Your verification, in the foreground: `npm run typecheck && npm test` (fix every failure), then each UI spec you added or changed and each spec that covers a file you changed, one file at a time (`npx tsx --test test/ui/<name>.spec.ts > /tmp/opencode/ui-$(basename "$PWD").out 2>&1; echo exit=$?`). Report what those commands actually printed, and list the specs you ran.
 
 ## Scope
 
