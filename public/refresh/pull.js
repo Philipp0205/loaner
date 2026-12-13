@@ -6,17 +6,36 @@ import { inModal, onChatScreen, redrawable } from "./pure.js";
  *   refreshAll()     reload the shared state and redraw the current screen
  *   refreshShared()  reload the shared state only (badge, groups), used when a redraw would lose work
  * A redraw is skipped on the camera and item forms, and after the person typed on this screen.
+ * `updates` (optional) is the AppKit.sw.autoReload handle: a pull also checks for a new build and holds the spinner for it.
  * `onError` runs when a refresh fails. bind() is safe to call again, unbind() on leaving the main app.
  */
-export function createPullRefresh({ refreshAll, refreshShared, hash, onError }) {
+export function createPullRefresh({ refreshAll, refreshShared, hash, onError, updates }) {
   let handle = null;
   let typed = false;
 
-  const run = async () => {
+  const refreshData = async () => {
     try {
       await (redrawable(hash()) && !typed ? refreshAll() : refreshShared());
     } catch {
       onError();
+    }
+  };
+  // Looks for a new build. Errors are ignored: they never show the error toast.
+  const checkBuild = async () => {
+    try {
+      await updates.checkNow({ force: true });
+    } catch {
+      /* no new build is not an error */
+    }
+  };
+  // Data and build check run together. A new build reloads the page only after both settle, spinner still up.
+  const run = async () => {
+    if (!updates) return refreshData();
+    const release = updates.holdReload();
+    try {
+      await Promise.all([refreshData(), checkBuild()]);
+    } finally {
+      release();
     }
   };
   const onInput = () => { typed = true; };

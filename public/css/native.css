@@ -25,14 +25,3 @@ body:has(#ak-install-prompt) .page { --page-top: var(--s3); }
 .skel-card { padding: var(--s3); border-radius: var(--r-card); background: var(--card); }
 .skel-card .skel-pic { aspect-ratio: auto; height: 64px; width: 64px; }
 
-/* The "new version" bar. It floats above the tab bar until the person reloads. */
-.sw-update {
-  position: fixed; z-index: 60;
-  left: calc(var(--s3) + env(safe-area-inset-left)); right: calc(var(--s3) + env(safe-area-inset-right));
-  bottom: calc(var(--tab-h) + var(--s3));
-  display: flex; align-items: center; justify-content: space-between; gap: var(--s3);
-  padding: var(--s3); border-radius: var(--r-card);
-  background: var(--card); color: var(--ink); box-shadow: 0 6px 24px rgb(0 0 0 / 0.18), inset 0 0 0 1px var(--chip-line);
-  font-size: var(--fs-sm); font-weight: 600;
-}
-.sw-update button { flex: none; }

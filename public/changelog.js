@@ -7,6 +7,26 @@ import { normalizeEntries } from "./whats-new.js";
  */
 const RAW = [
   {
+    id: "2026-12-13-box-items",
+    date: "2026-12-13",
+    title: "Add items from a box",
+    bullets: [
+      "A new box opens its page with Add item.",
+      "The form has the box preselected, plus Where in the box: an insert, or loose.",
+      "Add and add another keeps the box and insert choice.",
+    ],
+  },
+  {
+    id: "2026-12-13-needs-menu",
+    date: "2026-12-13",
+    title: "Requests and wanted in a menu",
+    bullets: [
+      "A new menu button left of the bell opens Requests and wanted.",
+      "Requests and Wanted moved off the Shelf.",
+      "The box on your Shelf shows a speech bubble you can tap to open it.",
+    ],
+  },
+  {
     id: "2026-12-11-mentions",
     date: "2026-12-11",
     title: "Mention people in chat",

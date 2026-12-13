@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import http from "node:http";
+import type { AddressInfo } from "node:net";
 import test from "node:test";
-import type { BrowserContext, Page } from "playwright-core";
+import type { BrowserContext, CDPSession, Page } from "playwright-core";
 import { dropExamples, useLoaner } from "./harness.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
 
@@ -190,36 +192,102 @@ test("sheets: the What's new list scales the app behind it and still closes with
   await ctx.close();
 });
 
-test("a new service worker shows an update bar, and Reload swaps it in with one reload", { timeout: 90_000 }, async () => {
-  const { ctx, page } = await signedIn(await seed("Gus", 2));
-  // The page first installs an older build (the real file with another cache version). Then the route goes away,
-  // so the update check fetches the real sw.js: different bytes, a new worker, as after a deploy.
-  await ctx.route("**/sw.js", async (route) => {
-    const res = await route.fetch();
-    await route.fulfill({ response: res, body: (await res.text()).replace('const VERSION = "v53"', 'const VERSION = "v53-old"') });
-  });
-  await ctx.addInitScript(() => sessionStorage.setItem("loads", String(Number(sessionStorage.getItem("loads") || 0) + 1)));
+type Proxy = { url: string; swFetches: number; swEdit: ((source: string) => string) | null; close: () => Promise<void> };
 
-  await page.goto(`${loaner.baseUrl}/app`);
+/**
+ * A pass-through server in front of the app that counts sw.js requests and can serve a changed sw.js.
+ * (Playwright routes do not see the browser's own update checks, so the test serves the build itself.)
+ */
+async function startProxy(): Promise<Proxy> {
+  const proxy: Proxy = { url: "", swFetches: 0, swEdit: null, close: async () => {} };
+  const server = http.createServer(async (req, res) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of req) chunks.push(chunk as Buffer);
+    const headers: Record<string, string> = {};
+    for (const [key, value] of Object.entries(req.headers)) if (key !== "host" && typeof value === "string") headers[key] = value;
+    const upstream = await fetch(`${loaner.baseUrl}${req.url}`, { method: req.method, headers, body: chunks.length ? Buffer.concat(chunks) : undefined, redirect: "manual" });
+    let body = Buffer.from(await upstream.arrayBuffer());
+    if (req.url?.split("?")[0] === "/sw.js") {
+      proxy.swFetches++;
+      if (proxy.swEdit) body = Buffer.from(proxy.swEdit(body.toString("utf8")));
+    }
+    const out: Record<string, string> = {};
+    upstream.headers.forEach((value, key) => { if (!["content-encoding", "content-length", "transfer-encoding"].includes(key)) out[key] = value; });
+    res.writeHead(upstream.status, { ...out, "content-length": String(body.length) });
+    res.end(body);
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
+  proxy.url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  proxy.close = async () => { server.closeAllConnections(); await new Promise<void>((resolve) => server.close(() => resolve())); };
+  return proxy;
+}
+
+const withVersion = (version: string) => (source: string) => source.replace('const VERSION = "v54"', `const VERSION = "${version}"`);
+
+/** Opens the app through the proxy and waits until a service worker controls the page. */
+async function openThroughProxy(ctx: BrowserContext, page: Page, proxy: Proxy, cacheKey: string) {
+  await ctx.addInitScript(() => sessionStorage.setItem("loads", String(Number(sessionStorage.getItem("loads") || 0) + 1)));
+  await page.goto(`${proxy.url}/app`);
   await page.locator("button.crate-tile").first().waitFor();
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.waitForFunction(() => !!navigator.serviceWorker.controller, undefined, { timeout: 30_000 });
-  assert.equal(await page.locator("#sw-update").count(), 0, "a first install is not an update");
-  assert.deepEqual(await page.evaluate(() => caches.keys()), ["loaner-shell-v53-old"]);
+  assert.deepEqual(await page.evaluate(() => caches.keys()), [cacheKey]);
+}
 
-  await ctx.unroute("**/sw.js");
+const loads = (page: Page) => page.evaluate(() => sessionStorage.getItem("loads"));
+
+test("a waiting new service worker is taken and the app reloads once by itself when allowed", { timeout: 90_000 }, async () => {
+  const { ctx, page } = await signedIn(await seed("Gus", 2));
+  const proxy = await startProxy();
+  proxy.swEdit = withVersion("v54-old");
+  await openThroughProxy(ctx, page, proxy, "loaner-shell-v54-old");
+  assert.equal(await loads(page), "1");
+  assert.equal(await page.locator("#sw-update").count(), 0, "there is no update bar any more");
+
+  proxy.swEdit = null;
   await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())!.update(); });
-  const bar = page.locator("#sw-update");
-  await bar.waitFor({ timeout: 15_000 });
-  assert.match((await bar.textContent()) ?? "", /new version is ready/i);
-  assert.equal(await page.evaluate(() => sessionStorage.getItem("loads")), "1", "nothing reloaded by itself");
-
-  await bar.getByRole("button", { name: "Reload" }).click();
   await page.waitForFunction(() => sessionStorage.getItem("loads") === "2", undefined, { timeout: 30_000 });
   await page.locator("button.crate-tile").first().waitFor();
-  await page.waitForFunction(async () => (await caches.keys()).join() === "loaner-shell-v53", undefined, { timeout: 30_000 });
-  await page.waitForTimeout(800);
-  assert.equal(await page.evaluate(() => sessionStorage.getItem("loads")), "2", "exactly one reload");
-  assert.equal(await page.locator("#sw-update").count(), 0, "the bar is gone on the new version");
+  await page.waitForFunction(async () => (await caches.keys()).join() === "loaner-shell-v54", undefined, { timeout: 30_000 });
+  await page.waitForTimeout(1500);
+  assert.equal(await loads(page), "2", "exactly one reload");
   await ctx.close();
+  await proxy.close();
+});
+
+const touch = (cdp: CDPSession, type: "touchStart" | "touchMove" | "touchEnd", y?: number) =>
+  cdp.send("Input.dispatchTouchEvent", { type, touchPoints: y === undefined ? [] : [{ x: 195, y }] });
+
+/** A real pull down from the top of the page, lifted past the threshold. */
+async function pullDown(cdp: CDPSession) {
+  await touch(cdp, "touchStart", 200);
+  for (let step = 1; step <= 8; step++) await touch(cdp, "touchMove", 200 + (200 * step) / 8);
+  await touch(cdp, "touchEnd");
+}
+
+test("pull to refresh checks for a new build: sw.js is fetched again, and a changed one reloads the page once", { timeout: 120_000 }, async () => {
+  const { ctx, page } = await signedIn(await seed("Hal", 2));
+  const proxy = await startProxy();
+  await openThroughProxy(ctx, page, proxy, "loaner-shell-v54");
+  const cdp = await ctx.newCDPSession(page);
+
+  // Nothing changed: the pull fetches sw.js, finds the same build and does not reload.
+  await page.waitForTimeout(500);
+  const before = proxy.swFetches;
+  await pullDown(cdp);
+  await page.waitForFunction(() => !document.querySelector(".ak-ptr-loading") && !document.querySelector(".ak-ptr-pulling"));
+  assert.ok(proxy.swFetches > before, "the pull fetched sw.js again");
+  await page.waitForTimeout(1500);
+  assert.equal(await loads(page), "1", "the same build does not reload");
+
+  // A changed sw.js is served: the next pull installs it and reloads once.
+  proxy.swEdit = withVersion("v54-new");
+  await pullDown(cdp);
+  await page.waitForFunction(() => sessionStorage.getItem("loads") === "2", undefined, { timeout: 30_000 });
+  await page.locator("button.crate-tile").first().waitFor();
+  await page.waitForFunction(async () => (await caches.keys()).join() === "loaner-shell-v54-new", undefined, { timeout: 30_000 });
+  await page.waitForTimeout(1500);
+  assert.equal(await loads(page), "2", "exactly one reload");
+  await ctx.close();
+  await proxy.close();
 });
