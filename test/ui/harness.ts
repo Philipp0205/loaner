@@ -104,7 +104,7 @@ export async function openAlerts(page: Page): Promise<void> {
 
 /** Opens the Shelf tab, taps the Requests and wanted button, picks Requests and waits for the Requests screen. */
 export async function openRequests(page: Page): Promise<void> {
-  await page.locator(".ak-tabbar").getByRole("button", { name: "Shelf" }).click();
+  await page.locator(".ak-tabbar").getByRole("button", { name: "Shared" }).click();
   await page.locator("[data-needs-menu]").click();
   await page.locator("[data-needs-row='requests']").click();
   await page.getByRole("heading", { level: 1, name: "Requests" }).waitFor();

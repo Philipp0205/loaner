@@ -52,7 +52,7 @@ export async function renderBrowse() {
     () => skeletonList("tile", 6),
   );
   return h("div", null,
-    tabHeadWith(groupSwitcher(() => go("#/shelf")), "Shelf", needsButton(group)),
+    tabHeadWith(groupSwitcher(() => go("#/shelf")), "Shared", needsButton(group)),
     mascotRow(group, () => redraw("#/shelf")),
     h("div", { class: "chips" }, filter),
     grid);

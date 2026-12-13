@@ -150,7 +150,7 @@ test("the pull is bound only while the signed-in app shows, and never twice", { 
   const tab = (name: string) => page.locator(".ak-tabbar").getByRole("button", { name });
   await tab("You").click();
   await page.getByRole("heading", { level: 1, name: "You" }).waitFor();
-  await tab("Shelf").click();
+  await tab("Shared").click();
   await tiles(page).first().waitFor();
   await drag(cdp, 200, false);
   await page.locator(".ak-ptr-pulling").waitFor();

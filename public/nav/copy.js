@@ -2,5 +2,5 @@
 export const NAV_COPY = {
   requests: "Requests",
   requestsLabel: (count) => `${count} to do`,
-  back: "Back to the Shelf",
+  back: "Back to Shared",
 };

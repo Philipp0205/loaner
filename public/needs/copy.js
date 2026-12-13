@@ -7,6 +7,6 @@ export const NEEDS_COPY = {
   wanted: "Wanted",
   rowCount: (count) => `${count} to do`,
   wantedTitle: "Wanted",
-  back: "Back to the Shelf",
+  back: "Back to Shared",
   ask: "Ask the group",
 };

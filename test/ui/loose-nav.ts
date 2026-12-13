@@ -6,8 +6,9 @@ export async function openCellarLoose(page: Page, shelf = page.locator("section.
   await page.locator("[data-virtual-page='cellar']").waitFor();
 }
 
-/** Opens the virtual Loose stuff crate on the group Shelf and waits for its screen. */
+/** Opens the Shared tab, then its virtual Loose stuff crate, and waits for that screen. */
 export async function openShelfLoose(page: Page): Promise<void> {
+  await page.locator(".ak-tabbar").getByRole("button", { name: "Shared" }).click();
   await page.locator("[data-virtual-box]").click();
   await page.locator("[data-virtual-page='shelf']").waitFor();
 }

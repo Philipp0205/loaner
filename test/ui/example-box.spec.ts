@@ -10,10 +10,11 @@ test("a new group shows the Camping box with an Example tag, and opening it show
   const thumbs: string[] = [];
   page.on("request", (request) => { if (/\/photos\/[^/]+\?thumb=1$/.test(request.url())) thumbs.push(request.url()); });
   await signUp(page, loaner.baseUrl, "Eve");
+  await page.locator(".ak-tabbar").getByRole("button", { name: "Shared" }).click();
   await page.getByRole("heading", { name: "No groups yet" }).waitFor();
   await page.locator("#group-name").fill("Flat 3B");
   await page.getByRole("button", { name: "Create group" }).click();
-  await page.locator(".ak-tabbar").getByRole("button", { name: "Shelf" }).click();
+  await page.locator(".ak-tabbar").getByRole("button", { name: "Shared" }).click();
 
   const crate = page.locator("button.crate-tile[data-box]", { hasText: "Example" });
   await crate.waitFor();

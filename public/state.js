@@ -63,7 +63,7 @@ export function go(hash) {
 }
 
 /** The route being shown. An empty hash means the Shelf. */
-const here = () => location.hash || "#/shelf";
+const here = () => location.hash || "#/mine";
 
 /**
  * Call when an action starts. The returned function says whether the person is still on the route

@@ -19,6 +19,7 @@ const sheetOf = (page: Page) => page.getByRole("dialog", { name: "What's new" })
 /** Signs up through the UI, the way a new person does. Lands on the screen with no groups yet. */
 async function signUp(page: Page, name: string) {
   await signUpVia(page, loaner.baseUrl, name);
+  await page.locator(".ak-tabbar").getByRole("button", { name: "Shared" }).click();
   await page.getByRole("heading", { name: "No groups yet" }).waitFor();
 }
 
@@ -68,6 +69,7 @@ test("a new sign-up starts with everything seen, then older seen ids get the new
   await sheet.waitFor({ state: "detached" });
   assert.equal(await seen(page), LATEST_WHATS_NEW);
   await page.reload();
+  await page.locator(".ak-tabbar").getByRole("button", { name: "Shared" }).click();
   await page.getByRole("heading", { name: "No groups yet" }).waitFor();
   await page.waitForTimeout(600);
   assert.equal(await sheetOf(page).count(), 0, "does not come back after a reload");
@@ -118,6 +120,7 @@ test("tapping the scrim or swiping down dismisses it, and an unknown seen id sho
   // A seen id from a newer release than this build: show nothing, and leave it alone.
   await page.evaluate((key) => localStorage.setItem(key, "2099-01-01-from-the-future"), SEEN_STORAGE_KEY);
   await page.reload();
+  await page.locator(".ak-tabbar").getByRole("button", { name: "Shared" }).click();
   await page.getByRole("heading", { name: "No groups yet" }).waitFor();
   await page.waitForTimeout(600);
   assert.equal(await sheetOf(page).count(), 0);

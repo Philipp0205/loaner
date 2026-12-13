@@ -126,11 +126,11 @@ test("tabs still keep their own scroll, a tab tap on the active tab scrolls to t
   await page.locator("[data-print-labels]").waitFor(); // Cellar only: the old Shelf stays up while it loads
   await page.waitForFunction(() => window.scrollY < 4, undefined, { timeout: 10_000 });
   assert.ok((await scrollY(page)) < 4, "the Cellar starts at the top");
-  await tab("Shelf").click();
+  await tab("Shared").click();
   await page.locator("button.crate-tile").first().waitFor();
   await assertBackAt(page, shelfY, "Shelf tab");
 
-  await tab("Shelf").click();
+  await tab("Shared").click();
   await page.waitForFunction(() => window.scrollY < 4, undefined, { timeout: 10_000 });
   await ctx.close();
 });
