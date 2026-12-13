@@ -31,6 +31,7 @@ export function migrateBoxes(db: DatabaseSync): void {
     db.exec(BOXES_SCHEMA);
     const columns = (db.prepare("PRAGMA table_info(items)").all() as unknown as { name: string }[]).map((column) => column.name);
     if (!columns.includes("box_id")) db.exec("ALTER TABLE items ADD COLUMN box_id TEXT REFERENCES boxes(id) ON DELETE SET NULL");
+    if (!columns.includes("insert_id")) db.exec("ALTER TABLE items ADD COLUMN insert_id TEXT REFERENCES items(id) ON DELETE SET NULL");
     db.exec("COMMIT");
   } catch (error) {
     db.exec("ROLLBACK");

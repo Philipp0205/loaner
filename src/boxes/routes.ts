@@ -4,7 +4,9 @@ import { boxHistory } from "../history/store.js";
 import { itemView } from "../routes-items.js";
 import { HttpError, Reply, jsonBody, me, type Ctx, type Route } from "../types.js";
 import { longText, text } from "../validate.js";
-import { BOX_COLORS, boxById, boxGroupIds, boxSharedWith, colorValue, createBox, deleteBox, groupBoxes, ownerGroupIds, putInBox, updateBox, type BoxChanges, type BoxRow } from "./store.js";
+import { BOX_COLORS, boxById, boxGroupIds, boxSharedWith, colorValue, createBox, deleteBox, groupBoxes, ownerGroupIds, updateBox, type BoxChanges, type BoxRow } from "./store.js";
+import { idOrNull, putInBox } from "./placement.js";
+import { isTopLevel } from "./contents.js";
 
 type InsertView = ReturnType<typeof itemView> & { slot?: { state: string; to?: { id: string; name: string }; until?: string } };
 
@@ -46,7 +48,7 @@ function ownerOf(ctx: Ctx, userId: string): { id: string; name: string } {
  * "out" with who has it and until when.
  */
 function insertsOf(ctx: Ctx, boxId: string, viewerId: string): InsertView[] {
-  const rows = all<ItemRow>(ctx.db, `${ITEM_SELECT} WHERE i.box_id = ? AND ${VISIBLE} ORDER BY i.created_at DESC, i.id`, boxId, viewerId, viewerId);
+  const rows = all<ItemRow>(ctx.db, `${ITEM_SELECT} WHERE i.box_id = ? AND i.insert_id IS NULL AND ${VISIBLE} ORDER BY i.created_at DESC, i.id`, boxId, viewerId, viewerId);
   return rows.map((row) => {
     const view = itemView(ctx, row, viewerId);
     const slot = view.lent ? { state: "out", to: view.lent.to, until: view.lent.until } : { state: "in" };
@@ -65,7 +67,7 @@ function groupShelf(ctx: Ctx, viewerId: string, groupId: string, availableOnly: 
      ORDER BY i.created_at DESC, i.id`,
     groupId,
   );
-  let views = rows.map((row) => ({ row, view: itemView(ctx, row, viewerId) }));
+  let views = rows.filter(isTopLevel).map((row) => ({ row, view: itemView(ctx, row, viewerId) }));
   if (availableOnly) views = views.filter((entry) => entry.view.status === "available");
   const boxes = groupBoxes(ctx, groupId);
   const shown = new Set(boxes.map((box) => box.id));
@@ -142,10 +144,10 @@ export function boxRoutes(): Route[] {
       path: "/api/items/:id/box",
       handler(req) {
         const user = me(req);
-        const { boxId, expectBoxId } = jsonBody(req);
+        const { boxId, expectBoxId, insertId } = jsonBody(req);
         if (boxId !== null && typeof boxId !== "string") throw new HttpError(400, "boxId must be text or null");
         if (expectBoxId !== undefined && expectBoxId !== null && typeof expectBoxId !== "string") throw new HttpError(400, "expectBoxId must be text or null");
-        putInBox(req.ctx, user.id, req.params.id, boxId, expectBoxId);
+        putInBox(req.ctx, user.id, req.params.id, boxId, expectBoxId, idOrNull(insertId, "insertId"));
         return { ok: true };
       },
     },

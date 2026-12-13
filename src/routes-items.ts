@@ -1,5 +1,6 @@
-import { ITEM_SELECT, isMember, requireOwnedItem, requireVisibleItem, requireMember, type ItemRow } from "./access.js";
+import { ITEM_SELECT, isMember, requireOwnedItem, requireVisibleItem, requireMember, visibleItem, type ItemRow } from "./access.js";
 import { newId } from "./code.js";
+import { contentsOf, idOrNull, resolvePlacement } from "./boxes/placement.js";
 import { boxSharedWith } from "./boxes/store.js";
 import { shelfForItem } from "./cellar/store.js";
 import { all, get, run, tx } from "./db.js";
@@ -60,7 +61,17 @@ export function itemView(ctx: Ctx, item: ItemRow, viewerId: string) {
     lendable: !!item.lendable,
     shelfId: item.owner_id === viewerId ? item.shelf_id : null,
     boxId: visibleBoxId(ctx, item, viewerId),
+    insertId: visibleInsertId(ctx, item, viewerId),
+    // What sits inside this insert that the viewer may see. Empty for an item that holds nothing.
+    contents: contentsOf(ctx, item.id, viewerId),
   };
+}
+
+/** The id of the insert this item sits in: the owner always sees it, others only when the insert is visible to them. */
+function visibleInsertId(ctx: Ctx, item: ItemRow, viewerId: string): string | null {
+  if (!item.insert_id) return null;
+  if (item.owner_id === viewerId) return item.insert_id;
+  return visibleItem(ctx, viewerId, item.insert_id) ? item.insert_id : null;
 }
 
 /** The item's box id for the owner, or for another viewer only when that box is shown to them. Never leaks a hidden box. */
@@ -127,15 +138,19 @@ export function itemRoutes(): Route[] {
         const lendable = lendableValue(body, false);
         const groupIds = "groupIds" in body ? ownerGroups(req.ctx, user.id, body.groupIds) : [];
         if (lendable && groupIds.length === 0) throw new HttpError(400, "choose at least one group");
+        const boxId = idOrNull(body.boxId, "boxId");
+        const insertId = idOrNull(body.insertId, "insertId");
         const id = newId();
         const now = req.ctx.now();
         const pending: PendingPush[] = [];
         tx(req.ctx.db, () => {
-          const shelfId = shelfForItem(req.ctx, user.id, body.shelfId);
+          // In a box (or an insert) the item takes the box's shelf, else the chosen or default shelf.
+          const loose = boxId === null && insertId === null ? shelfForItem(req.ctx, user.id, body.shelfId) : null;
+          const place = resolvePlacement(req.ctx, user.id, boxId, insertId, loose);
           run(
             req.ctx.db,
-            "INSERT INTO items (id, owner_id, name, note, category, available, donation_cents, donation_text, lendable, shelf_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)",
-            id, user.id, name, note, category, donation.cents, donation.text, lendable ? 1 : 0, shelfId, now, now,
+            "INSERT INTO items (id, owner_id, name, note, category, available, donation_cents, donation_text, lendable, shelf_id, box_id, insert_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?)",
+            id, user.id, name, note, category, donation.cents, donation.text, lendable ? 1 : 0, place.shelf_id, place.box_id, place.insert_id, now, now,
           );
           setGroups(req.ctx, id, groupIds);
           if (lendable) announce(req.ctx, user, id, name, groupIds, pending);
@@ -216,12 +231,13 @@ export function itemRoutes(): Route[] {
           if (item.lendable && !lendable) requireNoOpenRequests(req.ctx, item.id);
           const shelfId = "shelfId" in body ? shelfForItem(req.ctx, user.id, body.shelfId) : item.shelf_id;
           // An insert in a box sits on its box's shelf, so only the boxes routes may move it.
-          if (item.box_id && shelfId !== item.shelf_id) throw new HttpError(409, "take it out of its box first");
+          if ((item.box_id || item.insert_id) && shelfId !== item.shelf_id) throw new HttpError(409, "take it out of its box first");
           run(
             req.ctx.db,
             "UPDATE items SET name = ?, note = ?, category = ?, donation_cents = ?, donation_text = ?, available = ?, lendable = ?, shelf_id = ?, updated_at = ? WHERE id = ?",
             name, note, category, donation.cents, donation.text, available, lendable ? 1 : 0, shelfId, req.ctx.now(), item.id,
           );
+          if (shelfId !== item.shelf_id) run(req.ctx.db, "UPDATE items SET shelf_id = ? WHERE insert_id = ?", shelfId, item.id);
           if (groupIds) setGroups(req.ctx, item.id, groupIds);
           if (lendable && item.announced_at === null) announce(req.ctx, user, item.id, name, effective, pending);
         });

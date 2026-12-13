@@ -34,7 +34,7 @@ export function includedInserts(ctx: Ctx, boxId: string, borrowerId: string, fro
   return all<InsertRef>(
     ctx.db,
     `SELECT i.id, i.name FROM items i
-     WHERE i.box_id = ? AND ${VISIBLE} AND i.lendable = 1
+     WHERE i.box_id = ? AND i.insert_id IS NULL AND ${VISIBLE} AND i.lendable = 1
        AND NOT EXISTS (SELECT 1 FROM requests r WHERE r.item_id = i.id AND r.status IN ('approved', 'lent') AND r.from_date <= ? AND r.until_date >= ?)
      ORDER BY i.created_at, i.id`,
     boxId, borrowerId, borrowerId, until, from,
@@ -43,7 +43,7 @@ export function includedInserts(ctx: Ctx, boxId: string, borrowerId: string, fro
 
 /** The visible inserts of a box that are not in the included list, by name. They stay behind. */
 export function leftBehind(ctx: Ctx, boxId: string, borrowerId: string, included: InsertRef[]): string[] {
-  const rows = all<InsertRef>(ctx.db, `SELECT i.id, i.name FROM items i WHERE i.box_id = ? AND ${VISIBLE} AND i.lendable = 1 ORDER BY i.created_at, i.id`, boxId, borrowerId, borrowerId);
+  const rows = all<InsertRef>(ctx.db, `SELECT i.id, i.name FROM items i WHERE i.box_id = ? AND i.insert_id IS NULL AND ${VISIBLE} AND i.lendable = 1 ORDER BY i.created_at, i.id`, boxId, borrowerId, borrowerId);
   const taken = new Set(included.map((insert) => insert.id));
   return rows.filter((row) => !taken.has(row.id)).map((row) => row.name);
 }
