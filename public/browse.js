@@ -5,7 +5,7 @@ import { crateList } from "./boxes/pure.js";
 import { rackCrate } from "./boxes/tile.js";
 import { itemBoxPicker } from "./boxes/select.js";
 import { lendTag } from "./cellar/screen.js";
-import { requestsButton } from "./nav/requests-button.js";
+import { needsButton } from "./needs/ui.js";
 import { alertsBell, tabHeadWith } from "./alerts/bell.js";
 import { groupSwitcher } from "./groups/switcher.js";
 import { DONATION_COPY } from "./donation/copy.js";
@@ -23,10 +23,9 @@ import { requestCard } from "./requests.js";
 import { go, currentGroup, redraw, state } from "./state.js";
 import { busy, emptyState, fmtDate, h, skeletonList, statusPill, swrList, toast, wordmarkHeading } from "./util.js";
 import { icon } from "./icons.js";
-import { wantedSection } from "./wanted/ui.js";
 import { mascotRow } from "./mascot/shelf.js";
 
-/** The Shelf screen (#/shelf, was Browse): the group's lendable boxes and loose inserts, with the Requests button in the header. */
+/** The Shelf screen (#/shelf, was Browse): the group's lendable boxes and loose inserts, with the Requests and wanted menu in the header. */
 export async function renderBrowse() {
   const group = currentGroup();
   if (!group) {
@@ -52,10 +51,9 @@ export async function renderBrowse() {
     () => skeletonList("tile", 6),
   );
   return h("div", null,
-    tabHeadWith(groupSwitcher(() => go("#/shelf")), "Shelf", requestsButton()),
+    tabHeadWith(groupSwitcher(() => go("#/shelf")), "Shelf", needsButton(group)),
     mascotRow(group, () => redraw("#/shelf")),
     h("div", { class: "chips" }, filter),
-    wantedSection(group, () => redraw("#/shelf")),
     grid);
 }
 

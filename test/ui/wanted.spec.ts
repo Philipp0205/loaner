@@ -8,6 +8,14 @@ const loaner = useLoaner();
 const tab = (page: Page, name: string) => page.locator(".ak-tabbar").getByRole("button", { name }).click();
 const card = (page: Page, text: string) => page.locator("article[data-wanted]").filter({ hasText: text });
 
+/** Shelf tab, the menu next to the bell, the Wanted row, and the Wanted screen with its back button to the Shelf. */
+async function openWanted(page: Page) {
+  await tab(page, "Shelf");
+  await page.locator("[data-needs-menu]").click();
+  await page.locator("[data-needs-row='wanted']").click();
+  await page.getByRole("heading", { level: 1, name: "Wanted" }).waitFor();
+}
+
 test("a member asks the group, another says I have it, the author is alerted, opens it and closes it", { timeout: 120_000 }, async () => {
   const errors: string[] = [];
   const alexCtx = await loaner.phone();
@@ -39,11 +47,13 @@ test("a member asks the group, another says I have it, the author is alerted, op
   await bea.getByRole("button", { name: "Join Flat 3B" }).click();
   await bea.locator("nav.ak-tabbar").waitFor();
 
-  // Alex sees the empty state, then posts from the sheet. One group, so there is no picker.
+  // Alex opens Wanted from the menu next to the bell, sees the empty state, then posts from the sheet. One group, so there is no picker.
   await tab(alex, "Shelf");
   await alex.locator("#wanted-ask").waitFor();
+  assert.equal(await alex.locator("[data-wanted-section]").count(), 0, "the Shelf has no Wanted section");
+  await openWanted(alex);
   await alex.getByRole("heading", { name: "Nothing wanted right now" }).waitFor();
-  await alex.locator("#wanted-ask").click();
+  await alex.locator("#wanted-screen-ask").click();
   await alex.getByRole("dialog", { name: "Does anyone have ...?" }).waitFor();
   assert.equal(await alex.locator("#wanted-group").count(), 0, "no group picker with one group");
   await alex.locator("#wanted-send").click();
@@ -56,6 +66,7 @@ test("a member asks the group, another says I have it, the author is alerted, op
   // Bea sees it and taps I have it, once.
   await bea.reload();
   await bea.locator("#wanted-ask").waitFor();
+  await openWanted(bea);
   const beaCard = card(bea, "A tile cutter for Saturday");
   await beaCard.waitFor();
   assert.match(await beaCard.innerText(), /Asked by Alex/);
@@ -85,7 +96,7 @@ test("a member asks the group, another says I have it, the author is alerted, op
   // Alex closes it from the detail, and it leaves the open list.
   await alex.locator("[data-close-wanted]").click();
   await alex.getByText("This request is closed.").waitFor();
-  await tab(alex, "Shelf");
+  await openWanted(alex);
   await alex.getByRole("heading", { name: "Nothing wanted right now" }).waitFor();
   assert.equal(await card(alex, "A tile cutter").count(), 0);
 

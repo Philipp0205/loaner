@@ -88,7 +88,7 @@ test("the Chat tab opens the selected group's chat, and the header switcher show
 
   // The choice is for the whole app: the Shelf header shows the same group.
   await tab(page, "Shelf").click();
-  await page.locator("[data-requests-button]").waitFor();
+  await page.locator("[data-needs-menu]").waitFor();
   assert.match((await page.locator("#group-switch").textContent()) ?? "", new RegExp(other));
   await ctx.close();
 });

@@ -1,48 +1,36 @@
-import { api } from "../api.js";
-import { go, state } from "../state.js";
+import { state } from "../state.js";
 import { fmtRange, h } from "../util.js";
+import { openNeedsMenu } from "../needs/ui.js";
+import { POLLED_EVENT, loadNeeds } from "../needs/load.js";
+import { bubbleChoice } from "../needs/pure.js";
 import { openPost } from "../wanted/ui.js";
 import { MASCOT_ART } from "./art.js";
 import { MASCOT_COPY as C } from "./copy.js";
-import { buildNeeds } from "./needs.js";
 
 const DISMISS_KEY = "loaner_mascot_dismissed";
-/** Fired by app.js after each background poll, so the bubble refreshes without a poller of its own. */
-export const POLLED_EVENT = "loaner:polled";
+const SHOWN_KEY = "loaner_mascot_bubble";
+const SHOW_DELAY_MS = 1500;
+const MAX_PER_DAY = 3;
 
-/** The words of one entry, from the copy file. */
-function textOf(entry) {
+/** The words of the bubble: the one entry, or a summary when several wanted posts are open. */
+function textOf({ entry, wantedCount }) {
   if (entry.kind === "request") return C.requestText(entry.who, entry.thing, fmtRange(entry.from, entry.until));
-  return C.wantedText(entry.who, entry.text);
+  return wantedCount > 1 ? C.wantedMany(wantedCount) : C.wantedText(entry.who, entry.text);
 }
 
-/** Scrolls to a wanted card and flashes it. Does nothing when the card is not on this page. */
-function showWanted(id) {
-  const card = document.querySelector(`[data-wanted="${id}"]`);
-  if (!card) return;
-  card.scrollIntoView({ block: "center" });
-  card.classList.add("wanted-flash");
-  setTimeout(() => card.classList.remove("wanted-flash"), 2500);
-}
-
-/** What a tap on the bubble does: Requests for a request, the wanted card for a wanted post. */
-function openEntry(entry) {
-  if (entry.kind === "request") go("#/requests");
-  else showWanted(entry.wantedId);
-}
-
-/** Loads both lists. A failed call counts as an empty list, so the mascot never breaks the Shelf. */
-async function loadNeeds(group) {
-  const [incoming, list] = await Promise.all([
-    api("GET", "/api/requests").catch(() => ({ requests: [] })),
-    api("GET", `/api/groups/${group.id}/wanted`).catch(() => ({ wanted: [] })),
-  ]);
-  return buildNeeds(incoming.requests, list.wanted);
+/** Shows the speech bubble beside the button if today's automatic shows are not used up, and counts this one. */
+function showBubble(button, choice, onTap) {
+  const SB = window.AppKit.speechBubble;
+  const shown = SB.pure.readShown(localStorage.getItem(SHOWN_KEY), new Date());
+  if (!SB.pure.canShowToday(shown, MAX_PER_DAY)) return;
+  localStorage.setItem(SHOWN_KEY, SB.pure.nextShown(shown));
+  SB.show(button, { text: textOf(choice), label: C.bubbleLabel, onTap });
 }
 
 /**
- * The mascot row at the top of the Shelf: the mascot button (it opens the Ask the group form) and either the
- * two-line hint or a speech bubble about the first thing someone needs from me. It refreshes on each app poll.
+ * The mascot row at the top of the Shelf: the mascot button (it opens the Ask the group form) and the two-line
+ * hint. When someone needs something from me, 1.5 s after the Shelf shows a speech bubble appears beside the
+ * mascot (at most 3 times a day). Tapping it opens the Requests and wanted sheet. Refreshes on each app poll.
  */
 export function mascotRow(group, onChange) {
   const AK = window.AppKit.mascot;
@@ -50,35 +38,39 @@ export function mascotRow(group, onChange) {
   const hint = h("div", { class: "mascot-hint", "data-mascot-hint": "" }, h("strong", null, C.hintTitle), h("span", null, C.hintSub));
   const row = h("div", { class: "mascot-row" }, button, hint);
   const mascot = AK.mount(button, { art: MASCOT_ART });
-  let needs = [];
+  let loaded = null;
+  let delayed = false;
+  let shownOnce = false;
 
-  /** Shows the first undismissed need, or the hint. The mood follows. */
+  /** The mood is excited while anything is open. */
   function paint() {
-    const pick = AK.pure.pickBubble(needs, AK.pure.readDismissed(localStorage, DISMISS_KEY));
-    mascot.setMood(AK.pure.moodFor({ bubble: !!pick, hour: new Date().getHours() }));
-    if (!pick) { mascot.say(null); return; }
-    mascot.say({
-      text: textOf(pick.entry),
-      more: pick.more ? C.more(pick.more) : "",
-      dismissLabel: C.dismiss,
-      onTap: () => openEntry(pick.entry),
-      onDismiss: () => { AK.pure.addDismissed(localStorage, DISMISS_KEY, pick.entry.id); paint(); },
-    });
+    mascot.setMood(AK.pure.moodFor({ bubble: !!loaded.needs.length, hour: new Date().getHours() }));
+  }
+
+  /** Shows the bubble once per Shelf visit, when the delay has passed and a need is loaded. */
+  function maybeBubble() {
+    if (shownOnce || !delayed || !loaded || !row.isConnected) return;
+    const choice = bubbleChoice(loaded.needs, AK.pure.readDismissed(localStorage, DISMISS_KEY));
+    if (!choice) return;
+    shownOnce = true;
+    showBubble(button, choice, () => openNeedsMenu(loaded.counts));
   }
 
   async function refresh() {
     if (!state.user) return;
-    needs = await loadNeeds(group);
-    if (row.isConnected) paint();
+    loaded = await loadNeeds(group);
+    if (!row.isConnected) return;
+    paint();
+    maybeBubble();
   }
 
   /** The listener goes away on its own once the Shelf is no longer on screen. */
   function onPoll() {
-    if (!row.isConnected) { document.removeEventListener(POLLED_EVENT, onPoll); mascot.destroy(); return; }
+    if (!row.isConnected) { document.removeEventListener(POLLED_EVENT, onPoll); window.AppKit.speechBubble.hide(); mascot.destroy(); return; }
     refresh();
   }
   document.addEventListener(POLLED_EVENT, onPoll);
-  paint();
+  setTimeout(() => { delayed = true; maybeBubble(); }, SHOW_DELAY_MS);
   refresh();
   return row;
 }

@@ -53,7 +53,7 @@ async function twoGroups(tag: string) {
 test("the switcher is a button above the title, opens a menu with both groups, and switching changes the Shelf", { timeout: 90_000 }, async () => {
   const { ana } = await twoGroups("sw");
   const { ctx, page } = await open(ana, "#/shelf");
-  await page.locator("[data-requests-button]").waitFor();
+  await page.locator("[data-needs-menu]").waitFor();
 
   assert.equal(await page.locator("select").count(), 0, "no native select any more");
   await button(page).waitFor();
@@ -63,7 +63,7 @@ test("the switcher is a button above the title, opens a menu with both groups, a
   const titleBox = (await page.getByRole("heading", { level: 1, name: "Shelf" }).boundingBox())!;
   assert.ok(switchBox.x < 40, `on the left (${switchBox.x})`);
   assert.ok(switchBox.y + switchBox.height <= titleBox.y + 4, "just above the large title");
-  assert.ok((await page.locator("[data-requests-button]").boundingBox())!.x > 150, "Requests stays on the right");
+  assert.ok((await page.locator("[data-needs-menu]").boundingBox())!.x > 150, "the Requests and wanted button stays on the right");
 
   const first = await nameOf(page);
   const second = first === "Flat 3B" ? "Climbing club" : "Flat 3B";
