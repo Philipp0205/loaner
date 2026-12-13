@@ -28,6 +28,7 @@ import { icon } from "./icons.js";
 import { considerWhatsNew } from "./whats-new-ui.js";
 import { REFRESH_COPY } from "./refresh/copy.js";
 import { createPullRefresh } from "./refresh/pull.js";
+import { canReload } from "./refresh/pure.js";
 import { startKeyboardViewport } from "./keyboard/viewport.js";
 import { startSync } from "./offline/outbox.js";
 import { startOfflineStatus } from "./offline/status.js";
@@ -138,6 +139,24 @@ async function refreshShared() {
   updateBar();
 }
 
+/** Whether a new build may reload the app now (the rules live in refresh/pure.js). */
+const reloadAllowed = () =>
+  canReload({
+    typing: AppKit.sw.isTypingTarget(document.activeElement),
+    hash: location.hash || "#/shelf",
+    composerText: document.querySelector(".ak-room-input")?.value,
+  });
+
+if ("serviceWorker" in navigator) {
+  AppKit.sw.register({ url: "/sw.js" }).then((registration) => {
+    if (!registration) toast("Offline mode is not available here", "error");
+    // A first visit registers after autoReload started: a check makes it watch the new registration.
+    else updates.checkNow({ force: true });
+  });
+}
+// One handle: it takes a new build when allowed, and a pull to refresh checks it too.
+const updates = AppKit.sw.autoReload({ canReload: reloadAllowed });
+
 /** What a pull does: fresh shared state, then the current screen again, kept up until its lists are fresh. */
 async function refreshAll() {
   await refreshShared();
@@ -149,6 +168,7 @@ async function refreshAll() {
 const pull = createPullRefresh({
   refreshAll,
   refreshShared,
+  updates,
   hash: () => location.hash || "#/shelf",
   onError: () => toast(REFRESH_COPY.failed, "error"),
 });
@@ -332,21 +352,5 @@ setInterval(() => waitingForConfirm() && pollUnread(), 6_000);
 document.addEventListener("visibilitychange", pollUnread);
 document.addEventListener(UNREAD_EVENT, () => updateBar());
 window.addEventListener("focus", pollUnread);
-
-/**
- * A new worker is installed and waiting. The bar stays until the person taps Reload, which swaps the worker
- * and reloads once. Nothing reloads by itself, so a half-filled form is never lost.
- */
-function offerUpdate(update) {
-  if (document.getElementById("sw-update")) return;
-  const reload = h("button", { type: "button", class: "primary", onclick: () => update.apply() }, "Reload");
-  document.body.append(h("div", { id: "sw-update", class: "sw-update", role: "status" }, h("span", null, "A new version is ready"), reload));
-}
-
-if ("serviceWorker" in navigator) {
-  AppKit.sw.register({ url: "/sw.js", onUpdate: offerUpdate }).then((registration) => {
-    if (!registration) toast("Offline mode is not available here", "error");
-  });
-}
 
 show();
