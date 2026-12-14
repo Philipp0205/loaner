@@ -12,6 +12,8 @@ export const BOXES_COPY = {
   renamed: "Box renamed",
   renameSheetTitle: "Rename box",
   titleEdit: (name) => `Rename box ${name}, or open its QR label`,
+  lidOpen: "Open the lid to see inside",
+  lidHint: "Tap the lid to open the box",
   changeColor: "Change color",
   colorChanged: "Color changed",
   shelfLabel: "Shelf",

@@ -26,6 +26,15 @@
 /* The button sits over the crate's label slot (position set inline from boxes/pure.js) */
 .title-edit { position: absolute; min-width: 44px; min-height: 44px; padding: 0; margin: 0; background: transparent; border: 0; border-radius: 4px; cursor: pointer; }
 .title-edit:focus-visible { outline: 3px solid var(--ak-accent); outline-offset: 2px; }
+/* The lid band sits over the stacking rim (y 8 to 34 of 210), clear of the label slot. The flap is hinged at the back edge. */
+.lid { position: absolute; left: 0; top: 3.8%; width: 100%; height: 12.4%; min-height: 28px; padding: 0; margin: 0; background: transparent; border: 0; cursor: pointer; perspective: 500px; }
+.lid:focus-visible { outline: 3px solid var(--ak-accent); outline-offset: 2px; border-radius: 6px; }
+.lid-flap { display: block; width: 100%; height: 100%; border-radius: 6px; border: 1.5px solid; box-sizing: border-box; opacity: 0; transform-origin: 50% 0; transition: transform .3s ease-in, opacity .3s; }
+.lid:hover .lid-flap, .lid:focus-visible .lid-flap { opacity: .35; }
+.lid.open .lid-flap { opacity: 1; transform: rotateX(-110deg); }
+.lid-hint { margin: var(--s1) 0 0; text-align: center; }
+html[data-lid]::view-transition-old(root), html[data-lid]::view-transition-new(root) { animation: none; }
+@media (prefers-reduced-motion: reduce) { .lid-flap { transition: none; } }
 .rename-sheet > .shelf-form + button { margin-top: var(--s3); }
 .box-title h1 { margin: 0 0 var(--s1); overflow-wrap: anywhere; }
 .box-actions { margin-top: var(--s4); }
