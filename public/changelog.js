@@ -7,6 +7,15 @@ import { normalizeEntries } from "./whats-new.js";
  */
 const RAW = [
   {
+    id: "2026-12-13-launch-logo",
+    date: "2026-12-13",
+    title: "The Boxophil icon when the app opens",
+    bullets: [
+      "The launch screen and home screen icon now pick up the Boxophil Eurobox icon on phones that kept an older one.",
+      "If your phone still shows the old icon, remove the app from the home screen and install it again from Chrome.",
+    ],
+  },
+  {
     id: "2026-12-13-camera-in-form",
     date: "2026-12-13",
     title: "Take photos in the item form",

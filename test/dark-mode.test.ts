@@ -282,7 +282,7 @@ test("index.html loads the kit in order, has the four theme-color metas, and the
   assert.match(html, /<meta name="mobile-web-app-capable" content="yes">/);
   assert.match(html, /<meta name="apple-mobile-web-app-capable" content="yes">/);
   assert.match(html, /<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">/);
-  assert.match(html, /<link rel="manifest" href="\/manifest\.webmanifest\?v=1">/);
+  assert.match(html, /<link rel="manifest" href="\/manifest\.webmanifest\?v=2">/);
 
   const metas = [...html.matchAll(/<meta name="theme-color"[^>]*>/g)].map((m) => m[0]);
   const expected = [
@@ -343,7 +343,8 @@ test("the dark mode and app kit entries are in What's new", async () => {
   assert.equal(dark.title, "Dark mode");
   const kit = CHANGELOG.find((item) => item.id === "2026-11-15-app-kit");
   assert.ok(kit, "the app kit entry is kept");
-  assert.equal(CHANGELOG[0].id, "2026-12-13-camera-in-form", "the newest entry is the camera in form one");
+  assert.equal(CHANGELOG[0].id, "2026-12-13-launch-logo", "the newest entry is the launch logo one");
+  assert.ok(CHANGELOG.some((item) => item.id === "2026-12-13-camera-in-form"), "the camera in form entry is kept");
   assert.ok(CHANGELOG.some((item) => item.id === "2026-12-13-box-items"), "the box items entry is kept");
   assert.ok(CHANGELOG.some((item) => item.id === "2026-12-13-needs-menu"), "the needs menu entry is kept");
   assert.ok(CHANGELOG.some((item) => item.id === "2026-12-11-mentions"), "the mentions entry is kept");
