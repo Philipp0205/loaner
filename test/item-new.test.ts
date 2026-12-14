@@ -35,7 +35,7 @@ test("item added: other members of the shared group get an item_new note with th
       assert.equal(mine.length, 1);
       assert.equal(mine[0].type, "item_new");
       assert.equal(mine[0].title, "Alice added Cordless drill");
-      assert.equal(mine[0].body, "It's now on the shelf.");
+      assert.equal(mine[0].body, "It's now in Shared.");
       assert.equal(mine[0].itemId, item);
       assert.equal(mine[0].read, false);
     }
@@ -103,7 +103,7 @@ test("item added: push goes to subscribed members with a tag for the item", asyn
     assert.equal(app.sent.length, 1, "only bob is subscribed, and alice is the owner");
     assert.equal(app.sent[0].endpoint, SUB.endpoint);
     assert.equal(app.sent[0].payload.title, "Alice added Cordless drill");
-    assert.equal(app.sent[0].payload.body, "It's now on the shelf.");
+    assert.equal(app.sent[0].payload.body, "It's now in Shared.");
     assert.equal(app.sent[0].payload.tag, `item_new:${item}`);
     assert.equal((await notes(app, carol)).length, 1, "carol still has the in-app note");
   }, { env: VAPID });

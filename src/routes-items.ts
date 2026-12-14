@@ -106,7 +106,7 @@ function announce(ctx: Ctx, user: { id: string; name: string }, itemId: string, 
     user.id,
   );
   for (const other of others) {
-    pending.push(addNote(ctx, { userId: other.user_id, type: "item_new", title: `${user.name} added ${name}`, body: "It's now on the shelf.", itemId }));
+    pending.push(addNote(ctx, { userId: other.user_id, type: "item_new", title: `${user.name} added ${name}`, body: "It's now in Shared.", itemId }));
   }
   run(ctx.db, "UPDATE items SET announced_at = ? WHERE id = ?", ctx.now(), itemId);
 }

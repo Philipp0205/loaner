@@ -24,6 +24,7 @@ async function startOnMyItems(page: Page) {
   await page.locator("#name").fill("Cam");
   await page.locator("#email").fill("cam@example.com");
   await page.getByRole("button", { name: "Get started" }).click();
+  await page.locator(".ak-tabbar").getByRole("button", { name: "Shared" }).click();
   await page.getByRole("heading", { name: "No groups yet" }).waitFor();
   await page.locator("#group-name").fill("Flat 3B");
   await page.getByRole("button", { name: "Create group" }).click();

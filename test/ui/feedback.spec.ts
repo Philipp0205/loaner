@@ -25,6 +25,7 @@ const adminList = async (): Promise<any[]> => {
 /** Signs up through the UI, so the What's new sheet does not cover the screen. */
 async function signUp(page: Page, name: string) {
   await signUpVia(page, loaner.baseUrl, name);
+  await page.locator(".ak-tabbar").getByRole("button", { name: "Shared" }).click();
   await page.getByRole("heading", { name: "No groups yet" }).waitFor();
 }
 

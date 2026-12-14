@@ -44,12 +44,12 @@ async function seed(prefix: string) {
   return { owner, friend };
 }
 
-test("the tab bar is Shelf, Cellar, Scan, Chat, You, and Scan is a raised accent button", { timeout: 90_000 }, async () => {
+test("the tab bar is Cellar, Shared, Scan, Chat, You, and Scan is a raised accent button", { timeout: 90_000 }, async () => {
   const { owner } = await seed("Bar");
   const { ctx, page } = await open(owner, "#/shelf");
 
   const labels = await page.locator(".ak-tabbar button").allInnerTexts();
-  assert.deepEqual(labels.map((text) => text.replace(/\d+/g, "").trim()), ["Shelf", "Cellar", "Scan", "Chat", "You"]);
+  assert.deepEqual(labels.map((text) => text.replace(/\d+/g, "").trim()), ["Cellar", "Shared", "Scan", "Chat", "You"]);
 
   const icons = await page.locator(".ak-tabbar .ak-tab-icon").evaluateAll((els) => els.map((el) => ({ top: el.getBoundingClientRect().top, height: el.getBoundingClientRect().height })));
   assert.equal(icons.length, 5);
@@ -77,9 +77,9 @@ test("the tab bar is Shelf, Cellar, Scan, Chat, You, and Scan is a raised accent
 test("#/browse is an alias that redirects to #/shelf", { timeout: 60_000 }, async () => {
   const { owner } = await seed("Alias");
   const { ctx, page } = await open(owner, "#/browse");
-  await h1(page, "Shelf").waitFor();
+  await h1(page, "Shared").waitFor();
   assert.equal(new URL(page.url()).hash, "#/shelf");
-  assert.equal(await tab(page, "Shelf").getAttribute("aria-current"), "page");
+  assert.equal(await tab(page, "Shared").getAttribute("aria-current"), "page");
   await ctx.close();
 });
 
@@ -96,11 +96,11 @@ test("the menu button counts what needs my action, opens Requests, and Back retu
   await mine.page.locator("[data-needs-row='requests']").click();
   await h1(mine.page, "Requests").waitFor();
   assert.equal(new URL(mine.page.url()).hash, "#/requests");
-  assert.equal(await tab(mine.page, "Shelf").getAttribute("aria-current"), "page", "the Shelf tab stays highlighted");
+  assert.equal(await tab(mine.page, "Shared").getAttribute("aria-current"), "page", "the Shelf tab stays highlighted");
   await mine.page.locator("article.card", { hasText: "wants Cordless drill" }).waitFor();
 
   await mine.page.locator("#requests-back").click();
-  await h1(mine.page, "Shelf").waitFor();
+  await h1(mine.page, "Shared").waitFor();
   assert.equal(new URL(mine.page.url()).hash, "#/shelf");
   await mine.ctx.close();
 
@@ -123,7 +123,7 @@ test("an approved request still counts until it is handed over", { timeout: 90_0
   await call("POST", `/api/requests/${requests[0].id}/handover`, owner);
   await tab(page, "Cellar").click();
   await h1(page, "Cellar").waitFor();
-  await tab(page, "Shelf").click();
+  await tab(page, "Shared").click();
   await page.locator("[data-needs-menu]").waitFor();
   await page.waitForFunction(() => document.querySelector("[data-needs-count]")?.hasAttribute("hidden") === true);
   await ctx.close();
@@ -146,7 +146,7 @@ for (const scheme of ["light", "dark"] as const) {
     const { owner } = await seed(`Sw${scheme}`);
     const { ctx, page } = await open(owner, "#/shelf", scheme);
     assert.equal(await page.evaluate(() => innerWidth), 390);
-    for (const [name, heading] of [["Cellar", "Cellar"], ["Scan", "Scan"], ["Chat", "Chat"], ["You", "You"], ["Shelf", "Shelf"]] as const) {
+    for (const [name, heading] of [["Cellar", "Cellar"], ["Scan", "Scan"], ["Chat", "Chat"], ["You", "You"], ["Shared", "Shared"]] as const) {
       await tab(page, name).click();
       await h1(page, heading).waitFor();
       assert.equal(await tab(page, name).getAttribute("aria-current"), "page", `${name} is highlighted`);

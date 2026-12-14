@@ -7,6 +7,16 @@ import { normalizeEntries } from "./whats-new.js";
  */
 const RAW = [
   {
+    id: "2026-12-13-cellar-home",
+    date: "2026-12-13",
+    title: "The Cellar comes first",
+    bullets: [
+      "The app now opens on your Cellar.",
+      "Shelf is now called Shared.",
+      "Old links still work.",
+    ],
+  },
+  {
     id: "2026-12-13-launch-logo",
     date: "2026-12-13",
     title: "The Boxophil icon when the app opens",

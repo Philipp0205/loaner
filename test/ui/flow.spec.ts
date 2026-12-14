@@ -40,6 +40,7 @@ test("Alice lends a drill to Bob, from invite to return", { timeout: 120_000 }, 
   await alice.locator("#email").fill("alice@example.com");
   await alice.getByRole("button", { name: "Get started" }).click();
   await alice.locator("nav.ak-tabbar").waitFor();
+  await alice.locator(".ak-tabbar").getByRole("button", { name: "Shared" }).click();
   await alice.getByRole("heading", { name: "No groups yet" }).waitFor();
 
   // She creates a group and copies the invite link.
@@ -63,6 +64,7 @@ test("Alice lends a drill to Bob, from invite to return", { timeout: 120_000 }, 
   await bob.locator("#email").fill("bob@example.com");
   await bob.getByRole("button", { name: "Join Flat 3B" }).click();
   await bob.locator("nav.ak-tabbar").waitFor();
+  await tab(bob, "Shared");
   await bob.getByText("Nothing here yet").waitFor();
   assert.equal(new URL(bob.url()).pathname, "/");
   assert.equal((await bob.locator("#group-switch").textContent())?.trim(), "Flat 3B");
@@ -90,7 +92,7 @@ test("Alice lends a drill to Bob, from invite to return", { timeout: 120_000 }, 
   await alice.waitForFunction(() => (document.querySelector("img.photo.big") as HTMLImageElement | null)?.naturalWidth === 1200);
 
   // Bob browses, sees the item and its donation, and filters by available.
-  await tab(bob, "Shelf");
+  await tab(bob, "Shared");
   await openShelfLoose(bob);
   await bob.locator('button.tile', { hasText: "Cordless drill" }).waitFor();
   await bob.getByText("From Alice").first().waitFor();
@@ -149,7 +151,7 @@ test("Alice lends a drill to Bob, from invite to return", { timeout: 120_000 }, 
   await openCellarLoose(alice);
   await alice.locator("article.card", { hasText: "Cordless drill" }).locator(".pill", { hasText: "Lent to Bob until" }).waitFor();
   await shot(alice, "alice-lent");
-  await tab(bob, "Shelf");
+  await tab(bob, "Shared");
   // The filter is still on, so the lent item is hidden. Turning it off shows who has it.
   await bob.getByText("Nothing available right now").waitFor();
   await shot(bob, "bob-lent-filtered");
@@ -176,12 +178,12 @@ test("Alice lends a drill to Bob, from invite to return", { timeout: 120_000 }, 
   await shot(alice, "alice-history");
 
   // Bob sees it available again, and the same history.
-  await tab(bob, "Shelf");
+  await tab(bob, "Shared");
   await openShelfLoose(bob);
   await bob.locator(".tile .pill", { hasText: "Available" }).waitFor();
   await bob.locator('button.tile', { hasText: "Cordless drill" }).click();
   await bob.locator("[data-history] li", { hasText: "Bob" }).waitFor();
-  await tab(bob, "Shelf");
+  await tab(bob, "Shared");
   await openAlerts(bob);
   await bob.getByRole("heading", { name: "Returned" }).waitFor();
 

@@ -21,7 +21,7 @@ async function subscribe(page: Page, who: string): Promise<void> {
 }
 
 async function openYou(page: Page) {
-  await tab(page, "Shelf");
+  await tab(page, "Shared");
   await tab(page, "You");
   const card = page.locator("section.card[data-group]");
   await card.getByRole("heading", { name: "Members" }).waitFor();
@@ -44,6 +44,7 @@ test("the You tab lists the members and who has notifications on", { timeout: 90
   await tess.locator("#name").fill("Tess");
   await tess.locator("#email").fill("tess@example.com");
   await tess.getByRole("button", { name: "Get started" }).click();
+  await tess.locator(".ak-tabbar").getByRole("button", { name: "Shared" }).click();
   await tess.getByRole("heading", { name: "No groups yet" }).waitFor();
   await tess.locator("#group-name").fill("Flat 3B");
   await tess.getByRole("button", { name: "Create group" }).click();

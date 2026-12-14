@@ -14,6 +14,7 @@ test("a group can be renamed from the You tab, and an empty name is rejected", {
   await page.locator("#name").fill("Tess");
   await page.locator("#email").fill("tess@example.com");
   await page.getByRole("button", { name: "Get started" }).click();
+  await page.locator(".ak-tabbar").getByRole("button", { name: "Shared" }).click();
   await page.getByRole("heading", { name: "No groups yet" }).waitFor();
   await page.locator("#group-name").fill("Flat 3B");
   await page.getByRole("button", { name: "Create group" }).click();
@@ -40,7 +41,7 @@ test("a group can be renamed from the You tab, and an empty name is rejected", {
   assert.equal(await page.locator("input#group-rename-name").count(), 0, "form closed after saving");
   assert.equal(await page.getByRole("heading", { name: "Flat 3B" }).count(), 0);
 
-  await page.locator(".ak-tabbar").getByRole("button", { name: "Shelf" }).click();
+  await page.locator(".ak-tabbar").getByRole("button", { name: "Shared" }).click();
   await page.locator("#group-switch").waitFor();
   assert.equal((await page.locator("#group-switch").textContent())?.trim(), "Studio 4");
   assert.deepEqual(errors, []);

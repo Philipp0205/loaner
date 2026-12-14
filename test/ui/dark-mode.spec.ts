@@ -63,6 +63,7 @@ const luminanceOf = ([r, g, b]: number[]) => 0.2126 * r + 0.7152 * g + 0.0722 * 
 
 async function signUp(page: Page, name: string) {
   await signUpVia(page, loaner.baseUrl, name);
+  await page.locator(".ak-tabbar").getByRole("button", { name: "Shared" }).click();
   await page.getByRole("heading", { name: "No groups yet" }).waitFor();
 }
 
@@ -162,7 +163,7 @@ test("dark mode: the main screens stay dark with readable text and no white chro
   await tab(page, "Cellar");
   await page.getByRole("heading", { level: 1, name: "Cellar" }).waitFor();
   await assertDark(page, "my items");
-  await tab(page, "Shelf");
+  await tab(page, "Shared");
   await page.locator("[data-virtual-box]").waitFor();
   await assertDark(page, "shelf, one crate");
   await openShelfLoose(page);
@@ -193,7 +194,7 @@ test("dark mode: the main screens stay dark with readable text and no white chro
   await assertDark(page, "new item form");
 
   // Requests (from the Shelf menu), Scan, Chat, Alerts (from the bell), You.
-  await tab(page, "Shelf");
+  await tab(page, "Shared");
   await page.locator("[data-needs-menu]").click();
   await page.locator("[data-needs-row='requests']").click();
   await page.getByRole("heading", { level: 1, name: "Requests" }).waitFor();

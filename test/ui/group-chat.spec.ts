@@ -36,6 +36,7 @@ test("two members chat from the Chat tab, see unread on its badge, and mute stic
   await tess.locator("#name").fill("Tess");
   await tess.locator("#email").fill("tess@example.com");
   await tess.getByRole("button", { name: "Get started" }).click();
+  await tess.locator(".ak-tabbar").getByRole("button", { name: "Shared" }).click();
   await tess.getByRole("heading", { name: "No groups yet" }).waitFor();
   await tess.locator("#group-name").fill("Flat 3B");
   await tess.getByRole("button", { name: "Create group" }).click();
