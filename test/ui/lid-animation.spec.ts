@@ -67,6 +67,25 @@ test("Lid: the label still renames, then the lid opens the box into the top view
   await context.close();
 });
 
+test("Lid: during the swing the lid is visibly open", { timeout: 120_000 }, async () => {
+  const { context, page } = await setup("Ivo");
+  await page.locator("[data-lid]").click();
+  await page.waitForTimeout(150);
+  const flap = await page.evaluate(() => {
+    const el = document.querySelector(".lid-flap");
+    if (!el) return null;
+    const s = getComputedStyle(el);
+    return { transform: s.transform, opacity: Number(s.opacity), height: el.getBoundingClientRect().height };
+  });
+  assert.ok(flap, "the flap is still there mid swing");
+  assert.notEqual(flap.transform, "none");
+  assert.notEqual(flap.transform, "matrix(1, 0, 0, 1, 0, 0)");
+  assert.ok(flap.opacity > 0.9, `the flap is visible (${flap.opacity})`);
+  await page.locator("[data-lid]").waitFor({ state: "detached" });
+  await assertOpen(page);
+  await context.close();
+});
+
 test("Lid: the keyboard opens it", { timeout: 120_000 }, async () => {
   const { context, page } = await setup("Kai");
   await page.locator("[data-lid]").focus();
