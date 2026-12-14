@@ -12,7 +12,7 @@ const SHELL = [
   "/kit-staging/chat-room/ak-chat-room.js", "/kit-staging/chat-room/ak-chat-room.css", "/app-kit/ak-chat-links.js",
   "/labels/copy.js", "/labels/pure.js", "/labels/qr.js", "/labels/sheet.js", "/labels/scan.js", "/css/labels.css",
   "/cellar/copy.js", "/cellar/pure.js", "/cellar/lend.js", "/cellar/screen.js",
-  "/boxes/copy.js", "/boxes/pure.js", "/boxes/crate.js", "/boxes/tile.js", "/boxes/form.js", "/boxes/select.js", "/boxes/screen.js", "/boxes/topdown.js", "/boxes/loan.js", "/boxes/loose.js", "/boxes/example.js", "/boxes/rename-sheet.js", "/boxes/lid.js",
+  "/boxes/copy.js", "/boxes/pure.js", "/boxes/crate.js", "/boxes/tile.js", "/boxes/form.js", "/boxes/select.js", "/boxes/screen.js", "/boxes/topdown.js", "/boxes/loan.js", "/boxes/loose.js", "/boxes/example.js", "/boxes/title-edit.js", "/boxes/lid.js",
   "/boxes/add/pure.js", "/boxes/add/where.js", "/boxes/add/inside.js",
   "/eurobox/copy.js", "/eurobox/insert.js",
   "/", "/app", "/welcome",

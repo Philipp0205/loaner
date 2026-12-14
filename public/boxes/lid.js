@@ -1,7 +1,7 @@
 // The crate lid: the owner taps it, the lid swings open, then the crate front morphs into the top view.
 // The logic lives here; screen.js builds the nodes and passes in the swap.
 
-export const SWING_MS = 300;
+export const SWING_MS = 400;
 export const VT_NAME = "box-view";
 
 let openId = null;

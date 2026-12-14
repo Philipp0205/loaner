@@ -12,7 +12,7 @@ import { colorPicker, groupLend } from "./form.js";
 import { exampleHint, exampleTag } from "./example.js";
 import { looseInserts, palette, slotCounts } from "./pure.js";
 import { isOpen, openLid, setOpen } from "./lid.js";
-import { titleButton } from "./rename-sheet.js";
+import { qrButton, titleButton } from "./title-edit.js";
 import { crateFront, isDark } from "./tile.js";
 import { historyCard, loanBar, openSheet } from "./loan.js";
 import { topDown } from "./topdown.js";
@@ -38,7 +38,7 @@ export async function renderBox(id, { borrow = false } = {}) {
   const view = topDown(box, rerender);
   const hero = h("div", { class: "box-hero" });
   const lidOpen = box.mine && isOpen(box.id);
-  if (lidOpen) hero.append(view);
+  if (lidOpen) hero.append(view, closeButton(box, rerender));
   else fillHero(hero, box, view, rerender);
   const head = h("div", { class: "box-head" }, h("button", { class: "link", type: "button", "data-back": "", onclick: () => back(box) }, "\u2190 Back"), hero);
   const title = h("div", { class: "box-title" });
@@ -67,9 +67,14 @@ function fillHero(hero, box, view, rerender) {
   const p = palette(box.color, isDark());
   const flap = h("span", { class: "lid-flap", style: `background:linear-gradient(${p.hi},${p.top});border-color:${p.edge}` });
   const lid = h("button", { class: "lid", type: "button", "data-lid": "", "aria-label": COPY.lidOpen }, flap);
-  const swap = () => { setOpen(box.id); hero.replaceChildren(view); };
+  const swap = () => { setOpen(box.id); hero.replaceChildren(view, closeButton(box, rerender)); };
   lid.onclick = () => { lid.disabled = true; openLid({ lid, from: front, to: view, swap }); };
   hero.append(lid, titleButton(box, rerender), h("p", { class: "muted small lid-hint", "data-lid-hint": "" }, COPY.lidHint));
+}
+
+/** Shuts the lid again: forgets the open state and redraws, which shows the closed crate and the top view below it. */
+function closeButton(box, rerender) {
+  return h("button", { class: "link lid-close", type: "button", "data-lid-close": "", onclick: () => { setOpen(null); rerender(); } }, COPY.lidClose);
 }
 
 /**
@@ -156,6 +161,7 @@ function actionsSection(box, shelves, rerender) {
   } }, COPY.deleteBox);
   return h("section", { class: "stack box-actions" },
     colors.node,
+    qrButton(box),
     h("label", { class: "field" }, h("span", null, COPY.shelfLabel), shelfSelect),
     lend.node, error, saveLend, del);
 }

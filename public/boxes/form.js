@@ -64,21 +64,3 @@ export function newBoxForm(shelf, onDone, onCancel) {
   return form;
 }
 
-/** A one-field form to rename a box. `onSave(name)` may throw, and the message shows under the field. */
-export function renameForm(value, onSave, onCancel) {
-  const input = h("input", { type: "text", maxlength: "40", required: true, "aria-label": COPY.boxNameLabel, "data-box-name": "", value });
-  const error = h("p", { class: "error-text", role: "alert" });
-  const submit = h("button", { class: "primary", type: "submit" }, COPY.save);
-  const form = h("form", { class: "shelf-form" }, input, submit, h("button", { type: "button", onclick: onCancel }, COPY.cancel), error);
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    busy(submit, async () => {
-      try {
-        await onSave(input.value);
-      } catch (e) {
-        error.textContent = e.message;
-      }
-    });
-  });
-  return form;
-}

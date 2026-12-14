@@ -36,7 +36,7 @@ async function assertOpen(page: Page) {
   await page.locator(".box-hero [data-inside]").waitFor();
   assert.equal(await page.locator("[data-crate]").count(), 0, "the crate front is gone");
   assert.equal(await page.locator("[data-inside]").count(), 1, "the top view is shown once");
-  assert.equal(await page.locator("[data-lid]").count(), 0, "no lid after opening");
+  assert.equal(await page.locator("button[data-lid]").count(), 0, "no lid after opening");
 }
 
 async function addFromTopView(page: Page) {
@@ -53,11 +53,11 @@ test("Lid: the label still renames, then the lid opens the box into the top view
   assert.equal(await page.locator(".box-hero [data-inside]").count(), 0);
 
   await page.locator("[data-box-title-edit]").click();
-  await page.locator("[data-rename-sheet]").waitFor();
+  await page.locator("input[data-box-name]").waitFor();
   await page.keyboard.press("Escape");
-  await page.locator("[data-rename-sheet]").waitFor({ state: "detached" });
+  await page.locator("[data-box-title-edit]").waitFor();
 
-  const lid = page.locator("[data-lid]");
+  const lid = page.locator("button[data-lid]");
   assert.ok(await lid.getAttribute("aria-label"));
   await lid.click();
   await assertOpen(page);
@@ -69,7 +69,7 @@ test("Lid: the label still renames, then the lid opens the box into the top view
 
 test("Lid: during the swing the lid is visibly open", { timeout: 120_000 }, async () => {
   const { context, page } = await setup("Ivo");
-  await page.locator("[data-lid]").click();
+  await page.locator("button[data-lid]").click();
   await page.waitForTimeout(150);
   const flap = await page.evaluate(() => {
     const el = document.querySelector(".lid-flap");
@@ -81,14 +81,29 @@ test("Lid: during the swing the lid is visibly open", { timeout: 120_000 }, asyn
   assert.notEqual(flap.transform, "none");
   assert.notEqual(flap.transform, "matrix(1, 0, 0, 1, 0, 0)");
   assert.ok(flap.opacity > 0.9, `the flap is visible (${flap.opacity})`);
-  await page.locator("[data-lid]").waitFor({ state: "detached" });
+  await page.locator("button[data-lid]").waitFor({ state: "detached" });
+  await assertOpen(page);
+  await context.close();
+});
+
+test("Lid: Close the lid goes back to the closed box, and the lid opens again", { timeout: 120_000 }, async () => {
+  const { context, page } = await setup("Cleo");
+  assert.equal(await page.locator("[data-lid-close]").count(), 0, "no close button while closed");
+  await page.locator("button[data-lid]").click();
+  await assertOpen(page);
+  await page.locator("[data-lid-close]").click();
+  await page.locator("[data-crate]").waitFor();
+  assert.equal(await page.locator(".box-hero [data-inside]").count(), 0, "top view left the hero");
+  assert.equal(await page.locator("[data-inside]").count(), 1, "top view is below again");
+  assert.equal(await page.locator("[data-lid-close]").count(), 0);
+  await page.locator("button[data-lid]").click();
   await assertOpen(page);
   await context.close();
 });
 
 test("Lid: the keyboard opens it", { timeout: 120_000 }, async () => {
   const { context, page } = await setup("Kai");
-  await page.locator("[data-lid]").focus();
+  await page.locator("button[data-lid]").focus();
   await page.keyboard.press("Enter");
   await assertOpen(page);
   await context.close();
@@ -99,7 +114,7 @@ test("Lid: reduced motion switches the view at once", { timeout: 120_000 }, asyn
   await context.addInitScript(() => { (window as any).__vt = 0; const o = document.startViewTransition?.bind(document); if (o) document.startViewTransition = ((cb: any) => { (window as any).__vt += 1; return o(cb); }) as any; });
   const { page } = await setup("Rae", context);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.locator("[data-lid]").click();
+  await page.locator("button[data-lid]").click();
   await assertOpen(page);
   assert.equal(await page.evaluate(() => (window as any).__vt), 0, "no view transition ran");
   await addFromTopView(page);
@@ -109,7 +124,7 @@ test("Lid: reduced motion switches the view at once", { timeout: 120_000 }, asyn
 test("Lid: without View Transitions the DOM just updates", { timeout: 120_000 }, async () => {
   const { context, page } = await setup("Noa", null, true);
   assert.equal(await page.evaluate(() => typeof (document as any).startViewTransition), "undefined");
-  await page.locator("[data-lid]").click();
+  await page.locator("button[data-lid]").click();
   await assertOpen(page);
   await context.close();
 });
