@@ -10,9 +10,10 @@ import { BOXES_COPY as COPY } from "./copy.js";
 import { newInRoute } from "./add/pure.js";
 import { colorPicker, groupLend } from "./form.js";
 import { exampleHint, exampleTag } from "./example.js";
-import { looseInserts, slotCounts } from "./pure.js";
+import { looseInserts, palette, slotCounts } from "./pure.js";
+import { isOpen, openLid, setOpen } from "./lid.js";
 import { titleButton } from "./rename-sheet.js";
-import { crateFront } from "./tile.js";
+import { crateFront, isDark } from "./tile.js";
 import { historyCard, loanBar, openSheet } from "./loan.js";
 import { topDown } from "./topdown.js";
 
@@ -34,10 +35,14 @@ export async function renderBox(id, { borrow = false } = {}) {
   cellar.catch(() => {});
   const { box } = await api("GET", `/api/boxes/${id}`);
   const rerender = () => redraw(`#/box/${id}`);
-  const hero = h("div", { class: "box-hero" }, crateFront(box), box.mine ? titleButton(box, rerender) : null);
+  const view = topDown(box, rerender);
+  const hero = h("div", { class: "box-hero" });
+  const lidOpen = box.mine && isOpen(box.id);
+  if (lidOpen) hero.append(view);
+  else fillHero(hero, box, view, rerender);
   const head = h("div", { class: "box-head" }, h("button", { class: "link", type: "button", "data-back": "", onclick: () => back(box) }, "\u2190 Back"), hero);
   const title = h("div", { class: "box-title" });
-  const parts = [head, title, topDown(box, rerender)];
+  const parts = [head, title, lidOpen ? null : view];
   showTitle(title, box);
   if (box.mine) {
     const { shelves } = await cellar;
@@ -49,6 +54,22 @@ export async function renderBox(id, { borrow = false } = {}) {
   page.dataset.parent = boxParent(box);
   if (borrow && !box.mine && box.lendable) afterMount(page, () => openSheet(box));
   return page;
+}
+
+/**
+ * The closed hero: the crate front, then for the owner the lid button and the label button. The label button comes
+ * last so it stays on top, and the lid band does not reach the label slot. Tapping the lid swaps the front for the top view.
+ */
+function fillHero(hero, box, view, rerender) {
+  const front = crateFront(box);
+  hero.append(front);
+  if (!box.mine) return;
+  const p = palette(box.color, isDark());
+  const flap = h("span", { class: "lid-flap", style: `background:linear-gradient(${p.hi},${p.top});border-color:${p.edge}` });
+  const lid = h("button", { class: "lid", type: "button", "data-lid": "", "aria-label": COPY.lidOpen }, flap);
+  const swap = () => { setOpen(box.id); hero.replaceChildren(view); };
+  lid.onclick = () => { lid.disabled = true; openLid({ lid, from: front, to: view, swap }); };
+  hero.append(lid, titleButton(box, rerender), h("p", { class: "muted small lid-hint", "data-lid-hint": "" }, COPY.lidHint));
 }
 
 /**

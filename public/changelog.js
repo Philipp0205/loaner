@@ -7,6 +7,14 @@ import { normalizeEntries } from "./whats-new.js";
  */
 const RAW = [
   {
+    id: "2026-12-14-lid-animation",
+    date: "2026-12-14",
+    title: "Open the lid",
+    bullets: [
+      "Tap the lid of your box to open it and see inside.",
+    ],
+  },
+  {
     id: "2026-12-13-box-title",
     date: "2026-12-13",
     title: "Rename a box from its label",
