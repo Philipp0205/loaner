@@ -3,7 +3,7 @@ import { LABELS_COPY } from "../labels/copy.js";
 import { openLabelSheet } from "../labels/sheet.js";
 import { h, toast } from "../util.js";
 import { BOXES_COPY as COPY } from "./copy.js";
-import { labelHitStyle } from "./pure.js";
+import { labelHitStyle, labelSize } from "./pure.js";
 
 /** The owner's QR label button. It used to live in the rename dialog. */
 export function qrButton(box) {
@@ -11,27 +11,36 @@ export function qrButton(box) {
 }
 
 /**
- * The label slot of an owned box. It is an invisible button; a tap swaps it for a text field in the same spot, so
- * the name is edited right on the box. Enter or leaving the field saves, Escape puts the old name back. An empty,
- * unchanged or rejected name changes nothing.
+ * The label slot of an owned box, placed inside the crate front. It is an invisible button; a tap hides the drawn name
+ * and puts a bare text field on that line, in the same font and size, so the name on the label itself becomes editable.
+ * Enter or leaving the field saves, Escape puts the old name back. An empty, unchanged or rejected name changes nothing.
  */
 export function titleButton(box, rerender) {
   const button = h("button", { class: "title-edit", type: "button", "data-box-title-edit": "", style: labelHitStyle(), "aria-label": COPY.titleEdit(box.name) });
   button.onclick = () => {
-    const input = h("input", { class: "title-edit title-input", type: "text", maxlength: "40", "data-box-name": "", style: labelHitStyle(), "aria-label": COPY.boxNameLabel, enterkeyhint: "done", value: box.name });
+    const crate = button.parentElement;
+    const input = h("input", { class: "title-input", type: "text", maxlength: "40", "data-box-name": "", "aria-label": COPY.boxNameLabel, enterkeyhint: "done", autocomplete: "off", spellcheck: "false", value: box.name });
+    // The drawn name shrinks for longer names, so the field follows as the name is typed.
+    const fit = () => input.style.setProperty("--name-size", String(labelSize(input.value)));
+    fit();
+    input.addEventListener("input", fit);
     let done = false;
+    const close = () => {
+      crate?.classList.remove("renaming");
+      input.replaceWith(button);
+    };
     const finish = async (save) => {
       if (done) return;
       done = true;
       const name = input.value.trim();
-      if (!save || !name || name === box.name) return input.replaceWith(button);
+      if (!save || !name || name === box.name) return close();
       try {
         await api("PATCH", `/api/boxes/${box.id}`, { name });
         toast(COPY.renamed);
         await rerender();
       } catch (e) {
         toast(e.message);
-        input.replaceWith(button);
+        close();
       }
     };
     input.addEventListener("keydown", (event) => {
@@ -39,6 +48,7 @@ export function titleButton(box, rerender) {
       else if (event.key === "Escape") { event.preventDefault(); finish(false); }
     });
     input.addEventListener("blur", () => finish(true));
+    crate?.classList.add("renaming");
     button.replaceWith(input);
     input.focus();
     input.select();

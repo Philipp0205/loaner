@@ -23,11 +23,19 @@
 .swatch input:focus-visible + .swatch-dot { outline: 3px solid var(--ak-accent); outline-offset: 2px; }
 .box-hero { position: relative; max-width: 420px; margin: 0 auto var(--s3); }
 .box-hero .crate { width: 100%; }
+/* The crate front on the box page: the frame for the label button and the rename field. 1cqw / 3 is one svg unit (viewBox 300 wide). */
+.box-hero .crate { position: relative; container-type: inline-size; }
 /* The button sits over the crate's label slot (position set inline from boxes/pure.js) */
 .title-edit { position: absolute; min-width: 44px; min-height: 44px; padding: 0; margin: 0; background: transparent; border: 0; border-radius: 4px; cursor: pointer; z-index: 2; }
 .title-edit:focus-visible { outline: 3px solid var(--ak-accent); outline-offset: 2px; }
-/* The field that replaces the button while editing: same spot, cream like the label, 16px so phones do not zoom. */
-.title-input { box-sizing: border-box; padding: 0 6px; text-align: center; font: inherit; font-size: 16px; font-weight: 600; color: #222; background: #fbf5e6; border: 2px solid var(--ak-accent); cursor: text; }
+/* While renaming, the drawn name hides and this bare field takes its line: same font, size and baseline (y 130), nothing around it. At least 16px so phones do not zoom. */
+.crate.renaming .crate-name { visibility: hidden; }
+.crate input.title-input, .crate input.title-input:focus {
+  --name-size: 20;
+  position: absolute; z-index: 2; left: calc(88cqw / 3); width: calc(124cqw / 3); top: calc(130cqw / 3 - .99em); height: 1.25em; min-height: 0;
+  box-sizing: border-box; padding: 0; margin: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; outline: none;
+  font: 750 max(16px, calc(var(--name-size) * 1cqw / 3))/1.25 Inter, sans-serif; letter-spacing: -.1cqw; text-align: center; color: #1d1f21; caret-color: var(--ak-accent);
+}
 /* The lid band sits over the stacking rim (y 8 to 34 of 210), clear of the label slot. The flap is hinged at the back edge. */
 .lid { position: absolute; left: 0; top: 3.8%; width: 100%; height: 12.4%; min-height: 28px; padding: 0; margin: 0; background: transparent; border: 0; cursor: pointer; perspective: 600px; }
 .lid:focus-visible { outline: 3px solid var(--ak-accent); outline-offset: 2px; border-radius: 6px; }

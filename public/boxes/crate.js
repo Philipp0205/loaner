@@ -47,7 +47,7 @@ function label(name, count, p, dark) {
   return `<rect x="86" y="98" width="128" height="74" rx="4" fill="${dark ? "#b9b5a8" : "#fbfaf5"}" stroke="#7c7f83" stroke-width="1.5"/>
     <path d="M86 102 h128" stroke="#000" stroke-opacity=".12" stroke-width="3"/>
     <path d="M90 98 v-4 h120 v4" fill="none" stroke="${p.edge}" stroke-width="1.5"/>
-    <text x="150" y="130" text-anchor="middle" font-family="Inter, sans-serif" font-size="${labelSize(name)}" font-weight="750" fill="#1d1f21" letter-spacing="-.3">${escapeXml(labelText(name))}</text>
+    <text class="crate-name" x="150" y="130" text-anchor="middle" font-family="Inter, sans-serif" font-size="${labelSize(name)}" font-weight="750" fill="#1d1f21" letter-spacing="-.3">${escapeXml(labelText(name))}</text>
     <text x="150" y="152" text-anchor="middle" font-family="Inter, sans-serif" font-size="12.5" font-weight="550" fill="#4b4e52">${escapeXml(sub)}</text>`;
 }
 

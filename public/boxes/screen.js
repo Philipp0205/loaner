@@ -57,8 +57,9 @@ export async function renderBox(id, { borrow = false } = {}) {
 }
 
 /**
- * The closed hero: the crate front, then for the owner the lid button and the label button. The label button comes
- * last so it stays on top, and the lid band does not reach the label slot. Tapping the lid swaps the front for the top view.
+ * The closed hero: the crate front, then for the owner the lid button. The label button sits inside the crate front,
+ * so it lines up with the drawn label, and the lid band does not reach the label slot. Tapping the lid swaps the
+ * front for the top view.
  */
 function fillHero(hero, box, view, rerender) {
   const front = crateFront(box);
@@ -69,7 +70,8 @@ function fillHero(hero, box, view, rerender) {
   const lid = h("button", { class: "lid", type: "button", "data-lid": "", "aria-label": COPY.lidOpen }, flap);
   const swap = () => { setOpen(box.id); hero.replaceChildren(view, closeButton(box, rerender)); };
   lid.onclick = () => { lid.disabled = true; openLid({ lid, from: front, to: view, swap }); };
-  hero.append(lid, titleButton(box, rerender), h("p", { class: "muted small lid-hint", "data-lid-hint": "" }, COPY.lidHint));
+  front.append(titleButton(box, rerender));
+  hero.append(lid, h("p", { class: "muted small lid-hint", "data-lid-hint": "" }, COPY.lidHint));
 }
 
 /** Shuts the lid again: forgets the open state and redraws, which shows the closed crate and the top view below it. */

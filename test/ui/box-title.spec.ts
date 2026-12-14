@@ -36,6 +36,7 @@ test("Box title: tapping the label edits it in place, Enter saves, no dialog", {
   assert.ok(size && size.width >= 44 && size.height >= 44, "touch friendly");
   assert.equal(await page.locator("[data-box-rename]").count(), 0, "the old Rename button is gone");
   assert.equal(await page.locator(".box-page .title-label").count(), 0, "no cream label box on the box page");
+  const drawn = await page.locator(".crate-name").boundingBox();
 
   await edit.click();
   const input = page.locator("input[data-box-name]");
@@ -43,6 +44,15 @@ test("Box title: tapping the label edits it in place, Enter saves, no dialog", {
   assert.equal(await page.locator("[role=dialog]").count(), 0, "no popup");
   assert.equal(await input.evaluate((el) => document.activeElement === el), true, "the field has focus");
   assert.ok((await input.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))) >= 16, "no zoom on phones");
+  const look = await input.evaluate((el) => {
+    const s = getComputedStyle(el);
+    const [name, count] = [".crate-name", ".crate-name + text"].map((sel) => getComputedStyle(document.querySelector(sel)!).visibility);
+    return { background: s.backgroundColor, border: s.borderTopWidth, shadow: s.boxShadow, inCrate: Boolean(el.closest("[data-crate]")), name, count };
+  });
+  assert.deepEqual(look, { background: "rgba(0, 0, 0, 0)", border: "0px", shadow: "none", inCrate: true, name: "hidden", count: "visible" }, "the name itself turns editable, nothing is drawn over the label");
+  const field = await input.boundingBox();
+  assert.ok(drawn && field, "both boxes measured");
+  assert.ok(Math.abs((field.y + field.height / 2) - (drawn.y + drawn.height / 2)) < 3, `the field sits on the drawn name (${JSON.stringify({ drawn, field })})`);
   await input.fill("Garden box");
   await page.keyboard.press("Enter");
   await page.waitForFunction(() => document.querySelector("[data-box-title]")?.textContent === "Garden box");
@@ -68,6 +78,7 @@ test("Box title: leaving the field saves, Escape cancels, empty or unchanged doe
   await page.keyboard.press("Escape");
   await edit.waitFor();
   assert.equal(await page.locator("[data-box-title]").textContent(), "Tools");
+  assert.equal(await page.locator(".crate-name").evaluate((el) => getComputedStyle(el).visibility), "visible", "the drawn name is back");
 
   await edit.click();
   await input.fill("   ");
