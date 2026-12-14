@@ -1,7 +1,8 @@
 import { downscale, photoElAt } from "../photo.js";
 import { h, toast } from "../util.js";
 import { PHOTO_COPY, pickerCount } from "./copy.js";
-import { limitFiles, slotsLeft } from "./pure.js";
+import { openCameraOverlay } from "../camera.js";
+import { pickOutcome, slotsLeft } from "./pure.js";
 
 /**
  * The photo editor in the item form: thumbnails with a remove button, and a multiple file input.
@@ -18,6 +19,8 @@ export function photoPicker(existing, startBlobs = []) {
   const count = h("p", { class: "hint picker-count", role: "status" });
   const input = h("input", { type: "file", id: "item-photo", accept: "image/*", multiple: true, "aria-label": PHOTO_COPY.addPhotos });
 
+  const take = h("button", { id: "item-take-photo", class: "picker-take", type: "button" }, PHOTO_COPY.takePhoto);
+
   const thumb = (entry) => (entry.id
     ? photoElAt(existing, entry.id, "preview")
     : h("img", { class: "preview", alt: "New photo preview", src: (entry.url ||= URL.createObjectURL(entry.blob)) }));
@@ -28,7 +31,7 @@ export function photoPicker(existing, startBlobs = []) {
       h("button", { class: "picker-remove", type: "button", "aria-label": `${PHOTO_COPY.removePhoto} ${index + 1}`, onclick: () => remove(entry) }, "\u00d7"),
     )));
     count.textContent = entries.length ? pickerCount(entries.length) : PHOTO_COPY.noPhotos;
-    input.disabled = slotsLeft(entries.length) === 0;
+    input.disabled = take.disabled = slotsLeft(entries.length) === 0;
   }
 
   function remove(entry) {
@@ -37,12 +40,18 @@ export function photoPicker(existing, startBlobs = []) {
     draw();
   }
 
+  /** Adds ready blobs (from the camera) and redraws. */
+  function add(blobs) {
+    for (const blob of blobs) entries.push({ blob });
+    draw();
+  }
+
   // Shrinks the picked files and adds the ones that fit. A bad file is reported and the rest are kept.
   input.addEventListener("change", async () => {
     const files = Array.from(input.files);
     input.value = "";
-    const { kept, dropped } = limitFiles(files, entries.length);
-    if (dropped) toast(kept.length ? PHOTO_COPY.onlySome : PHOTO_COPY.full);
+    const { kept, notice } = pickOutcome(files, entries.length);
+    if (notice) toast(PHOTO_COPY[notice]);
     for (const file of kept) {
       try {
         entries.push({ blob: await downscale(file) });
@@ -53,9 +62,12 @@ export function photoPicker(existing, startBlobs = []) {
     draw();
   });
 
+  take.addEventListener("click", () => openCameraOverlay({ have: entries.length, onPhotos: add }));
+
   draw();
   return {
-    node: h("div", { class: "picker" }, grid, count, input),
+    node: h("div", { class: "picker" }, grid, count, h("div", { class: "picker-actions" }, take, input)),
+    add,
     added: () => entries.filter((entry) => entry.blob).map((entry) => entry.blob),
     removed: () => [...removedIds],
     count: () => entries.length,

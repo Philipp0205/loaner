@@ -7,6 +7,15 @@ import { normalizeEntries } from "./whats-new.js";
  */
 const RAW = [
   {
+    id: "2026-12-13-camera-in-form",
+    date: "2026-12-13",
+    title: "Take photos in the item form",
+    bullets: [
+      "A new Take photo button sits in the photo picker, when adding an item and when editing one.",
+      "The camera opens over the form, so what you typed, the box and the insert stay as they were.",
+    ],
+  },
+  {
     id: "2026-12-13-box-items",
     date: "2026-12-13",
     title: "Add items from a box",

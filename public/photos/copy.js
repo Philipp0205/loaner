@@ -4,6 +4,7 @@ import { MAX_PHOTOS } from "./limits.js";
 export const PHOTO_COPY = {
   addPhotos: "Add photos",
   fromGallery: "From gallery",
+  takePhoto: "Take photo",
   removePhoto: "Remove photo",
   removed: "Photo removed",
   noPhotos: "No photos yet",
