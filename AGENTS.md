@@ -11,7 +11,7 @@ Invite-only app for lending things to friends. Spec: `docs/brief.md`. Read it be
 
 ## Gate
 
-`scripts/check.sh` must pass before you claim anything is done. It runs `npm ci`, `npm run typecheck`, `npm test`, `npm run test:ui` in order and stops at the first failure. Report what it actually printed.
+Do not run `scripts/check.sh` or the full `npm run test:ui`: the dispatching bot runs the full check after your session, once, on the shared lock. Your verification, in the foreground: `npm run typecheck && npm test` (fix every failure), then each UI spec you added or changed and each spec that covers a file you changed, one file at a time (`npx tsx --test test/ui/<name>.spec.ts > /tmp/opencode/ui-$(basename "$PWD").out 2>&1; echo exit=$?`). To find the specs that cover a change, search `test/` and `test/ui/` with the grep tool for every route, visible label, element id and exported function you changed or removed, and run the matching specs: at most 10 distinct spec files per session, the ones you added or changed first, then the most direct ones. Update every matching spec, but list the ones you didn't run under "not run" in your report: the full check runs them. When you change a default (landing route, tab name, initial state), expect specs that assumed the old default and fix them in the same change. Report what those commands actually printed, and list the specs you ran.
 
 ## Scope
 
@@ -25,7 +25,7 @@ v1 is what `docs/brief.md` lists under "In v1". No payments, deposits, ratings, 
 ## Tools
 
 - Search code and logs with the grep tool, find files with the glob tool, view files with the read tool (use offset/limit for long logs). Do not use `cat`, `sed -n`, `head`, `tail`, `grep`, `rg` or `ls -R` in bash to read or search files. Trimming a command's own output (`npm test 2>&1 | tail`) is fine.
-- Bash is for running commands (npm scripts, `scripts/check.sh`, git). Do not probe the permission rules with dummy commands (`python3 -c`, empty `cat >` heredocs).
+- Bash is for running commands (npm scripts, git). Not `scripts/check.sh`: see Gate. Do not probe the permission rules with dummy commands (`python3 -c`, empty `cat >` heredocs).
 
 ## Safety
 
