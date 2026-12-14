@@ -5,14 +5,13 @@ import { boxParent } from "../nav/parent.js";
 import { go, redraw } from "../state.js";
 import { moveBody } from "../offline/pure.js";
 import { toastSaved } from "../offline/status.js";
-import { LABELS_COPY } from "../labels/copy.js";
-import { openLabelSheet } from "../labels/sheet.js";
 import { busy, h, toast } from "../util.js";
 import { BOXES_COPY as COPY } from "./copy.js";
 import { newInRoute } from "./add/pure.js";
-import { colorPicker, groupLend, renameForm } from "./form.js";
+import { colorPicker, groupLend } from "./form.js";
 import { exampleHint, exampleTag } from "./example.js";
 import { looseInserts, slotCounts } from "./pure.js";
+import { titleButton } from "./rename-sheet.js";
 import { crateFront } from "./tile.js";
 import { historyCard, loanBar, openSheet } from "./loan.js";
 import { topDown } from "./topdown.js";
@@ -35,10 +34,11 @@ export async function renderBox(id, { borrow = false } = {}) {
   cellar.catch(() => {});
   const { box } = await api("GET", `/api/boxes/${id}`);
   const rerender = () => redraw(`#/box/${id}`);
-  const head = h("div", { class: "box-head" }, h("button", { class: "link", type: "button", "data-back": "", onclick: () => back(box) }, "\u2190 Back"), h("div", { class: "box-hero" }, crateFront(box)));
+  const hero = h("div", { class: "box-hero" }, crateFront(box), box.mine ? titleButton(box, rerender) : null);
+  const head = h("div", { class: "box-head" }, h("button", { class: "link", type: "button", "data-back": "", onclick: () => back(box) }, "\u2190 Back"), hero);
   const title = h("div", { class: "box-title" });
   const parts = [head, title, topDown(box, rerender)];
-  showTitle(title, box, rerender);
+  showTitle(title, box);
   if (box.mine) {
     const { shelves } = await cellar;
     parts.push(addItemSection(box), putInSection(box, shelves, rerender), actionsSection(box, shelves, rerender));
@@ -64,25 +64,18 @@ function afterMount(node, fn) {
   requestAnimationFrame(wait);
 }
 
-/** The name with the color, the count line and who it is from, plus the Rename action for the owner. */
-function showTitle(title, box, rerender) {
+/** The eyebrow with the Example tag, the hidden name heading, the count line and who it is from. */
+function showTitle(title, box) {
   const { total, inside } = slotCounts(box.inserts);
   // replaceChildren turns a null argument into the text "null", so empty parts are filtered out first.
-  const normal = () => title.replaceChildren(...[
-    h("div", { class: "eyebrow muted small" }, COPY.eyebrow),
-    h("div", { class: "title-label" }, h("h1", { "data-box-title": "" }, box.name), exampleTag(box)),
+  title.replaceChildren(...[
+    h("div", { class: "title-eyebrow" }, h("div", { class: "eyebrow muted small" }, COPY.eyebrow), exampleTag(box)),
+    h("h1", { class: "sr-only", "data-box-title": "" }, box.name),
     exampleHint(box),
     h("p", { class: "muted", "data-box-count": "" }, COPY.headline(total, inside)),
     h("div", { class: "row" }, h("span", { class: "muted small", "data-box-color": box.color }, COPY.colorName[box.color] || box.color), box.mine ? lendTag(box) : null, h("span", { class: "muted small" }, box.mine ? COPY.yours : COPY.from(box.owner.name))),
     typeof box.note === "string" && box.note.trim() ? h("p", { class: "note", "data-box-note": "" }, box.note) : null,
-    box.mine ? h("div", { class: "shelf-actions" }, h("button", { type: "button", "data-box-rename": "", onclick: rename }, COPY.rename), h("button", { type: "button", "data-box-label": "", onclick: () => openLabelSheet(box) }, LABELS_COPY.qrLabel)) : null,
   ].filter(Boolean));
-  const rename = () => title.replaceChildren(renameForm(box.name, async (name) => {
-    await api("PATCH", `/api/boxes/${box.id}`, { name });
-    toast(COPY.renamed);
-    await rerender();
-  }, normal));
-  normal();
 }
 
 /** The owner's primary Add item button, with an invitation when the box is empty. It opens the item form in this box. */

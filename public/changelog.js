@@ -7,6 +7,15 @@ import { normalizeEntries } from "./whats-new.js";
  */
 const RAW = [
   {
+    id: "2026-12-13-box-title",
+    date: "2026-12-13",
+    title: "Rename a box from its label",
+    bullets: [
+      "Tap the label on your box to rename it.",
+      "The QR label is now in that dialog.",
+    ],
+  },
+  {
     id: "2026-12-13-cellar-home",
     date: "2026-12-13",
     title: "The Cellar comes first",

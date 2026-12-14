@@ -6,7 +6,7 @@
 .crate-svg { display: block; width: 100%; height: auto; }
 .example-tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; line-height: 1.4; background: var(--ak-accent); color: var(--ak-accent-ink); vertical-align: middle; }
 .crate-tile > .example-tag { position: absolute; top: 4px; right: 8px; }
-.box-title .title-label { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2); }
+.box-title .title-eyebrow { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2); }
 .box-title .example-tag { flex: none; }
 .example-hint { margin: 0 0 var(--s2); }
 .cellar-shelf .shelf { margin-bottom: var(--s2); }
@@ -21,8 +21,12 @@
 .swatch-dot { width: 100%; height: 100%; border-radius: 8px; border: 2px solid; box-sizing: border-box; }
 .swatch input:checked + .swatch-dot { outline: 3px solid var(--ak-accent); outline-offset: 2px; }
 .swatch input:focus-visible + .swatch-dot { outline: 3px solid var(--ak-accent); outline-offset: 2px; }
-.box-hero { max-width: 420px; margin: 0 auto var(--s3); }
+.box-hero { position: relative; max-width: 420px; margin: 0 auto var(--s3); }
 .box-hero .crate { width: 100%; }
+/* The button sits over the crate's label slot (position set inline from boxes/pure.js) */
+.title-edit { position: absolute; min-width: 44px; min-height: 44px; padding: 0; margin: 0; background: transparent; border: 0; border-radius: 4px; cursor: pointer; }
+.title-edit:focus-visible { outline: 3px solid var(--ak-accent); outline-offset: 2px; }
+.rename-sheet > .shelf-form + button { margin-top: var(--s3); }
 .box-title h1 { margin: 0 0 var(--s1); overflow-wrap: anywhere; }
 .box-actions { margin-top: var(--s4); }
 /* Open box: the crate seen from above, with the inserts as tiles in slots */

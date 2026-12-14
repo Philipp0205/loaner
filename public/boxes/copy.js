@@ -10,6 +10,8 @@ export const BOXES_COPY = {
   save: "Save",
   rename: "Rename",
   renamed: "Box renamed",
+  renameSheetTitle: "Rename box",
+  titleEdit: (name) => `Rename box ${name}, or open its QR label`,
   changeColor: "Change color",
   colorChanged: "Color changed",
   shelfLabel: "Shelf",

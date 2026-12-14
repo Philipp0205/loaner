@@ -3,7 +3,7 @@ import test from "node:test";
 // @ts-expect-error plain browser module without types
 import { crateSvg } from "../public/boxes/crate.js";
 // @ts-expect-error plain browser module without types
-import { BOX_COLORS, PALETTES, allBoxes, boxSavePlan, escapeXml, insertCount, labelText, palette, placeholderLetter, slotColumns } from "../public/boxes/pure.js";
+import { BOX_COLORS, PALETTES, allBoxes, boxSavePlan, escapeXml, insertCount, labelHitArea, labelHitStyle, labelText, palette, placeholderLetter, slotColumns } from "../public/boxes/pure.js";
 // @ts-expect-error plain browser module without types
 import { canDeleteShelf } from "../public/cellar/pure.js";
 
@@ -44,6 +44,17 @@ test("boxes pure: helpers", () => {
   assert.deepEqual(boxSavePlan(null, "b"), { box: "b", sendShelf: false });
   assert.equal(canDeleteShelf({ inserts: [], boxes: [{ id: "b" }] }, [1, 2]), false, "a shelf with a box stays");
   assert.equal(canDeleteShelf({ inserts: [], boxes: [] }, [1, 2]), true);
+});
+
+test("label hit area: percentages that match the label slot drawn in the crate svg", () => {
+  const area = labelHitArea();
+  assert.deepEqual(area, { left: 28.67, top: 46.67, width: 42.67, height: 35.24 });
+  const svg = crateSvg({ name: "A", count: 0 });
+  const [, x, y, w, h] = /<rect x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)" rx="4"/.exec(svg)!.map(Number);
+  assert.ok(Math.abs(area.left - (x / 300) * 100) < 0.01 && Math.abs(area.top - (y / 210) * 100) < 0.01);
+  assert.ok(Math.abs(area.width - (w / 300) * 100) < 0.01 && Math.abs(area.height - (h / 210) * 100) < 0.01);
+  assert.ok(area.left + area.width < 100 && area.top + area.height < 100, "inside the crate");
+  assert.equal(labelHitStyle(), "left: 28.67%; top: 46.67%; width: 42.67%; height: 35.24%");
 });
 
 test("photo bins: 2 columns up to 6 inserts, 3 above, and the placeholder letter", () => {
