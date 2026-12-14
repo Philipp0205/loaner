@@ -101,6 +101,26 @@ test("Lid: Close the lid goes back to the closed box, and the lid opens again", 
   await context.close();
 });
 
+test("Lid: close button stays above the tab bar on a phone with both banners", { timeout: 120_000 }, async () => {
+  const { context, page } = await setup("Mina");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => (window as any).AppKit.installPrompt.show());
+  await page.locator("#ak-install-prompt").waitFor();
+  await page.locator("#confirm-banner").waitFor();
+  await page.locator("button[data-lid]").click();
+  await assertOpen(page);
+  const bounds = await page.evaluate(() => {
+    const close = document.querySelector("[data-lid-close]")?.getBoundingClientRect();
+    const tabs = document.querySelector(".ak-tabbar")?.getBoundingClientRect();
+    return close && tabs ? { top: close.top, bottom: close.bottom, tabTop: tabs.top, height: innerHeight } : null;
+  });
+  assert.ok(bounds, "close button and tab bar are present");
+  assert.ok(bounds.top >= 0, "close button is inside the viewport");
+  assert.ok(bounds.bottom <= bounds.tabTop, "close button is above the tab bar");
+  assert.ok(bounds.bottom <= bounds.height, "close button is fully visible");
+  await context.close();
+});
+
 test("Lid: the keyboard opens it", { timeout: 120_000 }, async () => {
   const { context, page } = await setup("Kai");
   await page.locator("button[data-lid]").focus();
