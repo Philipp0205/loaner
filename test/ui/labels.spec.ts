@@ -49,7 +49,8 @@ test("Owner opens the QR label on a box, sees the code, prints a new one, and th
   const asked: string[] = [];
   page.on("dialog", (dialog) => asked.push(dialog.message()));
   await page.goto(app(`#/box/${w.box.id}`));
-  await page.locator("[data-box-label]").click();
+  await page.locator("[data-box-title-edit]").click();
+  await page.locator("[data-rename-sheet] [data-box-label]").click();
   const sheet = page.locator("[data-label-sheet]");
   await sheet.waitFor();
   assert.equal(await sheet.locator("[data-label-code]").innerText(), `Code: ${w.label.code}`);
@@ -178,7 +179,8 @@ test("Print labels: one sticker per ticked box with an svg QR, and an A4 print l
   const boxId = (await call("POST", "/api/boxes", one.token, { name: "Solo" })).box.id;
   await call("POST", "/api/boxes", one.token, { name: "Other" });
   await one.page.goto(app(`#/box/${boxId}`));
-  await one.page.locator("[data-box-label]").click();
+  await one.page.locator("[data-box-title-edit]").click();
+  await one.page.locator("[data-rename-sheet] [data-box-label]").click();
   await one.page.locator("[data-label-print]").click();
   await one.page.locator("[data-sticker]").first().waitFor();
   assert.deepEqual(await one.page.locator("[data-sticker] .sticker-name").allInnerTexts(), ["Solo"]);

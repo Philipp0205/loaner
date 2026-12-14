@@ -51,12 +51,17 @@ async function fitTitles(sheet) {
  * so going first would be undone. This waits for that popstate (or a short timeout) and then navigates once.
  */
 export function closeThenGo(control, hash) {
+  afterClose(control, () => go(hash));
+}
+
+/** Closes a sheet, then runs fn once, after the kit's history step back (or after a short timeout). */
+export function afterClose(control, fn) {
   let done = false;
   const run = () => {
     if (done) return;
     done = true;
     window.removeEventListener("popstate", run);
-    go(hash);
+    fn();
   };
   window.addEventListener("popstate", run);
   control?.close();

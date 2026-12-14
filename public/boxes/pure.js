@@ -57,6 +57,29 @@ export function insertCount(n) {
   return n === 1 ? "1 insert" : `${n} inserts`;
 }
 
+/** The crate svg viewBox and its cream label slot (see crate.js), in svg units. */
+const CRATE_VIEW = { width: 300, height: 210 };
+const CRATE_LABEL = { x: 86, y: 98, width: 128, height: 74 };
+
+/** Rounds to two decimals, so the CSS stays short. */
+const round2 = (n) => Math.round(n * 100) / 100;
+
+/** Where the label slot sits on the crate, as percentages of its width and height. For an overlay button. */
+export function labelHitArea() {
+  return {
+    left: round2((CRATE_LABEL.x / CRATE_VIEW.width) * 100),
+    top: round2((CRATE_LABEL.y / CRATE_VIEW.height) * 100),
+    width: round2((CRATE_LABEL.width / CRATE_VIEW.width) * 100),
+    height: round2((CRATE_LABEL.height / CRATE_VIEW.height) * 100),
+  };
+}
+
+/** The inline style that places an absolutely positioned element over the label slot. */
+export function labelHitStyle() {
+  const { left, top, width, height } = labelHitArea();
+  return `left: ${left}%; top: ${top}%; width: ${width}%; height: ${height}%`;
+}
+
 /** The box with this id among a cellar's shelves, or undefined. */
 export function findBox(shelves, id) {
   return shelves.flatMap((shelf) => shelf.boxes || []).find((box) => box.id === id);
