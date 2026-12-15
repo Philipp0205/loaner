@@ -29,6 +29,22 @@ export function sizeRows() {
   return FOOTPRINTS.map((f) => ({ key: `${f.length}x${f.width}`, sizes: BOX_SIZES.filter((s) => s.length === f.length) }));
 }
 
+/** The length keys in order: ["60x40", "40x30", "30x20"]. */
+export function sizeLengths() {
+  return FOOTPRINTS.map((f) => `${f.length}x${f.width}`);
+}
+
+/** The four sizes that share a length key like "60x40". Empty for an unknown key. */
+export function sizesOfLength(key) {
+  return BOX_SIZES.filter((s) => `${s.length}x${s.width}` === key);
+}
+
+/** The length key of a size id: "60x40x22" gives "60x40". Unknown ids give the default's key. */
+export function lengthOfSize(id) {
+  const s = sizeInfo(id);
+  return `${s.length}x${s.width}`;
+}
+
 /** Width and height factors against the default 60x40x22. */
 export function sizeScale(id) {
   const s = sizeInfo(id);
