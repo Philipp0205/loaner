@@ -96,13 +96,18 @@ test("Lid: the old snapshot fades out early so no ghost lingers", { timeout: 120
   const { page } = await setup("Ola", context);
   await page.locator("button[data-lid]").click();
   await page.waitForFunction(() => (window as any).__ready, undefined, { timeout: 10_000 });
-  await page.waitForTimeout(200);
+  await page.waitForTimeout(50);
   const seen = await page.evaluate(() => {
     const root = document.documentElement;
     if (!("lid" in root.dataset)) return null; // the morph already ended on a slow box
-    return Number(getComputedStyle(root, "::view-transition-old(box-view)").opacity);
+    const old = Number(getComputedStyle(root, "::view-transition-old(box-view)").opacity);
+    const now = Number(getComputedStyle(root, "::view-transition-new(box-view)").opacity);
+    return { old, now };
   });
-  if (seen !== null) assert.ok(seen < 0.1, `the old snapshot is gone early (${seen})`);
+  if (seen !== null) {
+    assert.ok(seen.old < 0.05, `the old snapshot is invisible early (${seen.old})`);
+    assert.ok(seen.now > 0.95, `the new snapshot is opaque early (${seen.now})`);
+  }
   await assertOpen(page);
   await context.close();
 });
