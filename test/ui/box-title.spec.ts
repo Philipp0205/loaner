@@ -24,88 +24,90 @@ async function person(name: string): Promise<{ token: string; ctx: BrowserContex
 
 const app = (hash: string) => `${loaner.baseUrl}/app${hash}`;
 
-test("Box title: the owner renames from the crate label, and QR label lives in the dialog (twice in a row)", { timeout: 120_000 }, async () => {
+test("Box title: tapping the label edits it in place, Enter saves, no dialog", { timeout: 120_000 }, async () => {
   const ana = await person("Ana");
   const box = (await call("POST", "/api/boxes", ana.token, { name: "Camping box", color: "green" })).box;
   const { page } = ana;
   await page.goto(app(`#/box/${box.id}`));
   const edit = page.locator("[data-box-title-edit]");
   await edit.waitFor();
-  assert.equal(await edit.getAttribute("aria-label"), "Rename box Camping box, or open its QR label");
+  assert.equal(await edit.getAttribute("aria-label"), "Rename box Camping box");
   const size = await edit.boundingBox();
   assert.ok(size && size.width >= 44 && size.height >= 44, "touch friendly");
   assert.equal(await page.locator("[data-box-rename]").count(), 0, "the old Rename button is gone");
-  assert.equal(await page.locator(".box-page [data-box-label]").count(), 0, "the old QR button is gone");
-  assert.equal(await page.locator(".title-label h1").count(), 0, "no visible title block");
   assert.equal(await page.locator(".box-page .title-label").count(), 0, "no cream label box on the box page");
+  const drawn = await page.locator(".crate-name").boundingBox();
 
   await edit.click();
-  const sheet = page.locator("[data-rename-sheet]");
-  await sheet.waitFor();
-  assert.equal(await sheet.getAttribute("role"), "dialog");
-  assert.equal(await sheet.getByRole("heading", { name: "Rename box" }).count(), 1);
-  assert.equal(await sheet.locator("[data-box-label]").innerText(), "QR label");
-  await sheet.locator("[data-box-name]").fill("Garden box");
-  await sheet.getByRole("button", { name: "Save" }).click();
-  await sheet.waitFor({ state: "detached" });
-  await page.waitForFunction(() => document.querySelector("[data-box-title]")?.textContent === "Garden box");
-  assert.match((await page.locator(".crate-svg").first().getAttribute("aria-label")) ?? "", /^Garden box Eurobox/);
-  assert.equal(await page.locator("[data-box-title]").evaluate((el) => el.classList.contains("sr-only")), true);
-  assert.equal((await call("GET", `/api/boxes/${box.id}`, ana.token)).box.name, "Garden box");
-
-  // QR label from the dialog, two times in a row.
-  for (let round = 0; round < 2; round += 1) {
-    await page.locator("[data-box-title-edit]").click();
-    await page.locator("[data-rename-sheet] [data-box-label]").click();
-    const label = page.locator("[data-label-sheet]");
-    await label.waitFor();
-    assert.ok(await label.locator(".label-qr svg path").count(), "the QR is drawn");
-    assert.match(await label.locator("[data-label-code]").innerText(), /^Code: /);
-    await page.locator("[data-rename-sheet]").waitFor({ state: "detached" });
-    await page.keyboard.press("Escape");
-    await label.waitFor({ state: "detached" });
-    assert.match(page.url(), new RegExp(`#/box/${box.id}$`));
-  }
-  await ana.ctx.close();
-});
-
-test("Box title: cancel closes the sheet, and the keyboard opens it", { timeout: 120_000 }, async () => {
-  const ana = await person("Ana");
-  const box = (await call("POST", "/api/boxes", ana.token, { name: "Tools" })).box;
-  const { page } = ana;
-  await page.goto(app(`#/box/${box.id}`));
-  await page.locator("[data-box-title-edit]").waitFor();
-  await page.locator("[data-box-title-edit]").focus();
+  const input = page.locator("input[data-box-name]");
+  await input.waitFor();
+  assert.equal(await page.locator("[role=dialog]").count(), 0, "no popup");
+  assert.equal(await input.evaluate((el) => document.activeElement === el), true, "the field has focus");
+  assert.ok((await input.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))) >= 16, "no zoom on phones");
+  const look = await input.evaluate((el) => {
+    const s = getComputedStyle(el);
+    const [name, count] = [".crate-name", ".crate-name + text"].map((sel) => getComputedStyle(document.querySelector(sel)!).visibility);
+    return { background: s.backgroundColor, border: s.borderTopWidth, shadow: s.boxShadow, inCrate: Boolean(el.closest("[data-crate]")), name, count };
+  });
+  assert.deepEqual(look, { background: "rgba(0, 0, 0, 0)", border: "0px", shadow: "none", inCrate: true, name: "hidden", count: "visible" }, "the name itself turns editable, nothing is drawn over the label");
+  const field = await input.boundingBox();
+  assert.ok(drawn && field, "both boxes measured");
+  assert.ok(Math.abs((field.y + field.height / 2) - (drawn.y + drawn.height / 2)) < 3, `the field sits on the drawn name (${JSON.stringify({ drawn, field })})`);
+  await input.fill("Garden box");
   await page.keyboard.press("Enter");
-  const sheet = page.locator("[data-rename-sheet]");
-  await sheet.waitFor();
-  await sheet.getByRole("button", { name: "Cancel" }).click();
-  await sheet.waitFor({ state: "detached" });
-  assert.equal(await page.locator("[data-box-title]").textContent(), "Tools");
+  await page.waitForFunction(() => document.querySelector("[data-box-title]")?.textContent === "Garden box");
+  assert.equal(await page.locator("input[data-box-name]").count(), 0, "the field is gone again");
+  assert.match((await page.locator(".crate-svg").first().getAttribute("aria-label")) ?? "", /^Garden box Eurobox/);
+  assert.equal((await call("GET", `/api/boxes/${box.id}`, ana.token)).box.name, "Garden box");
   await ana.ctx.close();
 });
 
-test("Box title: an empty or too long name shows the error and keeps the sheet open", { timeout: 120_000 }, async () => {
+test("Box title: leaving the field saves, Escape cancels, empty or unchanged does nothing", { timeout: 120_000 }, async () => {
   const ana = await person("Ana");
   const box = (await call("POST", "/api/boxes", ana.token, { name: "Tools" })).box;
   const { page } = ana;
   await page.goto(app(`#/box/${box.id}`));
-  await page.locator("[data-box-title-edit]").click();
-  const sheet = page.locator("[data-rename-sheet]");
-  await sheet.waitFor();
-  const input = sheet.locator("[data-box-name]");
-  // The form is not stopped by the browser, so the server answers: skip native validation and the 40 char cap.
-  await sheet.locator("form").evaluate((form) => form.setAttribute("novalidate", ""));
-  await input.evaluate((el) => el.removeAttribute("maxlength"));
-  for (const name of ["", "x".repeat(41)]) {
-    await input.fill(name);
-    await sheet.getByRole("button", { name: "Save" }).click();
-    await sheet.locator(".error-text").filter({ hasText: /\S/ }).waitFor();
-    assert.ok(await sheet.isVisible(), "the sheet stays open");
-  }
+  const edit = page.locator("[data-box-title-edit]");
+  const input = page.locator("input[data-box-name]");
+  await edit.waitFor();
+  await edit.focus();
+  await page.keyboard.press("Enter");
+  await input.waitFor();
+
+  await input.fill("Nope");
+  await page.keyboard.press("Escape");
+  await edit.waitFor();
+  assert.equal(await page.locator("[data-box-title]").textContent(), "Tools");
+  assert.equal(await page.locator(".crate-name").evaluate((el) => getComputedStyle(el).visibility), "visible", "the drawn name is back");
+
+  await edit.click();
+  await input.fill("   ");
+  await page.keyboard.press("Enter");
+  await edit.waitFor();
   assert.equal((await call("GET", `/api/boxes/${box.id}`, ana.token)).box.name, "Tools");
+
+  await edit.click();
+  await input.fill("Workshop");
+  await page.locator("[data-box-count]").click();
+  await page.waitForFunction(() => document.querySelector("[data-box-title]")?.textContent === "Workshop");
+  assert.equal((await call("GET", `/api/boxes/${box.id}`, ana.token)).box.name, "Workshop");
   await ana.ctx.close();
 });
+
+test("Box title: the QR label button is on the page", { timeout: 120_000 }, async () => {
+  const ana = await person("Ana");
+  const box = (await call("POST", "/api/boxes", ana.token, { name: "Tools" })).box;
+  const { page } = ana;
+  await page.goto(app(`#/box/${box.id}`));
+  await page.locator("[data-box-label]").click();
+  const label = page.locator("[data-label-sheet]");
+  await label.waitFor();
+  assert.ok(await label.locator(".label-qr svg path").count(), "the QR is drawn");
+  await page.keyboard.press("Escape");
+  await label.waitFor({ state: "detached" });
+  await ana.ctx.close();
+});
+
 
 test("Box title: a borrower of a shared box gets no edit button", { timeout: 120_000 }, async () => {
   const ana = await person("Ana");
