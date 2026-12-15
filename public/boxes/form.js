@@ -3,7 +3,7 @@ import { state } from "../state.js";
 import { busy, h } from "../util.js";
 import { BOXES_COPY as COPY } from "./copy.js";
 import { BOX_COLORS, boxLendFields, palette } from "./pure.js";
-import { DEFAULT_SIZE, shapePx, sizeInfo, sizeRows, sizeText } from "./sizes.js";
+import { DEFAULT_SIZE, lengthOfSize, shapePx, sizeInfo, sizeLengths, sizesOfLength, sizeText } from "./sizes.js";
 
 /**
  * Seven swatches as radio buttons, one per Eurobox color. Each carries its color name as an accessible label.
@@ -33,18 +33,41 @@ function sizeOption(s, selected, group, pick) {
   return h("label", { class: "size-opt", title: sizeText(s.id) }, input, shape, h("span", { class: "size-text" }, sizeText(s.id)));
 }
 
+/** One length segment: a visually hidden radio with the text "60 × 40". */
+function lengthSegment(key, shown, group, show) {
+  const input = h("input", { type: "radio", name: `${group}-length`, value: key, "data-size-length": key, checked: key === shown });
+  input.addEventListener("change", () => show(key));
+  return h("label", { class: "size-seg" }, input, h("span", null, COPY.sizeLength(key)));
+}
+
 /**
- * The 12 Eurobox sizes as radio buttons in three rows, one per footprint. `onPick(id)` runs on a change.
- * `value()` gives the chosen size id.
+ * Two steps: a segmented control for the length (60 × 40, 40 × 30, 30 × 20), then one row with the four heights of
+ * that length. Switching the length only changes the cards shown; it never changes the chosen size or calls
+ * `onPick`. A hint shows the chosen size while its card is hidden. `value()` gives the chosen size id.
  */
 export function sizePicker(selected, onPick = () => {}, group = "box-size") {
   let chosen = sizeInfo(selected).id;
+  let shown = lengthOfSize(chosen);
   const pick = (id) => {
     chosen = id;
     onPick(id);
   };
-  const rows = sizeRows().map((row) => h("div", { class: "size-row", role: "group", "aria-label": COPY.sizeRow(row.key), "data-size-row": row.key }, row.sizes.map((s) => sizeOption(s, chosen, group, pick))));
-  const node = h("fieldset", { class: "size-picker", "data-size-picker": "" }, h("legend", null, COPY.sizeLegend), rows);
+  const cards = h("div", { class: "size-cards", role: "group", "aria-label": COPY.sizeHeightGroup, "data-size-options": "" });
+  const hint = h("p", { class: "hint size-current", "data-size-current": "" });
+  // Redraws the four cards for the shown length and the hint.
+  const draw = () => {
+    cards.replaceChildren(...sizesOfLength(shown).map((s) => sizeOption(s, chosen, group, pick)));
+    hint.textContent = lengthOfSize(chosen) === shown ? "" : COPY.sizeCurrent(sizeText(chosen));
+    hint.classList.toggle("hidden", lengthOfSize(chosen) === shown);
+  };
+  const show = (key) => {
+    shown = key;
+    draw();
+  };
+  const bar = h("div", { class: "size-segs", role: "group", "aria-label": COPY.sizeLengthGroup }, sizeLengths().map((key) => lengthSegment(key, shown, group, show)));
+  draw();
+  const node = h("fieldset", { class: "size-picker", "data-size-picker": "" }, h("legend", null, COPY.sizeLegend), bar, cards, hint);
+  // A pick on a card keeps its length shown, so the hint stays hidden after a pick.
   return { node, value: () => chosen };
 }
 

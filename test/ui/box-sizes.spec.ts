@@ -32,21 +32,35 @@ async function fillBox(token: string, boxId: string, names: string[]): Promise<v
   }
 }
 
-test("Box sizes: the new box form offers 12 sizes in three rows, default checked, and sends the pick", { timeout: 120_000 }, async () => {
+const visibleSizes = (scope: any) => scope.locator("[data-size-option]").evaluateAll((els: Element[]) => els.map((e) => e.getAttribute("data-size-option")));
+const checkedSize = (scope: any) => scope.locator("[data-size-option]:checked").evaluateAll((els: Element[]) => els.map((e) => e.getAttribute("data-size-option")));
+
+test("Box sizes: the new box form offers three lengths and four cards, default checked, and sends the pick", { timeout: 120_000 }, async () => {
   const { page, ctx } = await person("Mona");
   await page.goto(app("#/mine"));
   const shelf = page.locator("section.cellar-shelf").first();
   await shelf.getByRole("button", { name: "New box" }).click();
-  const options = shelf.locator("[data-size-option]");
-  assert.equal(await options.count(), 12);
-  assert.deepEqual(await shelf.locator("[data-size-row]").evaluateAll((rows) => rows.map((r) => [r.getAttribute("data-size-row"), r.querySelectorAll("input").length])), [["60x40", 4], ["40x30", 4], ["30x20", 4]]);
-  assert.equal(await shelf.locator("[data-size-option]:checked").getAttribute("data-size-option"), "60x40x22");
-  const wide = await shelf.locator("[data-size-option=\"60x40x22\"] + .size-shape").boundingBox();
-  const small = await shelf.locator("[data-size-option=\"30x20x22\"] + .size-shape").boundingBox();
-  assert.ok(wide && small && Math.abs(wide.width / small.width - 2) < 0.1, "shapes are drawn in proportion");
-  assert.match((await shelf.locator(".size-opt", { has: page.locator("[data-size-option=\"40x30x17\"]") }).innerText()), /40 × 30 × 17/);
+  assert.deepEqual(await shelf.locator("[data-size-length]").evaluateAll((els) => els.map((e) => e.getAttribute("data-size-length"))), ["60x40", "40x30", "30x20"]);
+  assert.equal(await shelf.locator("[data-size-option]").count(), 4);
+  assert.deepEqual(await checkedSize(shelf), ["60x40x22"]);
+  assert.equal(await shelf.locator("[data-size-length]:checked").getAttribute("data-size-length"), "60x40");
+  for (const seg of await shelf.locator(".size-seg").all()) assert.ok(((await seg.boundingBox())?.height ?? 0) >= 44, "segments are at least 44px tall");
+  assert.match((await shelf.locator(".size-opt", { has: page.locator("[data-size-option=\"60x40x12\"]") }).innerText()), /60 × 40 × 12/);
+  for (const key of ["40x30", "30x20", "60x40"]) {
+    await shelf.locator(`[data-size-length="${key}"]`).check();
+    assert.deepEqual(await visibleSizes(shelf), [12, 17, 22, 32].map((n) => `${key}x${n}`));
+  }
+  await shelf.locator("[data-size-length=\"30x20\"]").check();
+  assert.deepEqual(await checkedSize(shelf), [], "no card is checked on another length");
+  assert.match(await shelf.locator("[data-size-current]").innerText(), /^Current: 60 × 40 × 22$/);
+  const wide = await shelf.locator("[data-size-option=\"30x20x22\"] + .size-shape").boundingBox();
+  await shelf.locator("[data-size-length=\"60x40\"]").check();
+  assert.equal(await shelf.locator("[data-size-current]").isVisible(), false, "hint hidden on the chosen length");
+  const small = await shelf.locator("[data-size-option=\"60x40x22\"] + .size-shape").boundingBox();
+  assert.ok(wide && small && Math.abs(small.width / wide.width - 2) < 0.1, "shapes are drawn in proportion");
 
   await shelf.locator("[data-box-name]").fill("Small tall");
+  await shelf.locator("[data-size-length=\"30x20\"]").check();
   await shelf.locator("[data-size-option=\"30x20x32\"]").check();
   await shelf.getByRole("button", { name: "Create box" }).click();
   await page.getByRole("heading", { level: 1, name: "Small tall" }).waitFor();
@@ -55,9 +69,11 @@ test("Box sizes: the new box form offers 12 sizes in three rows, default checked
   const [, , w, h] = ((await viewBox(page)) ?? "").split(" ").map(Number);
   assert.equal(w, 300);
   assert.ok(h > 290 && h < 300, `tall frame ${h}`);
-  assert.equal(await page.locator("[data-size-option]:checked").getAttribute("data-size-option"), "30x20x32", "the picker shows the current size");
+  assert.deepEqual(await checkedSize(page), ["30x20x32"], "the picker shows the current size");
+  assert.equal(await page.locator("[data-size-length]:checked").getAttribute("data-size-length"), "30x20", "and its length");
   await ctx.close();
 });
+
 
 test("Box sizes: front and top view follow the size, bins stay inside, the label button sits on the crate", { timeout: 120_000 }, async () => {
   const { token, page, ctx } = await person("Ana");
@@ -88,10 +104,16 @@ test("Box sizes: changing the size on the box page saves it and redraws", { time
   const crate = page.locator(".box-hero [data-crate]");
   await crate.waitFor();
   assert.equal(await crate.getAttribute("data-size"), "60x40x22");
+  await page.locator("[data-size-length=\"30x20\"]").check();
+  assert.equal(await crate.getAttribute("data-size"), "60x40x22", "switching the length does not change the size");
+  assert.equal((await call("GET", `/api/boxes/${box.id}`, token)).box.size, "60x40x22");
+  assert.match(await page.locator("[data-size-current]").innerText(), /^Current: 60 × 40 × 22$/);
+  assert.deepEqual(await checkedSize(page), []);
   await page.locator("[data-size-option=\"30x20x17\"]").check();
   await page.waitForFunction(() => document.querySelector(".box-hero [data-crate]")?.getAttribute("data-size") === "30x20x17");
   assert.equal((await call("GET", `/api/boxes/${box.id}`, token)).box.size, "30x20x17");
-  assert.equal(await page.locator("[data-size-option]:checked").getAttribute("data-size-option"), "30x20x17");
+  assert.deepEqual(await checkedSize(page), ["30x20x17"]);
+  assert.equal(await page.locator("[data-size-length]:checked").getAttribute("data-size-length"), "30x20", "the redrawn picker shows the saved length");
   await ctx.close();
 });
 
