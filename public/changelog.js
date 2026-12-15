@@ -16,6 +16,14 @@ const RAW = [
     ],
   },
   {
+    id: "2026-12-15-lid-spring",
+    date: "2026-12-15",
+    title: "Smoother lid",
+    bullets: [
+      "The lid opens in one smooth motion.",
+    ],
+  },
+  {
     id: "2026-12-14-lid-animation",
     date: "2026-12-14",
     title: "Open the lid",

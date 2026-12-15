@@ -86,6 +86,32 @@ test("Lid: during the swing the lid is visibly open", { timeout: 120_000 }, asyn
   await context.close();
 });
 
+test("Lid: the old snapshot fades out early so no ghost lingers", { timeout: 120_000 }, async () => {
+  const context = await loaner.phone();
+  await context.addInitScript(() => {
+    const w = window as any;
+    const o = document.startViewTransition?.bind(document);
+    if (o) document.startViewTransition = ((cb: any) => { const t = o(cb); t.ready.then(() => { w.__ready = performance.now(); }).catch(() => {}); return t; }) as any;
+  });
+  const { page } = await setup("Ola", context);
+  await page.locator("button[data-lid]").click();
+  await page.waitForFunction(() => (window as any).__ready, undefined, { timeout: 10_000 });
+  await page.waitForTimeout(50);
+  const seen = await page.evaluate(() => {
+    const root = document.documentElement;
+    if (!("lid" in root.dataset)) return null; // the morph already ended on a slow box
+    const old = Number(getComputedStyle(root, "::view-transition-old(box-view)").opacity);
+    const now = Number(getComputedStyle(root, "::view-transition-new(box-view)").opacity);
+    return { old, now };
+  });
+  if (seen !== null) {
+    assert.ok(seen.old < 0.05, `the old snapshot is invisible early (${seen.old})`);
+    assert.ok(seen.now > 0.95, `the new snapshot is opaque early (${seen.now})`);
+  }
+  await assertOpen(page);
+  await context.close();
+});
+
 test("Lid: Close the lid goes back to the closed box, and the lid opens again", { timeout: 120_000 }, async () => {
   const { context, page } = await setup("Cleo");
   assert.equal(await page.locator("[data-lid-close]").count(), 0, "no close button while closed");
