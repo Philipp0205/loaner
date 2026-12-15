@@ -26,13 +26,14 @@ Common heights are about 120, 170, 220 and 320 mm. We offer the 12 combinations,
 
 Logic lives in `public/boxes/sizes.js`, no DOM.
 
-Front view (`crate.js`): keep the outer viewBox 300x210 for every size, so the lid band, the label overlay and the rename field keep their positions and the lid animation code stays untouched.
-Inside that frame the crate is drawn at the size's proportions and stands on the bottom line (the shadow at y 203):
+Front view (`crate.js`): today's drawing is the picture of the default 60x40x22. Other sizes scale that picture by their real size relative to the default: width factor L/60, height factor H/22. So the default keeps today's SVG exactly, and taller or wider boxes look taller or wider in proportion.
 
-- the default fills the frame as today (crate about x 6 to 294, y 8 to 204)
-- scale s = min(288 / 60, 196 / 32) units per cm, the same for width and height, so a 30x20 box is half as wide as a 60x40
-- crate width = L * s, crate height = H * s, centered horizontally, bottom at y 204
-- the parts (rim, ribs, handle, label) scale with the crate. Use a transform on the existing drawing groups, or compute coordinates; the default must produce the same picture as before (compare SVG output in a unit test)
+- the crate picture spans about x 6 to 294 and y 8 to 204 today (288 wide, 196 tall)
+- picture width = 288 * L/60, picture height = 196 * H/22
+- the outer frame stays 300 wide for every size. Its height is 210 for every size except those whose picture is taller than 196 (height 32): then the frame grows by the extra picture height (210 + 196 * (32/22 - 1), about 299). Lid band, label overlay and rename field are placed from the top or by width, so they still line up; check the lid band and the label button sit on the crate for 32 cm boxes
+- the picture is centered horizontally. On the box page the picture hangs from the top, so the rim stays under the lid band. On rack tiles and elsewhere the picture stands on the bottom line, so crates share one baseline
+- parts (rim, ribs, handle, label) scale with the picture; scaling width and height by different factors is fine because the default itself is not to scale. Keep label text readable: scale the text with the width factor but not below a readable minimum
+- a unit test checks the default output equals today's output
 
 Rack tiles: crates of different sizes stand on one baseline. Give each tile svg the same frame and align tiles to the bottom of their grid row.
 
