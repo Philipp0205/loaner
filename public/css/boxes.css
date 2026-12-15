@@ -31,8 +31,8 @@
 /* While renaming, the drawn name hides and this bare field takes its line: same font, size and baseline (y 130), nothing around it. At least 16px so phones do not zoom. */
 .crate.renaming .crate-name { visibility: hidden; }
 .crate input.title-input, .crate input.title-input:focus {
-  --name-size: 20;
-  position: absolute; z-index: 2; left: calc(var(--name-x, 88) * 1cqw / 3); width: calc(var(--name-w, 124) * 1cqw / 3); top: calc(var(--name-y, 130) * 1cqw / 3 - .99em); height: 1.25em; min-height: 0;
+  --name-size: 20; --name-x: 88; --name-y: 130; --name-w: 124;
+  position: absolute; z-index: 2; left: calc(var(--name-x) * 1cqw / 3); width: calc(var(--name-w) * 1cqw / 3); top: calc(var(--name-y) * 1cqw / 3 - .99em); height: 1.25em; min-height: 0;
   box-sizing: border-box; padding: 0; margin: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; outline: none;
   font: 750 max(16px, calc(var(--name-size) * 1cqw / 3))/1.25 Inter, sans-serif; letter-spacing: -.1cqw; text-align: center; color: #1d1f21; caret-color: var(--ak-accent);
 }
@@ -54,7 +54,7 @@ html[data-lid]::view-transition-group(box-view) { animation-duration: .4s; anima
 .eyebrow { letter-spacing: .12em; text-transform: uppercase; font-weight: 700; }
 .inside { margin: var(--s4) 0 var(--s3); }
 .inside-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s2); }
-.topdown { --td-cols: 3; --td-hi: var(--soft); --td-mid: var(--soft); --td-low: var(--soft); --td-edge: var(--line-strong); display: grid; grid-template-columns: repeat(var(--td-cols), minmax(0, 1fr)); gap: var(--s2); padding: var(--s3); border: 3px solid var(--td-edge); border-radius: 10px; background: linear-gradient(var(--td-hi), var(--td-mid)); aspect-ratio: var(--td-ratio, auto); min-height: min-content; }
+.topdown { --td-cols: 3; --td-ratio: auto; --td-hi: var(--soft); --td-mid: var(--soft); --td-low: var(--soft); --td-edge: var(--line-strong); display: grid; grid-template-columns: repeat(var(--td-cols), minmax(0, 1fr)); gap: var(--s2); padding: var(--s3); border: 3px solid var(--td-edge); border-radius: 10px; background: linear-gradient(var(--td-hi), var(--td-mid)); aspect-ratio: var(--td-ratio); min-height: min-content; }
 .slot { display: flex; flex-direction: column; align-items: stretch; gap: 0; min-width: 0; padding: 0; overflow: hidden; text-align: center; border: 2px solid var(--td-edge); border-radius: 8px; background: var(--card); color: var(--ink); overflow-wrap: anywhere; }
 .slot.out { border-style: dashed; border-color: var(--ink); }
 .slot-ph { aspect-ratio: 1; border-bottom: 2px solid var(--td-edge); overflow: hidden; }
