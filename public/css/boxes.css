@@ -46,8 +46,14 @@
 .lid-hint { margin: var(--s1) 0 0; text-align: center; }
 .lid-close { display: block; margin: 0 auto var(--s2); min-height: 44px; }
 html[data-lid]::view-transition-old(root), html[data-lid]::view-transition-new(root) { animation: none; }
-html[data-lid]::view-transition-group(box-view) { animation-duration: .4s; animation-timing-function: cubic-bezier(.3, .6, .3, 1); }
-@media (prefers-reduced-motion: reduce) { .lid-flap { transition: none; } }
+.lid[data-spring] .lid-flap { transition: none; }
+/* The group morphs on a spring; the old snapshot is hidden and the new one opaque from frame one, so there is no overlap and no ghost. */
+html[data-lid]::view-transition-group(box-view) { animation-duration: .45s; animation-timing-function: linear(0 0%, 0.043 3.6%, 0.146 7.1%, 0.280 10.7%, 0.424 14.3%, 0.562 17.9%, 0.685 21.4%, 0.790 25%, 0.874 28.6%, 0.938 32.1%, 0.984 35.7%, 1.015 39.3%, 1.034 42.9%, 1.043 46.4%, 1.046 50%, 1.044 53.6%, 1.039 57.1%, 1.033 60.7%, 1.026 64.3%, 1.020 67.9%, 1.014 71.4%, 1.010 75%, 1.006 78.6%, 1.003 82.1%, 1.001 85.7%, 0.999 89.3%, 0.998 92.9%, 0.998 96.4%, 1 100%); }
+html[data-lid]::view-transition-old(box-view) { animation: none; opacity: 0; z-index: 0; }
+html[data-lid]::view-transition-new(box-view) { animation: none; opacity: 1; mix-blend-mode: normal; z-index: 1; }
+@keyframes lid-slide-in { from { opacity: 0; transform: translateY(-8px); } }
+html[data-lid] .box-hero .lid-close, html[data-lid] .box-hero .inside-head { animation: lid-slide-in .2s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .lid-flap { transition: none; } html[data-lid] .box-hero .lid-close, html[data-lid] .box-hero .inside-head { animation: none; } }
 .box-title h1 { margin: 0 0 var(--s1); overflow-wrap: anywhere; }
 .box-actions { margin-top: var(--s4); }
 /* Open box: the crate seen from above, with the inserts as tiles in slots */
