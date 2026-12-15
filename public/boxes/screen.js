@@ -8,7 +8,7 @@ import { toastSaved } from "../offline/status.js";
 import { busy, h, toast } from "../util.js";
 import { BOXES_COPY as COPY } from "./copy.js";
 import { newInRoute } from "./add/pure.js";
-import { colorPicker, groupLend } from "./form.js";
+import { colorPicker, groupLend, sizePicker } from "./form.js";
 import { exampleHint, exampleTag } from "./example.js";
 import { looseInserts, palette, slotCounts } from "./pure.js";
 import { isOpen, openLid, setOpen } from "./lid.js";
@@ -135,6 +135,11 @@ function actionsSection(box, shelves, rerender) {
     toast(COPY.colorChanged);
     await rerender();
   }, "box-page-color");
+  const sizes = sizePicker(box.size, async (size) => {
+    await api("PATCH", `/api/boxes/${box.id}`, { size });
+    toast(COPY.sizeChanged);
+    await rerender();
+  }, "box-page-size");
   const shelfSelect = h("select", { id: "box-shelf", "data-box-shelf": "" }, shelves.map((s) => h("option", { value: s.id }, s.name)));
   shelfSelect.value = box.shelfId;
   shelfSelect.addEventListener("change", async () => {
@@ -163,6 +168,7 @@ function actionsSection(box, shelves, rerender) {
   } }, COPY.deleteBox);
   return h("section", { class: "stack box-actions" },
     colors.node,
+    sizes.node,
     qrButton(box),
     h("label", { class: "field" }, h("span", null, COPY.shelfLabel), shelfSelect),
     lend.node, error, saveLend, del);

@@ -1,5 +1,5 @@
 /* Boxes: crate fronts on the shelf, the color swatches, and the box page */
-.shelf .grid.crates { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s2); }
+.shelf .grid.crates { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s2); align-items: end; }
 .crate-tile { position: relative; display: block; width: 100%; padding: 0 4px; background: none; border: 0; cursor: pointer; text-align: center; }
 .crate-tile:focus-visible { outline: 2px solid var(--ak-accent); outline-offset: 2px; border-radius: 8px; }
 .crate { display: block; }
@@ -32,7 +32,7 @@
 .crate.renaming .crate-name { visibility: hidden; }
 .crate input.title-input, .crate input.title-input:focus {
   --name-size: 20;
-  position: absolute; z-index: 2; left: calc(88cqw / 3); width: calc(124cqw / 3); top: calc(130cqw / 3 - .99em); height: 1.25em; min-height: 0;
+  position: absolute; z-index: 2; left: calc(var(--name-x, 88) * 1cqw / 3); width: calc(var(--name-w, 124) * 1cqw / 3); top: calc(var(--name-y, 130) * 1cqw / 3 - .99em); height: 1.25em; min-height: 0;
   box-sizing: border-box; padding: 0; margin: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; outline: none;
   font: 750 max(16px, calc(var(--name-size) * 1cqw / 3))/1.25 Inter, sans-serif; letter-spacing: -.1cqw; text-align: center; color: #1d1f21; caret-color: var(--ak-accent);
 }
@@ -54,7 +54,7 @@ html[data-lid]::view-transition-group(box-view) { animation-duration: .4s; anima
 .eyebrow { letter-spacing: .12em; text-transform: uppercase; font-weight: 700; }
 .inside { margin: var(--s4) 0 var(--s3); }
 .inside-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s2); }
-.topdown { --td-cols: 3; --td-hi: var(--soft); --td-mid: var(--soft); --td-low: var(--soft); --td-edge: var(--line-strong); display: grid; grid-template-columns: repeat(var(--td-cols), minmax(0, 1fr)); gap: var(--s2); padding: var(--s3); border: 3px solid var(--td-edge); border-radius: 10px; background: linear-gradient(var(--td-hi), var(--td-mid)); }
+.topdown { --td-cols: 3; --td-hi: var(--soft); --td-mid: var(--soft); --td-low: var(--soft); --td-edge: var(--line-strong); display: grid; grid-template-columns: repeat(var(--td-cols), minmax(0, 1fr)); gap: var(--s2); padding: var(--s3); border: 3px solid var(--td-edge); border-radius: 10px; background: linear-gradient(var(--td-hi), var(--td-mid)); aspect-ratio: var(--td-ratio, auto); min-height: min-content; }
 .slot { display: flex; flex-direction: column; align-items: stretch; gap: 0; min-width: 0; padding: 0; overflow: hidden; text-align: center; border: 2px solid var(--td-edge); border-radius: 8px; background: var(--card); color: var(--ink); overflow-wrap: anywhere; }
 .slot.out { border-style: dashed; border-color: var(--ink); }
 .slot-ph { aspect-ratio: 1; border-bottom: 2px solid var(--td-edge); overflow: hidden; }
@@ -70,5 +70,14 @@ html[data-lid]::view-transition-group(box-view) { animation-duration: .4s; anima
 .slot-borrow { background: var(--fill); color: var(--fill-ink); border: 0; }
 .slot-ask { background: transparent; color: var(--ink); border: 2px solid var(--ink); }
 .box-history { margin-top: var(--s3); }
+/* Size picker: three rows by footprint, each option a small front drawn in proportion */
+.size-picker { border: 0; padding: 0; margin: 0; }
+.size-picker legend { padding: 0; font-weight: 600; margin-bottom: var(--s1); }
+.size-row { display: flex; flex-wrap: wrap; gap: var(--s2); margin-bottom: var(--s2); }
+.size-opt { position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; min-width: 64px; min-height: 44px; padding: 6px 8px; border: 1px solid var(--line-strong); border-radius: 8px; cursor: pointer; font-size: .8rem; }
+.size-opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.size-shape { display: block; border: 2px solid var(--ink); border-radius: 3px; background: var(--soft); box-sizing: border-box; }
+.size-opt:has(input:checked) { outline: 3px solid var(--ak-accent); outline-offset: 1px; }
+.size-opt:has(input:focus-visible) { outline: 3px solid var(--ak-accent); outline-offset: 1px; }
 .box-chip { display: block; width: 100%; height: 100%; min-height: 48px; border: 2px solid; border-radius: 6px; box-sizing: border-box; }
 .plan-lines p { margin: 0 0 var(--s2); }

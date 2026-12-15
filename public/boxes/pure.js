@@ -1,4 +1,5 @@
 /** Logic for boxes that needs no DOM, so it can be unit tested. */
+import { DEFAULT_SIZE, crateLayout, labelRect, mapPoint, topColumns } from "./sizes.js";
 
 /** The seven Eurobox colors, in the order the picker shows them. */
 export const BOX_COLORS = ["gray", "blue", "red", "green", "yellow", "black", "natural"];
@@ -57,27 +58,33 @@ export function insertCount(n) {
   return n === 1 ? "1 insert" : `${n} inserts`;
 }
 
-/** The crate svg viewBox and its cream label slot (see crate.js), in svg units. */
-const CRATE_VIEW = { width: 300, height: 210 };
-const CRATE_LABEL = { x: 86, y: 98, width: 128, height: 74 };
-
 /** Rounds to two decimals, so the CSS stays short. */
 const round2 = (n) => Math.round(n * 100) / 100;
 
 /** Where the label slot sits on the crate, as percentages of its width and height. For an overlay button. */
-export function labelHitArea() {
+export function labelHitArea(size = DEFAULT_SIZE, anchor = "top") {
+  const { frameWidth, frameHeight } = crateLayout(size, anchor);
+  const rect = labelRect(size, anchor);
   return {
-    left: round2((CRATE_LABEL.x / CRATE_VIEW.width) * 100),
-    top: round2((CRATE_LABEL.y / CRATE_VIEW.height) * 100),
-    width: round2((CRATE_LABEL.width / CRATE_VIEW.width) * 100),
-    height: round2((CRATE_LABEL.height / CRATE_VIEW.height) * 100),
+    left: round2((rect.x / frameWidth) * 100),
+    top: round2((rect.y / frameHeight) * 100),
+    width: round2((rect.width / frameWidth) * 100),
+    height: round2((rect.height / frameHeight) * 100),
   };
 }
 
 /** The inline style that places an absolutely positioned element over the label slot. */
-export function labelHitStyle() {
-  const { left, top, width, height } = labelHitArea();
+export function labelHitStyle(size = DEFAULT_SIZE, anchor = "top") {
+  const { left, top, width, height } = labelHitArea(size, anchor);
   return `left: ${left}%; top: ${top}%; width: ${width}%; height: ${height}%`;
+}
+
+/** The rename field's place and font on the label, in svg units, as inline custom properties (see boxes.css). */
+export function nameFieldStyle(size = DEFAULT_SIZE, anchor = "top") {
+  const rect = labelRect(size, anchor);
+  const layout = crateLayout(size, anchor);
+  const at = mapPoint(layout, 150, 130);
+  return `--name-x:${round2(rect.x + rect.width * 2 / 128)};--name-y:${at.y};--name-w:${round2(rect.width * 124 / 128)}`;
 }
 
 /** The box with this id among a cellar's shelves, or undefined. */
@@ -155,9 +162,9 @@ export function crateList(boxes, inserts, name, mine = false) {
   return loose ? [...boxes, loose] : [...boxes];
 }
 
-/** The columns of the top-down grid: 2 for up to 6 inserts (big photo bins on a phone), 3 for more. */
-export function slotColumns(count) {
-  return count > 6 ? 3 : 2;
+/** The columns of the top-down grid: 2 for up to 6 inserts, 3 for more; fewer on the small footprint (see sizes.js). */
+export function slotColumns(count, size = DEFAULT_SIZE) {
+  return topColumns(count, size);
 }
 
 /** The first letter of an insert name, upper case, for the no-photo placeholder. "?" for an empty name. */

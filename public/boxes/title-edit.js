@@ -3,7 +3,8 @@ import { LABELS_COPY } from "../labels/copy.js";
 import { openLabelSheet } from "../labels/sheet.js";
 import { h, toast } from "../util.js";
 import { BOXES_COPY as COPY } from "./copy.js";
-import { labelHitStyle, labelSize } from "./pure.js";
+import { labelHitStyle, labelSize, nameFieldStyle } from "./pure.js";
+import { sizeScale, textSize } from "./sizes.js";
 
 /** The owner's QR label button. It used to live in the rename dialog. */
 export function qrButton(box) {
@@ -16,12 +17,12 @@ export function qrButton(box) {
  * Enter or leaving the field saves, Escape puts the old name back. An empty, unchanged or rejected name changes nothing.
  */
 export function titleButton(box, rerender) {
-  const button = h("button", { class: "title-edit", type: "button", "data-box-title-edit": "", style: labelHitStyle(), "aria-label": COPY.titleEdit(box.name) });
+  const button = h("button", { class: "title-edit", type: "button", "data-box-title-edit": "", style: labelHitStyle(box.size), "aria-label": COPY.titleEdit(box.name) });
   button.onclick = () => {
     const crate = button.parentElement;
-    const input = h("input", { class: "title-input", type: "text", maxlength: "40", "data-box-name": "", "aria-label": COPY.boxNameLabel, enterkeyhint: "done", autocomplete: "off", spellcheck: "false", value: box.name });
+    const input = h("input", { class: "title-input", type: "text", maxlength: "40", "data-box-name": "", "aria-label": COPY.boxNameLabel, enterkeyhint: "done", autocomplete: "off", spellcheck: "false", value: box.name, style: nameFieldStyle(box.size) });
     // The drawn name shrinks for longer names, so the field follows as the name is typed.
-    const fit = () => input.style.setProperty("--name-size", String(labelSize(input.value)));
+    const fit = () => input.style.setProperty("--name-size", String(textSize(labelSize(input.value), sizeScale(box.size).sx, 11)));
     fit();
     input.addEventListener("input", fit);
     let done = false;

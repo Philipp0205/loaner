@@ -7,6 +7,15 @@ import { normalizeEntries } from "./whats-new.js";
  */
 const RAW = [
   {
+    id: "2026-12-15-box-sizes",
+    date: "2026-12-15",
+    title: "Pick your Eurobox size",
+    bullets: [
+      "Choose one of 12 Eurobox sizes when you make a box, or change it later on the box page.",
+      "The crate and its top view now follow the real proportions.",
+    ],
+  },
+  {
     id: "2026-12-14-lid-animation",
     date: "2026-12-14",
     title: "Open the lid",

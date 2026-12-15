@@ -17,6 +17,7 @@ export type BoxRow = {
   created_at: number;
   updated_at: number;
   is_example: number;
+  size: string | null;
 };
 
 /** The usual Eurobox colors. The palettes that draw them live in public/boxes/pure.js. */
@@ -95,7 +96,7 @@ function nextPosition(ctx: Ctx, userId: string, shelfId: string): number {
   return (row?.top ?? -1) + 1;
 }
 
-export type NewBox = { name: string; note?: string; color: string; lendable: boolean; groupIds: string[]; shelfId: unknown };
+export type NewBox = { name: string; note?: string; color: string; lendable: boolean; groupIds: string[]; shelfId: unknown; size?: string };
 
 /** Adds a private (unless asked otherwise) box at the end of a shelf. One transaction. */
 export function createBox(ctx: Ctx, userId: string, input: NewBox): BoxRow {
@@ -106,15 +107,15 @@ export function createBox(ctx: Ctx, userId: string, input: NewBox): BoxRow {
     const now = ctx.now();
     run(
       ctx.db,
-      "INSERT INTO boxes (id, owner_id, shelf_id, name, note, color, lendable, position, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      id, userId, shelfId, input.name, input.note ?? "", input.color, input.lendable ? 1 : 0, nextPosition(ctx, userId, shelfId), now, now,
+      "INSERT INTO boxes (id, owner_id, shelf_id, name, note, color, lendable, position, created_at, updated_at, size) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      id, userId, shelfId, input.name, input.note ?? "", input.color, input.lendable ? 1 : 0, nextPosition(ctx, userId, shelfId), now, now, input.size ?? null,
     );
     setBoxGroups(ctx, id, input.groupIds);
     return requireBox(ctx, userId, id);
   });
 }
 
-export type BoxChanges = { name?: string; note?: string; color?: string; lendable?: boolean; groupIds?: string[]; shelfId?: unknown };
+export type BoxChanges = { name?: string; note?: string; color?: string; lendable?: boolean; groupIds?: string[]; shelfId?: unknown; size?: string };
 
 /**
  * Applies the changes in one transaction. Moving to another shelf moves the box's inserts too, so an insert
@@ -130,8 +131,8 @@ export function updateBox(ctx: Ctx, userId: string, boxId: string, changes: BoxC
     const position = shelfId === box.shelf_id ? box.position : nextPosition(ctx, userId, shelfId);
     run(
       ctx.db,
-      "UPDATE boxes SET name = ?, note = ?, color = ?, lendable = ?, shelf_id = ?, position = ?, updated_at = ? WHERE id = ?",
-      changes.name ?? box.name, changes.note ?? box.note, changes.color ?? box.color, lendable ? 1 : 0, shelfId, position, ctx.now(), box.id,
+      "UPDATE boxes SET name = ?, note = ?, color = ?, lendable = ?, shelf_id = ?, position = ?, updated_at = ?, size = ? WHERE id = ?",
+      changes.name ?? box.name, changes.note ?? box.note, changes.color ?? box.color, lendable ? 1 : 0, shelfId, position, ctx.now(), changes.size ?? box.size, box.id,
     );
     if (shelfId !== box.shelf_id) run(ctx.db, "UPDATE items SET shelf_id = ? WHERE box_id = ?", shelfId, box.id);
     if (changes.groupIds) setBoxGroups(ctx, box.id, changes.groupIds);
