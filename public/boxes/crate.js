@@ -1,4 +1,5 @@
 import { escapeXml, insertCount, labelSize, labelText, palette } from "./pure.js";
+import { DEFAULT_SIZE, crateLayout, mapPoint, nameChars, textSize } from "./sizes.js";
 
 let uid = 0;
 
@@ -41,30 +42,43 @@ function shell(id, p, dark) {
   </g>`;
 }
 
-/** The cream label slot with the box name and the small count line. Cream in every color so the name reads. */
-function label(name, count, p, dark) {
-  const sub = insertCount(count);
+/** The cream label slot art, drawn with the crate so it scales with it. Cream in every color so the name reads. */
+function labelArt(p, dark) {
   return `<rect x="86" y="98" width="128" height="74" rx="4" fill="${dark ? "#b9b5a8" : "#fbfaf5"}" stroke="#7c7f83" stroke-width="1.5"/>
     <path d="M86 102 h128" stroke="#000" stroke-opacity=".12" stroke-width="3"/>
-    <path d="M90 98 v-4 h120 v4" fill="none" stroke="${p.edge}" stroke-width="1.5"/>
-    <text class="crate-name" x="150" y="130" text-anchor="middle" font-family="Inter, sans-serif" font-size="${labelSize(name)}" font-weight="750" fill="#1d1f21" letter-spacing="-.3">${escapeXml(labelText(name))}</text>
-    <text x="150" y="152" text-anchor="middle" font-family="Inter, sans-serif" font-size="12.5" font-weight="550" fill="#4b4e52">${escapeXml(sub)}</text>`;
+    <path d="M90 98 v-4 h120 v4" fill="none" stroke="${p.edge}" stroke-width="1.5"/>`;
+}
+
+/** The box name and the small count line. Text is never stretched: it is placed by the layout and sized from the width factor. */
+function labelLines(name, count, layout) {
+  const { sx } = layout;
+  const nameY = mapPoint(layout, 150, 130).y;
+  const subY = mapPoint(layout, 150, 152).y;
+  const size = textSize(labelSize(name), sx, 11);
+  return `<text class="crate-name" x="150" y="${nameY}" text-anchor="middle" font-family="Inter, sans-serif" font-size="${size}" font-weight="750" fill="#1d1f21" letter-spacing="-.3">${escapeXml(labelText(name, nameChars(sx)))}</text>
+    <text x="150" y="${subY}" text-anchor="middle" font-family="Inter, sans-serif" font-size="${textSize(12.5, sx, 10)}" font-weight="550" fill="#4b4e52">${escapeXml(insertCount(count))}</text>`;
 }
 
 /**
- * A Eurobox front as an SVG string (300 x 210, handle cutout, ribs, cream label slot). `color` is one of the seven
- * color names, `dark` picks the dark palette, `name` is user text and is escaped, `count` is the insert count.
+ * A Eurobox front as an SVG string (viewBox 300 wide, 210 tall; taller only for 32 cm heights; handle cutout,
+ * ribs, cream label slot). `color` is one of the seven color names, `dark` picks the dark palette, `name` is user
+ * text and is escaped, `count` is the insert count. `size` is a box size id: the default 60x40x22 is the original
+ * drawing, other sizes scale it (see sizes.js). `anchor` is "top" (box page) or "bottom" (racks).
  */
-export function crateSvg({ color = "gray", dark = false, name = "", count = 0 } = {}) {
+export function crateSvg({ color = "gray", dark = false, name = "", count = 0, size = DEFAULT_SIZE, anchor = "top" } = {}) {
   uid += 1;
   const id = `c${uid}`;
   const p = palette(color, dark);
+  const layout = crateLayout(size, anchor);
   const aria = escapeXml(`${name} Eurobox, ${insertCount(count)}`);
-  return `<svg class="crate-svg" data-color="${escapeXml(color)}" viewBox="0 0 300 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${aria}">
+  const shadow = `<ellipse cx="150" cy="203" rx="138" ry="5" fill="rgba(0,0,0,${dark ? ".45" : ".16"})"/>`;
+  const base = `<path d="M22 194 h256 v4 a6 6 0 0 1 -6 6 h-244 a6 6 0 0 1 -6 -6z" fill="${p.low}" stroke="${p.edge}" stroke-width="1.5"/>`;
+  const art = `${shadow}\n  ${shell(id, p, dark)}\n  ${labelArt(p, dark)}`;
+  const picture = layout.isDefault
+    ? `${art}\n    ${labelLines(name, count, layout)}\n  ${base}`
+    : `<g transform="${layout.transform}">\n  ${art}\n  ${base}\n  </g>\n  ${labelLines(name, count, layout)}`;
+  return `<svg class="crate-svg" data-color="${escapeXml(color)}" viewBox="0 0 ${layout.frameWidth} ${layout.frameHeight}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${aria}">
   ${defs(id, p)}
-  <ellipse cx="150" cy="203" rx="138" ry="5" fill="rgba(0,0,0,${dark ? ".45" : ".16"})"/>
-  ${shell(id, p, dark)}
-  ${label(name, count, p, dark)}
-  <path d="M22 194 h256 v4 a6 6 0 0 1 -6 6 h-244 a6 6 0 0 1 -6 -6z" fill="${p.low}" stroke="${p.edge}" stroke-width="1.5"/>
+  ${picture}
 </svg>`;
 }

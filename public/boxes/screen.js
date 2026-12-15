@@ -8,10 +8,11 @@ import { toastSaved } from "../offline/status.js";
 import { busy, h, toast } from "../util.js";
 import { BOXES_COPY as COPY } from "./copy.js";
 import { newInRoute } from "./add/pure.js";
-import { colorPicker, groupLend } from "./form.js";
+import { colorPicker, groupLend, sizePicker } from "./form.js";
 import { exampleHint, exampleTag } from "./example.js";
 import { looseInserts, palette, slotCounts } from "./pure.js";
 import { isOpen, openLid, setOpen } from "./lid.js";
+import { lidBand } from "./sizes.js";
 import { qrButton, titleButton } from "./title-edit.js";
 import { crateFront, isDark } from "./tile.js";
 import { historyCard, loanBar, openSheet } from "./loan.js";
@@ -67,7 +68,10 @@ function fillHero(hero, box, view, rerender) {
   if (!box.mine) return;
   const p = palette(box.color, isDark());
   const flap = h("span", { class: "lid-flap", style: `background:linear-gradient(${p.hi},${p.top});border-color:${p.edge}` });
-  const lid = h("button", { class: "lid", type: "button", "data-lid": "", "aria-label": COPY.lidOpen }, flap);
+  const band = lidBand(box.size);
+  const u = (n) => `calc(${n} * 1cqw / 3)`;
+  const place = band ? `;--lid-left:${u(band.left)};--lid-top:${u(band.top)};--lid-width:${u(band.width)};--lid-height:${u(band.height)}` : "";
+  const lid = h("button", { class: "lid", type: "button", "data-lid": "", "aria-label": COPY.lidOpen, style: place.slice(1) }, flap);
   const swap = () => { setOpen(box.id); hero.replaceChildren(closeButton(box, rerender), view); };
   lid.onclick = () => { lid.disabled = true; openLid({ lid, from: front, to: view, swap }); };
   front.append(titleButton(box, rerender));
@@ -135,6 +139,11 @@ function actionsSection(box, shelves, rerender) {
     toast(COPY.colorChanged);
     await rerender();
   }, "box-page-color");
+  const sizes = sizePicker(box.size, async (size) => {
+    await api("PATCH", `/api/boxes/${box.id}`, { size });
+    toast(COPY.sizeChanged);
+    await rerender();
+  }, "box-page-size");
   const shelfSelect = h("select", { id: "box-shelf", "data-box-shelf": "" }, shelves.map((s) => h("option", { value: s.id }, s.name)));
   shelfSelect.value = box.shelfId;
   shelfSelect.addEventListener("change", async () => {
@@ -163,6 +172,7 @@ function actionsSection(box, shelves, rerender) {
   } }, COPY.deleteBox);
   return h("section", { class: "stack box-actions" },
     colors.node,
+    sizes.node,
     qrButton(box),
     h("label", { class: "field" }, h("span", null, COPY.shelfLabel), shelfSelect),
     lend.node, error, saveLend, del);
