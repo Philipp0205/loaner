@@ -71,6 +71,13 @@ export function sizePicker(selected, onPick = () => {}, group = "box-size") {
   return { node, value: () => chosen };
 }
 
+/** The Transparent box switch. `onPick(bool)` runs on a change, `value()` gives the state. */
+export function transparentToggle(selected, onPick = () => {}, id = "box-transparent") {
+  const input = h("input", { type: "checkbox", id, "data-transparent-toggle": "", checked: !!selected });
+  input.addEventListener("change", () => onPick(input.checked));
+  const node = h("div", { class: "stack toggle-box" }, h("label", { class: "check toggle-row" }, input, COPY.transparentLabel), h("p", { class: "hint" }, COPY.transparentHint));
+  return { node, value: () => input.checked };
+}
 
 /**
  * The "Lend to my groups" switch with the group picker, which shows only while the switch is on.
@@ -95,16 +102,17 @@ export function newBoxForm(shelf, onDone, onCancel) {
   const colors = colorPicker("gray", () => {}, `new-box-${shelf.id}`);
   const sizes = sizePicker(DEFAULT_SIZE, () => {}, `new-box-size-${shelf.id}`);
   const lend = groupLend(null, `new-box-${shelf.id}`);
+  const clear = transparentToggle(false, () => {}, `new-box-clear-${shelf.id}`);
   const error = h("p", { class: "error-text", role: "alert" });
   const submit = h("button", { class: "primary", type: "submit" }, COPY.createBox);
   const form = h("form", { class: "stack box-form", "data-box-form": "" },
-    h("label", { class: "field" }, h("span", null, COPY.boxNameLabel), name), colors.node, sizes.node, lend.node, error,
+    h("label", { class: "field" }, h("span", null, COPY.boxNameLabel), name), colors.node, sizes.node, clear.node, lend.node, error,
     h("div", { class: "shelf-actions" }, submit, h("button", { type: "button", onclick: onCancel }, COPY.cancel)));
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     busy(submit, async () => {
       try {
-        const { box } = await api("POST", "/api/boxes", { name: name.value, shelfId: shelf.id, color: colors.value(), size: sizes.value(), ...lend.values() });
+        const { box } = await api("POST", "/api/boxes", { name: name.value, shelfId: shelf.id, color: colors.value(), size: sizes.value(), transparent: clear.value(), ...lend.values() });
         await onDone(box);
       } catch (e) {
         error.textContent = e.message;

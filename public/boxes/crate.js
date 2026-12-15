@@ -25,9 +25,9 @@ function defs(id, p) {
   </defs>`;
 }
 
-/** The plastic parts: stacking rim, body, corner columns with ribs, recessed panel and the handle cutout. */
-function shell(id, p, dark) {
-  return `<g opacity="${p.alpha}">
+/** The plastic parts: stacking rim, body, corner columns with ribs, recessed panel and the handle cutout. `alpha` is the group opacity. */
+function shell(id, p, dark, alpha = p.alpha) {
+  return `<g opacity="${alpha}">
     <path d="M6 8 h288 a6 6 0 0 1 6 6 v14 a6 6 0 0 1 -6 6 h-288 a6 6 0 0 1 -6 -6 v-14 a6 6 0 0 1 6 -6z" fill="url(#rim${id})" stroke="${p.edge}" stroke-width="1.5"/>
     <path d="M8 12 h284" stroke="#ffffff" stroke-opacity="${dark ? ".18" : ".55"}" stroke-width="2" stroke-linecap="round"/>
     <path d="M12 34 h276 v150 a10 10 0 0 1 -10 10 h-256 a10 10 0 0 1 -10 -10z" fill="url(#body${id})" stroke="${p.edge}" stroke-width="1.5"/>
@@ -59,21 +59,41 @@ function labelLines(name, count, layout) {
     <text x="150" y="${subY}" text-anchor="middle" font-family="Inter, sans-serif" font-size="${textSize(12.5, sx, 10)}" font-weight="550" fill="#4b4e52">${escapeXml(insertCount(count))}</text>`;
 }
 
+/** The faint bin shapes seen through a clear box: up to four rounded blocks standing in the body, one per insert. */
+export function clearBins(count, p, dark) {
+  const n = Math.min(Math.max(count, 0), 4);
+  if (!n) return "";
+  const gap = 8;
+  const w = (252 - gap * (n - 1)) / n;
+  let out = "";
+  for (let i = 0; i < n; i += 1) {
+    const x = 24 + i * (w + gap);
+    out += `<rect class="clear-bin" x="${x}" y="${96 - (i % 2) * 6}" width="${w}" height="${88 + (i % 2) * 6}" rx="6" fill="${p.mid}" fill-opacity="${dark ? ".55" : ".5"}" stroke="${p.edge}" stroke-opacity=".5" stroke-width="1.5"/>`;
+  }
+  return `<g class="clear-bins">${out}</g>`;
+}
+
+/** The see-through look: contents behind a thin shell. Only used when the box is transparent. */
+function clearArt(id, p, dark, count) {
+  return `${clearBins(count, p, dark)}\n  ${shell(id, p, dark, dark ? 0.4 : 0.34)}`;
+}
+
 /**
  * A Eurobox front as an SVG string (viewBox 300 wide, 210 tall; taller only for 32 cm heights; handle cutout,
  * ribs, cream label slot). `color` is one of the seven color names, `dark` picks the dark palette, `name` is user
  * text and is escaped, `count` is the insert count. `size` is a box size id: the default 60x40x22 is the original
- * drawing, other sizes scale it (see sizes.js). `anchor` is "top" (box page) or "bottom" (racks).
+ * drawing, other sizes scale it (see sizes.js). `anchor` is "top" (box page) or "bottom" (racks). `transparent`
+ * draws a clear plastic box: a thin shell with the contents showing through. Opaque output is unchanged.
  */
-export function crateSvg({ color = "gray", dark = false, name = "", count = 0, size = DEFAULT_SIZE, anchor = "top" } = {}) {
+export function crateSvg({ color = "gray", dark = false, name = "", count = 0, size = DEFAULT_SIZE, anchor = "top", transparent = false } = {}) {
   uid += 1;
   const id = `c${uid}`;
   const p = palette(color, dark);
   const layout = crateLayout(size, anchor);
   const aria = escapeXml(`${name} Eurobox, ${insertCount(count)}`);
   const shadow = `<ellipse cx="150" cy="203" rx="138" ry="5" fill="rgba(0,0,0,${dark ? ".45" : ".16"})"/>`;
-  const base = `<path d="M22 194 h256 v4 a6 6 0 0 1 -6 6 h-244 a6 6 0 0 1 -6 -6z" fill="${p.low}" stroke="${p.edge}" stroke-width="1.5"/>`;
-  const art = `${shadow}\n  ${shell(id, p, dark)}\n  ${labelArt(p, dark)}`;
+  const base = `<path d="M22 194 h256 v4 a6 6 0 0 1 -6 6 h-244 a6 6 0 0 1 -6 -6z" fill="${p.low}" stroke="${p.edge}" stroke-width="1.5"${transparent ? ' opacity=".5"' : ""}/>`;
+  const art = `${shadow}\n  ${transparent ? clearArt(id, p, dark, count) : shell(id, p, dark)}\n  ${labelArt(p, dark)}`;
   const picture = layout.isDefault
     ? `${art}\n    ${labelLines(name, count, layout)}\n  ${base}`
     : `<g transform="${layout.transform}">\n  ${art}\n  ${base}\n  </g>\n  ${labelLines(name, count, layout)}`;

@@ -18,6 +18,13 @@ function lendableValue(body: Record<string, unknown>): boolean | undefined {
   return body.lendable;
 }
 
+/** The transparent flag of a body: absent is undefined, anything but a boolean is a 400. */
+function transparentValue(body: Record<string, unknown>): boolean | undefined {
+  if (!("transparent" in body)) return undefined;
+  if (typeof body.transparent !== "boolean") throw new HttpError(400, "transparent must be true or false");
+  return body.transparent;
+}
+
 /** What the API shows about one box to one viewer, with the inserts the caller already chose to show. */
 export function boxView(ctx: Ctx, box: BoxRow, viewerId: string, inserts: InsertView[]) {
   const owner = box.owner_id === viewerId;
@@ -27,6 +34,7 @@ export function boxView(ctx: Ctx, box: BoxRow, viewerId: string, inserts: Insert
     note: box.note ?? "",
     color: box.color,
     size: sizeOf(box.size),
+    transparent: !!box.transparent,
     lendable: !!box.lendable,
     example: !!box.is_example,
     mine: owner,
@@ -93,6 +101,8 @@ function changesFrom(ctx: Ctx, userId: string, body: Record<string, unknown>): B
   if ("note" in body) changes.note = longText(body.note, "note", 280);
   if ("color" in body) changes.color = colorValue(body.color);
   if ("size" in body) changes.size = sizeValue(body.size);
+  const transparent = transparentValue(body);
+  if (transparent !== undefined) changes.transparent = transparent;
   const lendable = lendableValue(body);
   if (lendable !== undefined) changes.lendable = lendable;
   if ("groupIds" in body) changes.groupIds = ownerGroupIds(ctx, userId, body.groupIds);
@@ -117,7 +127,8 @@ export function boxRoutes(): Route[] {
         const lendable = lendableValue(body) ?? false;
         const groupIds = "groupIds" in body ? ownerGroupIds(req.ctx, user.id, body.groupIds) : [];
         const size = "size" in body ? sizeValue(body.size) : undefined;
-        const box = createBox(req.ctx, user.id, { name, color, lendable, groupIds, shelfId: body.shelfId, size });
+        const transparent = transparentValue(body);
+        const box = createBox(req.ctx, user.id, { name, color, lendable, groupIds, shelfId: body.shelfId, size, transparent });
         return new Reply(201, { box: boxView(req.ctx, box, user.id, []) });
       },
     },
