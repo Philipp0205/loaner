@@ -6,7 +6,7 @@ import { crateSvg } from "../public/boxes/crate.js";
 // @ts-expect-error plain browser module without types
 import { labelHitArea, slotColumns } from "../public/boxes/pure.js";
 // @ts-expect-error plain browser module without types
-import { BOX_SIZES, DEFAULT_SIZE, crateLayout, footprintRatio, labelRect, nameChars, shapePx, sizeInfo, sizeRows, sizeScale, sizeText, textSize, topColumns } from "../public/boxes/sizes.js";
+import { BOX_SIZES, DEFAULT_SIZE, crateLayout, footprintDepth, footprintRatio, labelRect, lidBand, nameChars, shapePx, sizeInfo, sizeRows, sizeScale, sizeText, textSize, topColumns } from "../public/boxes/sizes.js";
 
 const norm = (svg: string) => svg.replace(/c\d+/g, "cN");
 const today = JSON.parse(fs.readFileSync(new URL("./fixtures/crate-default.json", import.meta.url), "utf8")) as { light: string; dark: string };
@@ -28,14 +28,15 @@ test("sizes: factors are L/60 and H/22, and the picture is 288 x 196 scaled", ()
   assert.deepEqual(sizeRows().map((r: { key: string; sizes: unknown[] }) => [r.key, r.sizes.length]), [["60x40", 4], ["40x30", 4], ["30x20", 4]]);
 });
 
-test("sizes: the frame is 300 x 210, growing only for 32 cm, and anchors place the picture", () => {
+test("sizes: the frame is 300 wide; the box page frame follows the picture, racks share a common frame", () => {
   for (const s of BOX_SIZES) {
     const layout = crateLayout(s.id);
     assert.equal(layout.frameWidth, 300);
-    if (s.height === 32) assert.ok(Math.abs(layout.frameHeight - (210 + 196 * (32 / 22 - 1))) < 0.01, s.id);
-    else assert.equal(layout.frameHeight, 210, s.id);
+    assert.ok(Math.abs(layout.frameHeight - (8 + 196 * layout.sy + 6)) < 0.01, `${s.id} top frame follows the picture`);
     assert.equal(layout.top, 8, "top anchor hangs from the rim line");
     const bottom = crateLayout(s.id, "bottom");
+    if (s.height === 32) assert.ok(Math.abs(bottom.frameHeight - (210 + 196 * (32 / 22 - 1))) < 0.01, s.id);
+    else assert.equal(bottom.frameHeight, 210, s.id);
     assert.ok(Math.abs(bottom.top + 196 * bottom.sy + 6 - bottom.frameHeight) < 0.01, `${s.id} stands on the bottom line`);
     assert.ok(bottom.top >= 7.9, `${s.id} fits the frame`);
     const svg = crateSvg({ size: s.id, name: "A", count: 1 });
@@ -78,5 +79,10 @@ test("sizes: picker shapes follow the real proportions", () => {
   const small = shapePx("30x20x12");
   assert.equal(big.width / small.width, 2);
   assert.ok(big.height > small.height);
-  assert.equal(shapePx("60x40x22").width, 42);
+  assert.equal(shapePx("60x40x22").width, 66);
+  assert.ok(shapePx("30x20x12").height >= 13);
+  assert.equal(lidBand("60x40x22"), null);
+  const lid = lidBand("30x20x32");
+  assert.ok(lid && lid.width === 144 && lid.left === 78, "the lid is as wide as the narrow crate and centered");
+  assert.equal(footprintDepth("40x30x12"), 0.75);
 });

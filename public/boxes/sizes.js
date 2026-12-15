@@ -39,15 +39,16 @@ export function sizeScale(id) {
 const r2 = (n) => Math.round(n * 100) / 100;
 
 /**
- * How the front view draws a size inside its frame. The frame is 300 wide and 210 tall, and grows only when the
- * picture is taller than the default one (32 cm). `anchor` "top" hangs the picture from the rim line (box page),
- * "bottom" stands it on the bottom line (racks). `transform` maps default picture coordinates to the frame,
+ * How the front view draws a size inside its frame. The frame is 300 wide. `anchor` "top" hangs the picture from the
+ * rim line and the frame ends 6 below the picture (box page, so short crates leave no gap). "bottom" stands it on
+ * the bottom line of a common frame, 210 tall and taller only for 32 cm (racks, shared baseline). `transform` maps default picture coordinates to the frame,
  * or is "" for the default size so its svg stays as it always was.
  */
 export function crateLayout(id, anchor = "top") {
   const { sx, sy } = sizeScale(id);
   const pictureHeight = PICTURE.height * sy;
-  const frameHeight = r2(PICTURE.frame.height + Math.max(0, pictureHeight - PICTURE.height));
+  const common = r2(PICTURE.frame.height + Math.max(0, pictureHeight - PICTURE.height));
+  const frameHeight = anchor === "bottom" ? common : r2(PICTURE.top + pictureHeight + PICTURE.bottomGap);
   const top = anchor === "bottom" ? frameHeight - PICTURE.bottomGap - pictureHeight : PICTURE.top;
   const isDefault = sx === 1 && sy === 1;
   const move = `translate(${r2(150 * (1 - sx))} ${r2(top - PICTURE.top * sy)}) scale(${r2(sx)} ${r2(sy)})`;
@@ -95,8 +96,24 @@ export function topColumns(count, id = DEFAULT_SIZE) {
   return count <= 1 ? 1 : Math.min(base, 2);
 }
 
-/** The picker shape of a size: its front in px, 0.7 px per cm. */
+/** The picker shape of a size: its front in px, 1.1 px per cm. */
 export function shapePx(id) {
   const s = sizeInfo(id);
-  return { width: Math.round(s.length * 0.7), height: Math.round(s.height * 0.7) };
+  return { width: Math.round(s.length * 1.1), height: Math.round(s.height * 1.1) };
+}
+
+/** The footprint depth over length, as a number ("40 / 60" gives 0.6667): the top view's minimum height per width. */
+export function footprintDepth(id) {
+  const s = sizeInfo(id);
+  return Math.round((s.width / s.length) * 10000) / 10000;
+}
+
+/**
+ * The lid band over the rim of a sized crate, in svg units of the 300 wide frame: { left, top, width, height }.
+ * Null for the default size, which keeps the percentages of the stylesheet.
+ */
+export function lidBand(id) {
+  const layout = crateLayout(id, "top");
+  if (layout.isDefault) return null;
+  return { left: r2(150 - (PICTURE.width / 2) * layout.sx), top: layout.top, width: r2(PICTURE.width * layout.sx), height: r2(26 * layout.sy) };
 }

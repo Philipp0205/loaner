@@ -65,11 +65,11 @@ test("Box sizes: front and top view follow the size, bins stay inside, the label
   await fillBox(token, box.id, ["Tent", "Stove", "Lamp"]);
   await page.goto(app(`#/box/${box.id}`));
   await page.locator("[data-slot]").first().waitFor();
-  assert.equal(await viewBox(page), "0 0 300 210");
+  assert.equal(await viewBox(page), "0 0 300 120.91", "a short crate frame ends under the picture");
   const top = page.locator("[data-topdown]");
   assert.equal(await top.getAttribute("data-size"), "40x30x12");
   const frame = await top.boundingBox();
-  assert.ok(frame && frame.width / frame.height >= 1.3 - 0.01 && frame.width / frame.height <= 40 / 30 + 0.01, `ratio 40:30 or taller (${JSON.stringify(frame)})`);
+  assert.ok(frame && frame.height >= frame.width * 0.75 - 0.5, `at least the 40:30 footprint, taller when the bins need it (${JSON.stringify(frame)})`);
   for (const slot of await page.locator("[data-slot]").all()) {
     const b = await slot.boundingBox();
     assert.ok(b && frame && b.x >= frame.x && b.y >= frame.y && b.x + b.width <= frame.x + frame.width + 0.5 && b.y + b.height <= frame.y + frame.height + 0.5, "a bin is inside the frame");
@@ -92,6 +92,30 @@ test("Box sizes: changing the size on the box page saves it and redraws", { time
   await page.waitForFunction(() => document.querySelector(".box-hero [data-crate]")?.getAttribute("data-size") === "30x20x17");
   assert.equal((await call("GET", `/api/boxes/${box.id}`, token)).box.size, "30x20x17");
   assert.equal(await page.locator("[data-size-option]:checked").getAttribute("data-size-option"), "30x20x17");
+  await ctx.close();
+});
+
+test("Box sizes: a non default top view grows with its bins and the lid sits on the sized crate", { timeout: 120_000 }, async () => {
+  const { token, page, ctx } = await person("Dina");
+  const box = (await call("POST", "/api/boxes", token, { name: "Narrow", size: "30x20x22" })).box;
+  await fillBox(token, box.id, ["Tent", "Stove", "Lamp", "Rope"]);
+  await page.goto(app(`#/box/${box.id}`));
+  await page.locator("[data-slot]").first().waitFor();
+  const frame = await page.locator("[data-topdown]").boundingBox();
+  assert.ok(frame);
+  assert.equal(await page.locator("[data-slot]").count(), 4);
+  for (const slot of await page.locator("[data-slot]").all()) {
+    const m = await slot.evaluate((el) => ({ sh: el.scrollHeight, ch: el.clientHeight }));
+    assert.ok(m.sh <= m.ch, `slot content fits (${m.sh} > ${m.ch})`);
+    const s = await slot.boundingBox();
+    const l = await slot.locator(".slot-label").boundingBox();
+    assert.ok(s && l && l.y >= s.y - 0.5 && l.y + l.height <= s.y + s.height + 0.5, "the label is inside its slot");
+    assert.ok(l && l.y >= frame.y && l.y + l.height <= frame.y + frame.height + 0.5, "the label is inside the frame");
+  }
+  const lid = await page.locator("[data-lid]").boundingBox();
+  const svg = await page.locator(".box-hero .crate-svg").boundingBox();
+  assert.ok(lid && svg && lid.width < svg.width * 0.6, `the lid is as narrow as the crate (${lid?.width} of ${svg?.width})`);
+  assert.ok(lid && svg && lid.y >= svg.y && lid.y + lid.height <= svg.y + svg.height * 0.4, "the lid is on the rim");
   await ctx.close();
 });
 

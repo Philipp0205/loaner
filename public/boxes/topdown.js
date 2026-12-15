@@ -7,7 +7,7 @@ import { busy, h } from "../util.js";
 import { BOXES_COPY as COPY } from "./copy.js";
 import { contentsSummary } from "./add/pure.js";
 import { palette, placeholderLetter, slotColumns } from "./pure.js";
-import { DEFAULT_SIZE, footprintRatio } from "./sizes.js";
+import { DEFAULT_SIZE, footprintDepth, footprintRatio } from "./sizes.js";
 import { isDark } from "./tile.js";
 
 /** "out · Jonas" for an insert that is out, "in the box" otherwise. Names are text, so h() escapes them. */
@@ -67,7 +67,7 @@ function slot(insert, box, rerender) {
  */
 export function topDown(box, rerender) {
   const p = palette(box.color, isDark());
-  const ratio = box.size && box.size !== DEFAULT_SIZE ? `;--td-ratio:${footprintRatio(box.size)}` : "";
+  const ratio = box.size && box.size !== DEFAULT_SIZE ? `;--td-ratio:${footprintRatio(box.size)};--td-depth:${footprintDepth(box.size)}` : "";
   const frame = h("div", {
     class: "topdown", "data-topdown": "", "data-size": box.size || DEFAULT_SIZE,
     style: `--td-hi:${p.hi};--td-mid:${p.mid};--td-low:${p.low};--td-edge:${p.edge};--td-cols:${slotColumns(box.inserts.length, box.size)}${ratio}`,
