@@ -6,10 +6,19 @@ import { crateSvg } from "../public/boxes/crate.js";
 // @ts-expect-error plain browser module without types
 import { labelHitArea, slotColumns } from "../public/boxes/pure.js";
 // @ts-expect-error plain browser module without types
-import { BOX_SIZES, DEFAULT_SIZE, crateLayout, footprintDepth, footprintRatio, labelRect, lidBand, nameChars, shapePx, sizeInfo, sizeRows, sizeScale, sizeText, textSize, topColumns } from "../public/boxes/sizes.js";
+import { BOX_SIZES, DEFAULT_SIZE, crateLayout, footprintDepth, footprintRatio, labelRect, lengthOfSize, lidBand, nameChars, shapePx, sizeInfo, sizeLengths, sizeRows, sizeScale, sizesOfLength, sizeText, textSize, topColumns } from "../public/boxes/sizes.js";
 
 const norm = (svg: string) => svg.replace(/c\d+/g, "cN");
 const today = JSON.parse(fs.readFileSync(new URL("./fixtures/crate-default.json", import.meta.url), "utf8")) as { light: string; dark: string };
+
+test("sizes: length helpers list the lengths, the four sizes of a length and the length of an id", () => {
+  assert.deepEqual(sizeLengths(), ["60x40", "40x30", "30x20"]);
+  assert.deepEqual(sizesOfLength("40x30").map((s: { id: string }) => s.id), ["40x30x12", "40x30x17", "40x30x22", "40x30x32"]);
+  assert.deepEqual(sizesOfLength("nope"), []);
+  assert.equal(lengthOfSize("30x20x32"), "30x20");
+  assert.equal(lengthOfSize(null), "60x40");
+  assert.equal(lengthOfSize("bad"), "60x40");
+});
 
 test("sizes: the default draws exactly like the original crate", () => {
   assert.equal(norm(crateSvg({ color: "blue", dark: false, name: "Tools", count: 3 })), today.light);

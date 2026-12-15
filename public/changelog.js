@@ -7,6 +7,15 @@ import { normalizeEntries } from "./whats-new.js";
  */
 const RAW = [
   {
+    id: "2026-12-15-size-picker",
+    date: "2026-12-15",
+    title: "Choose the length first",
+    bullets: [
+      "The box size picker now asks for the length first, then shows the four heights.",
+      "It takes up much less room on the screen.",
+    ],
+  },
+  {
     id: "2026-12-15-box-sizes",
     date: "2026-12-15",
     title: "Pick your Eurobox size",

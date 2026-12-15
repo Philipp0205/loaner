@@ -1,7 +1,7 @@
 // The shell, caching and update flow come from the app kit worker. This file adds the push handlers.
 importScripts("/app-kit/ak-sw.js");
 
-const VERSION = "v61"; // loaner-v61
+const VERSION = "v63"; // loaner-v63
 const SHELL = [
   "/offline/copy.js", "/offline/idb.js", "/offline/pure.js", "/offline/net.js", "/offline/cache.js", "/offline/outbox.js", "/offline/status.js", "/offline/prewarm.js",
   "/app-kit/ak-offline.js", "/app-kit/ak-offline-status.js", "/app-kit/ak-offline-status.css",
