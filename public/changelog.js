@@ -7,6 +7,15 @@ import { normalizeEntries } from "./whats-new.js";
  */
 const RAW = [
   {
+    id: "2026-12-15-box-tap",
+    date: "2026-12-15",
+    title: "Open the box with a tap",
+    bullets: [
+      "Tap anywhere on a closed box to open it.",
+      "Mark a box as transparent and you see its contents through the front.",
+    ],
+  },
+  {
     id: "2026-12-15-box-sizes",
     date: "2026-12-15",
     title: "Pick your Eurobox size",
