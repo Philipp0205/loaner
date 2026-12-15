@@ -17,8 +17,8 @@ export function isDark() {
  * `anchor` "top" hangs the picture from the rim (box page), "bottom" stands it on the baseline (racks).
  */
 export function crateFront(box, count = box.count ?? (box.inserts || []).length, anchor = "top") {
-  const holder = h("span", { class: "crate", "data-crate": "", "data-size": box.size || DEFAULT_SIZE });
-  holder.innerHTML = crateSvg({ color: box.color, dark: isDark(), name: box.name, count, size: box.size, anchor });
+  const holder = h("span", { class: `crate${box.transparent ? " clear" : ""}`, "data-crate": "", "data-size": box.size || DEFAULT_SIZE, ...(box.transparent ? { "data-transparent": "" } : {}) });
+  holder.innerHTML = crateSvg({ color: box.color, dark: isDark(), name: box.name, count, size: box.size, anchor, transparent: !!box.transparent });
   return holder;
 }
 

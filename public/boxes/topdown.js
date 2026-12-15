@@ -69,7 +69,7 @@ export function topDown(box, rerender) {
   const p = palette(box.color, isDark());
   const ratio = box.size && box.size !== DEFAULT_SIZE ? `;--td-ratio:${footprintRatio(box.size)};--td-depth:${footprintDepth(box.size)}` : "";
   const frame = h("div", {
-    class: "topdown", "data-topdown": "", "data-size": box.size || DEFAULT_SIZE,
+    class: `topdown${box.transparent ? " clear" : ""}`, "data-topdown": "", "data-size": box.size || DEFAULT_SIZE, ...(box.transparent ? { "data-transparent": "" } : {}),
     style: `--td-hi:${p.hi};--td-mid:${p.mid};--td-low:${p.low};--td-edge:${p.edge};--td-cols:${slotColumns(box.inserts.length, box.size)}${ratio}`,
   }, box.inserts.map((insert) => slot(insert, box, rerender)));
   return h("section", { class: "inside", "data-inside": "" },

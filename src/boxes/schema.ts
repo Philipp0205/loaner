@@ -34,6 +34,7 @@ export function migrateBoxes(db: DatabaseSync): void {
     if (!columns.includes("insert_id")) db.exec("ALTER TABLE items ADD COLUMN insert_id TEXT REFERENCES items(id) ON DELETE SET NULL");
     const boxColumns = (db.prepare("PRAGMA table_info(boxes)").all() as unknown as { name: string }[]).map((column) => column.name);
     if (!boxColumns.includes("size")) db.exec("ALTER TABLE boxes ADD COLUMN size TEXT");
+    if (!boxColumns.includes("transparent")) db.exec("ALTER TABLE boxes ADD COLUMN transparent INTEGER");
     db.exec("COMMIT");
   } catch (error) {
     db.exec("ROLLBACK");

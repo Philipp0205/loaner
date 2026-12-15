@@ -8,7 +8,7 @@ import { toastSaved } from "../offline/status.js";
 import { busy, h, toast } from "../util.js";
 import { BOXES_COPY as COPY } from "./copy.js";
 import { newInRoute } from "./add/pure.js";
-import { colorPicker, groupLend, sizePicker } from "./form.js";
+import { colorPicker, groupLend, sizePicker, transparentToggle } from "./form.js";
 import { exampleHint, exampleTag } from "./example.js";
 import { looseInserts, palette, slotCounts } from "./pure.js";
 import { isOpen, openLid, setOpen } from "./lid.js";
@@ -73,9 +73,24 @@ function fillHero(hero, box, view, rerender) {
   const place = band ? `;--lid-left:${u(band.left)};--lid-top:${u(band.top)};--lid-width:${u(band.width)};--lid-height:${u(band.height)}` : "";
   const lid = h("button", { class: "lid", type: "button", "data-lid": "", "aria-label": COPY.lidOpen, style: place.slice(1) }, flap);
   const swap = () => { setOpen(box.id); hero.replaceChildren(closeButton(box, rerender), view); };
-  lid.onclick = () => { lid.disabled = true; openLid({ lid, from: front, to: view, swap }); };
+  let opening = false;
+  const open = () => {
+    if (opening) return;
+    opening = true;
+    lid.disabled = true;
+    openLid({ lid, from: front, to: view, swap });
+  };
+  lid.onclick = open;
   front.append(titleButton(box, rerender));
+  front.classList.add("tappable");
+  front.addEventListener("click", (event) => { if (tapOpens(front, event.target)) open(); });
   hero.append(lid, h("p", { class: "muted small lid-hint", "data-lid-hint": "" }, COPY.lidHint));
+}
+
+/** True when a tap on the crate front should open the lid: not the label button, not the rename field. */
+function tapOpens(front, target) {
+  if (front.classList.contains("renaming")) return false;
+  return !(target instanceof Element && target.closest("[data-box-title-edit], input"));
 }
 
 /** Shuts the lid again: forgets the open state and redraws, which shows the closed crate and the top view below it. */
@@ -144,6 +159,11 @@ function actionsSection(box, shelves, rerender) {
     toast(COPY.sizeChanged);
     await rerender();
   }, "box-page-size");
+  const clear = transparentToggle(box.transparent, async (transparent) => {
+    await api("PATCH", `/api/boxes/${box.id}`, { transparent });
+    toast(COPY.transparentChanged);
+    await rerender();
+  }, "box-page-transparent");
   const shelfSelect = h("select", { id: "box-shelf", "data-box-shelf": "" }, shelves.map((s) => h("option", { value: s.id }, s.name)));
   shelfSelect.value = box.shelfId;
   shelfSelect.addEventListener("change", async () => {
@@ -173,6 +193,7 @@ function actionsSection(box, shelves, rerender) {
   return h("section", { class: "stack box-actions" },
     colors.node,
     sizes.node,
+    clear.node,
     qrButton(box),
     h("label", { class: "field" }, h("span", null, COPY.shelfLabel), shelfSelect),
     lend.node, error, saveLend, del);
