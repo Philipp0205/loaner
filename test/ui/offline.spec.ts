@@ -4,6 +4,7 @@ import jpeg from "jpeg-js";
 import type { BrowserContext, Page } from "playwright-core";
 import { useLoaner } from "./harness.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
+import { showInside } from "./show-inside.js";
 
 const loaner = useLoaner();
 
@@ -103,14 +104,17 @@ test("offline: a reload with no connection shows the Cellar and an opened box wi
   const w = await world("Olga");
   await warmUp(w);
   await w.page.locator(`[data-box="${w.garden}"]`).click();
+  await showInside(w.page);
   await photosShown(w.page, 2);
   await w.ctx.setOffline(true);
   await w.page.reload();
   await w.page.locator("nav.ak-tabbar").waitFor();
+  await showInside(w.page);
   await photosShown(w.page, 2);
   assert.equal(await w.page.evaluate(() => localStorage.getItem("loaner_token")), w.token, "still signed in");
   await w.page.locator("nav.ak-tabbar").getByRole("button", { name: "Cellar" }).click();
   await w.page.locator(`[data-box="${w.garden}"]`).click();
+  await showInside(w.page);
   await photosShown(w.page, 2);
   await pillSays(w.page, "Offline");
   await w.ctx.close();
@@ -123,10 +127,12 @@ test("offline: a box never opened online opens after the pre-warm, and so does m
   await w.page.reload();
   await w.page.locator("nav.ak-tabbar").waitFor();
   await w.page.evaluate((id) => { location.hash = `#/box/${id}`; }, w.attic);
+  await showInside(w.page);
   await w.page.locator(`[data-slot="${w.lamp}"]`).waitFor();
   await photosShown(w.page, 1);
   await w.page.evaluate((token) => { location.hash = `#/b/${token}`; }, w.gardenLabel);
   await w.page.locator(`[data-box-page="${w.garden}"]`).waitFor();
+  await showInside(w.page);
   await photosShown(w.page, 2);
   await w.ctx.close();
 });
@@ -135,6 +141,7 @@ test("offline: take out waits on the phone, then syncs once and the pill says so
   const w = await world("Rosa");
   await warmUp(w);
   await w.page.evaluate((id) => { location.hash = `#/box/${id}`; }, w.garden);
+  await showInside(w.page);
   await photosShown(w.page, 2);
   await w.ctx.setOffline(true);
   await w.page.locator(`[data-take-out="${w.spade}"]`).click();
@@ -153,6 +160,7 @@ test("offline: a send that reached the server but lost its answer is retried wit
   const w = await world("Tessa");
   await warmUp(w);
   await w.page.evaluate((id) => { location.hash = `#/box/${id}`; }, w.garden);
+  await showInside(w.page);
   await photosShown(w.page, 2);
   let puts = 0;
   await w.page.route("**/api/items/*/box", async (route) => {
@@ -178,6 +186,7 @@ test("offline: a change made elsewhere meanwhile wins, and the person is told", 
   const w = await world("Una");
   await warmUp(w);
   await w.page.evaluate((id) => { location.hash = `#/box/${id}`; }, w.garden);
+  await showInside(w.page);
   await photosShown(w.page, 2);
   await w.ctx.setOffline(true);
   await w.page.locator(`[data-take-out="${w.spade}"]`).click();

@@ -3,6 +3,7 @@ import test from "node:test";
 import jpeg from "jpeg-js";
 import { useLoaner } from "./harness.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
+import { showInside } from "./show-inside.js";
 
 const loaner = useLoaner();
 
@@ -42,6 +43,7 @@ test("the owner opens a box from the Cellar and its insert tiles load thumbnails
     if (/\/api\/items\/[^/]+\/photos?(\/|\?|$)/.test(request.url())) photoUrls.push(request.url());
   });
   await crate.click();
+  await showInside(page);
   await page.locator("[data-slot]").nth(2).waitFor();
   await page.waitForFunction(() => [...document.querySelectorAll("[data-slot] img.photo")].every((img) => (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0));
 

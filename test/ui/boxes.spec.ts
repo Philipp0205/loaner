@@ -3,6 +3,7 @@ import test from "node:test";
 import type { BrowserContext, Page } from "playwright-core";
 import { dropExamples, useLoaner } from "./harness.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
+import { showInside } from "./show-inside.js";
 import { openCellarLoose, openShelfLoose } from "./loose-nav.js";
 
 const loaner = useLoaner();
@@ -59,12 +60,13 @@ test("Cellar: make a red box, put an insert in, take it out, delete the box and 
   await page.waitForFunction(() => location.hash.startsWith("#/box/"));
   await page.getByRole("heading", { level: 1, name: "Camping <b>box</b>" }).waitFor();
   assert.equal(await page.locator("[data-box-color]").getAttribute("data-box-color"), "red");
+  await showInside(page);
   assert.match(await page.locator("[data-inside]").innerText(), /No inserts in this box yet/);
 
   await page.locator("#put-in-select").selectOption({ label: "Tent pegs" });
   await page.locator("[data-put-in]").click();
   await page.locator("[data-slot]", { hasText: "Tent pegs" }).waitFor();
-  assert.match((await page.locator(".crate-svg").first().textContent()) ?? "", /1 insert/);
+  assert.match((await page.locator("[data-box-count]").textContent()) ?? "", /^1 insert, 1 in the box/);
 
   await page.locator("[data-take-out]").click();
   await page.locator("[data-slot]").waitFor({ state: "detached" });
@@ -159,6 +161,7 @@ test("Shelf: a member sees a lendable box with only its lendable inserts, and a 
   await crate.click();
   await bob.page.getByRole("heading", { level: 1, name: "Raclette box" }).waitFor();
   const inside = bob.page.locator("[data-slot]");
+  await showInside(bob.page);
   await inside.first().waitFor();
   assert.deepEqual(await inside.locator(".slot-name").allTextContents(), ["Grill"]);
   assert.equal(await bob.page.locator("[data-take-out], [data-put-in], [data-box-delete]").count(), 0, "no actions for a non-owner");

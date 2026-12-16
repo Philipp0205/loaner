@@ -3,6 +3,7 @@ import test from "node:test";
 import type { Page } from "playwright-core";
 import { useLoaner } from "./harness.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
+import { showInside } from "./show-inside.js";
 
 const loaner = useLoaner();
 
@@ -52,6 +53,7 @@ test("borrower: Shelf, box, item, then Back lands on the box and then the Shelf"
   const page = await open(s.ben, "/shelf");
   await page.locator(`button.crate-tile[data-box='${s.box.id}']`).click();
   await at(page, `#/box/${s.box.id}`);
+  await showInside(page);
   await page.locator(`[data-slot-borrow='${s.stove}']`).click();
   await at(page, `#/item/${s.stove}`);
   await page.locator("h1", { hasText: "Stove" }).waitFor();
@@ -87,7 +89,8 @@ test("owner: Cellar, box, item, then Back lands on the box and then the Cellar",
   const page = await open(s.ana, "/mine");
   await page.locator(`button.crate-tile[data-box='${s.box.id}']`).click();
   await at(page, `#/box/${s.box.id}`);
-  await page.locator(`[data-slot-open='${s.stove}']`).click();
+  await showInside(page);
+  await page.locator(`[data-slot='${s.stove}'] [data-slot-photo]`).click();
   await at(page, `#/item/${s.stove}`);
   await page.locator("h1", { hasText: "Stove" }).waitFor();
   await itemBack(page).click();
@@ -106,7 +109,8 @@ test("owner: a box on a second shelf and the loose box of a shelf go back the sa
   const section = page.locator(`section.cellar-shelf[data-shelf-id='${shelf.id}']`);
   await section.locator(`button.crate-tile[data-box='${s.box.id}']`).click();
   await at(page, `#/box/${s.box.id}`);
-  await page.locator(`[data-slot-open='${s.stove}']`).click();
+  await showInside(page);
+  await page.locator(`[data-slot='${s.stove}'] [data-slot-photo]`).click();
   await at(page, `#/item/${s.stove}`);
   await page.locator("h1", { hasText: "Stove" }).waitFor();
   await itemBack(page).click();

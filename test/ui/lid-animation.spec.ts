@@ -27,7 +27,7 @@ async function setup(name: string, ctx: BrowserContext | null = null, noVt = fal
   await call("POST", "/api/items", token, { name: "Spare lamp" });
   const page = await context.newPage();
   await page.goto(`${loaner.baseUrl}/app#/box/${box.id}`);
-  await page.locator("[data-slot]", { hasText: "Tent" }).waitFor();
+  await page.locator("[data-crate]").waitFor();
   return { context, page, box };
 }
 
@@ -49,7 +49,7 @@ async function addFromTopView(page: Page) {
 test("Lid: the label still renames, then the lid opens the box into the top view and it stays open", { timeout: 120_000 }, async () => {
   const { context, page } = await setup("Lena");
   assert.equal(await page.locator("[data-crate]").count(), 1, "the crate front is shown first");
-  assert.equal(await page.locator("[data-inside]").count(), 1, "the top view is below as today");
+  assert.equal(await page.locator("[data-inside]").count(), 0, "no top view while closed");
   assert.equal(await page.locator(".box-hero [data-inside]").count(), 0);
 
   await page.locator("[data-box-title-edit]").click();
@@ -120,7 +120,7 @@ test("Lid: Close the lid goes back to the closed box, and the lid opens again", 
   await page.locator("[data-lid-close]").click();
   await page.locator("[data-crate]").waitFor();
   assert.equal(await page.locator(".box-hero [data-inside]").count(), 0, "top view left the hero");
-  assert.equal(await page.locator("[data-inside]").count(), 1, "top view is below again");
+  assert.equal(await page.locator("[data-inside]").count(), 0, "top view is gone again");
   assert.equal(await page.locator("[data-lid-close]").count(), 0);
   await page.locator("button[data-lid]").click();
   await assertOpen(page);

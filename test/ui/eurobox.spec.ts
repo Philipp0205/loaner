@@ -41,7 +41,7 @@ for (const scheme of ["light", "dark"] as const) {
       assert.ok(await tile.getAttribute("data-item"), "the tile keeps data-item");
       assert.ok(await tile.locator("[data-insert-label] .name").textContent(), "the name sits on the label strip");
     }
-    await page.getByRole("button", { name: /2-person tent/ }).waitFor();
+    await page.locator("[data-shelf] button.tile[data-item]", { hasText: "2-person tent" }).waitFor();
 
     const look = await page.evaluate(() => {
       const root = document.documentElement;
