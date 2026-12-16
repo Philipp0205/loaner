@@ -3,6 +3,7 @@ import test from "node:test";
 import type { Page } from "playwright-core";
 import { useLoaner } from "./harness.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
+import { showInside } from "./show-inside.js";
 
 const loaner = useLoaner();
 
@@ -43,6 +44,7 @@ test("Box: create a box, add items into an insert and loose, and see them in the
   assert.ok(boxId.length > 5, "the hash names the new box");
   await call("POST", "/api/items", token, { name: "Tool case", boxId });
   await page.reload();
+  await showInside(page);
   await page.locator("[data-slot]", { hasText: "Tool case" }).waitFor();
 
   // Add item: preselected box, the Where select, one submit into an insert, then back on the box page.
@@ -54,6 +56,7 @@ test("Box: create a box, add items into an insert and loose, and see them in the
   await page.locator("#item-insert").selectOption({ label: "Tool case" });
   await addItemButton(page).click();
   await page.getByRole("heading", { level: 1, name: "Workshop" }).waitFor();
+  await showInside(page);
   await page.locator("[data-slot-holds]", { hasText: "Holds: Drill bits" }).waitFor();
 
   // Add and add another: a loose item, then the form starts over but keeps box and insert.
@@ -66,12 +69,13 @@ test("Box: create a box, add items into an insert and loose, and see them in the
   await page.locator("#item-insert").selectOption({ label: "Tool case" });
   await addItemButton(page).click();
   await page.getByRole("heading", { level: 1, name: "Workshop" }).waitFor();
+  await showInside(page);
   await page.locator("[data-slot-holds]", { hasText: "Holds: Drill bits, Screws" }).waitFor();
   assert.deepEqual((await page.locator("[data-slot] .slot-name").allTextContents()).sort(), ["Gloves", "Tool case"], "only top-level items in the top view");
   assert.match(await page.locator("[data-box-count]").textContent() ?? "", /^2 inserts/, "the header counts top-level items only");
 
   // The insert page lists what is inside and adds into it.
-  await page.locator("[data-slot]", { hasText: "Tool case" }).locator("[data-slot-open]").click();
+  await page.getByRole("button", { name: "Open Tool case" }).click();
   await page.locator("[data-inside-list] a", { hasText: "Drill bits" }).waitFor();
   assert.equal(await page.locator("[data-inside-list] a").count(), 2);
   await page.locator("[data-insert-add]").click();
@@ -80,7 +84,8 @@ test("Box: create a box, add items into an insert and loose, and see them in the
 
   // An item inside an insert names it.
   await page.goto(`${loaner.baseUrl}/app#/box/${boxId}`);
-  await page.locator("[data-slot]", { hasText: "Tool case" }).locator("[data-slot-open]").click();
+  await showInside(page);
+  await page.getByRole("button", { name: "Open Tool case" }).click();
   await page.locator("[data-inside-list] a", { hasText: "Screws" }).click();
   await page.locator("[data-in-insert]", { hasText: "In Tool case" }).waitFor();
 

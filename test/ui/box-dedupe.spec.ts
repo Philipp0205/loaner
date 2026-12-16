@@ -3,6 +3,7 @@ import test from "node:test";
 import { useLoaner } from "./harness.js";
 import { solidPng } from "./png.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
+import { showInside } from "./show-inside.js";
 
 const loaner = useLoaner();
 
@@ -27,6 +28,7 @@ test("an owner sees each insert once on the open box, with its photo, and can ta
   await skipWhatsNew(ctx);
   const page = await ctx.newPage();
   await page.goto(`${loaner.baseUrl}/app#/box/${box.id}`);
+  await showInside(page);
   await page.locator("[data-slot]").waitFor();
 
   assert.equal(await page.locator("[data-slot]").count(), 1);

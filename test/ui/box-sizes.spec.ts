@@ -3,6 +3,7 @@ import test from "node:test";
 import type { BrowserContext, Page } from "playwright-core";
 import { useLoaner } from "./harness.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
+import { showInside } from "./show-inside.js";
 
 const loaner = useLoaner();
 
@@ -80,8 +81,13 @@ test("Box sizes: front and top view follow the size, bins stay inside, the label
   const box = (await call("POST", "/api/boxes", token, { name: "Camping", size: "40x30x12" })).box;
   await fillBox(token, box.id, ["Tent", "Stove", "Lamp"]);
   await page.goto(app(`#/box/${box.id}`));
-  await page.locator("[data-slot]").first().waitFor();
+  await page.locator("[data-crate]").waitFor();
   assert.equal(await viewBox(page), "0 0 300 120.91", "a short crate frame ends under the picture");
+  const svg = await page.locator(".box-hero .crate-svg").boundingBox();
+  const edit = await page.locator("[data-box-title-edit]").boundingBox();
+  assert.ok(svg && edit && edit.x >= svg.x && edit.x + edit.width <= svg.x + svg.width + 0.5, "the label button is inside the crate width");
+  assert.ok(edit && svg && edit.y >= svg.y && edit.y + edit.height <= svg.y + svg.height + 0.5, "the label button is inside the crate height");
+  await showInside(page);
   const top = page.locator("[data-topdown]");
   assert.equal(await top.getAttribute("data-size"), "40x30x12");
   const frame = await top.boundingBox();
@@ -90,10 +96,6 @@ test("Box sizes: front and top view follow the size, bins stay inside, the label
     const b = await slot.boundingBox();
     assert.ok(b && frame && b.x >= frame.x && b.y >= frame.y && b.x + b.width <= frame.x + frame.width + 0.5 && b.y + b.height <= frame.y + frame.height + 0.5, "a bin is inside the frame");
   }
-  const svg = await page.locator(".box-hero .crate-svg").boundingBox();
-  const edit = await page.locator("[data-box-title-edit]").boundingBox();
-  assert.ok(svg && edit && edit.x >= svg.x && edit.x + edit.width <= svg.x + svg.width + 0.5, "the label button is inside the crate width");
-  assert.ok(edit && svg && edit.y >= svg.y && edit.y + edit.height <= svg.y + svg.height + 0.5, "the label button is inside the crate height");
   await ctx.close();
 });
 
@@ -122,7 +124,12 @@ test("Box sizes: a non default top view grows with its bins and the lid sits on 
   const box = (await call("POST", "/api/boxes", token, { name: "Narrow", size: "30x20x22" })).box;
   await fillBox(token, box.id, ["Tent", "Stove", "Lamp", "Rope"]);
   await page.goto(app(`#/box/${box.id}`));
-  await page.locator("[data-slot]").first().waitFor();
+  await page.locator("[data-crate]").waitFor();
+  const lid = await page.locator("[data-lid]").boundingBox();
+  const svg = await page.locator(".box-hero .crate-svg").boundingBox();
+  assert.ok(lid && svg && lid.width < svg.width * 0.6, `the lid is as narrow as the crate (${lid?.width} of ${svg?.width})`);
+  assert.ok(lid && svg && lid.y >= svg.y && lid.y + lid.height <= svg.y + svg.height * 0.4, "the lid is on the rim");
+  await showInside(page);
   const frame = await page.locator("[data-topdown]").boundingBox();
   assert.ok(frame);
   assert.equal(await page.locator("[data-slot]").count(), 4);
@@ -134,10 +141,6 @@ test("Box sizes: a non default top view grows with its bins and the lid sits on 
     assert.ok(s && l && l.y >= s.y - 0.5 && l.y + l.height <= s.y + s.height + 0.5, "the label is inside its slot");
     assert.ok(l && l.y >= frame.y && l.y + l.height <= frame.y + frame.height + 0.5, "the label is inside the frame");
   }
-  const lid = await page.locator("[data-lid]").boundingBox();
-  const svg = await page.locator(".box-hero .crate-svg").boundingBox();
-  assert.ok(lid && svg && lid.width < svg.width * 0.6, `the lid is as narrow as the crate (${lid?.width} of ${svg?.width})`);
-  assert.ok(lid && svg && lid.y >= svg.y && lid.y + lid.height <= svg.y + svg.height * 0.4, "the lid is on the rim");
   await ctx.close();
 });
 
@@ -146,9 +149,10 @@ test("Box sizes: an existing box keeps the default look", { timeout: 120_000 }, 
   const box = (await call("POST", "/api/boxes", token, { name: "Old box" })).box;
   await fillBox(token, box.id, ["Drill"]);
   await page.goto(app(`#/box/${box.id}`));
-  await page.locator("[data-slot]").waitFor();
+  await page.locator("[data-crate]").waitFor();
   assert.equal(await viewBox(page), "0 0 300 210");
   assert.equal(await page.locator(".box-hero .crate-svg g[transform]").count(), 0, "the default is not scaled");
+  await showInside(page);
   assert.equal(await page.locator("[data-topdown]").evaluate((el) => el.style.getPropertyValue("--td-ratio")), "", "no ratio on the default top view");
   await ctx.close();
 });

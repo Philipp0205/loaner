@@ -24,9 +24,9 @@ function back(box) {
 }
 
 /**
- * The open-box screen, #/box/:id. Everyone sees the crate header, the top-down view of the inserts they may see
- * and the loan history. A non-owner gets the sticky Borrow whole box bar. The owner keeps the management actions
- * below the top-down view.
+ * The box screen, #/box/:id. The crate front shows first, for everyone; tapping it opens the lid and shows the
+ * top-down view of the inserts they may see. The loan history follows. A non-owner gets the sticky Borrow whole
+ * box bar. The owner keeps the management actions below.
  */
 export async function renderBox(id, { borrow = false } = {}) {
   // The cellar is started together with the box so the owner does not pay a second round trip. We cannot
@@ -36,14 +36,12 @@ export async function renderBox(id, { borrow = false } = {}) {
   cellar.catch(() => {});
   const { box } = await api("GET", `/api/boxes/${id}`);
   const rerender = () => redraw(`#/box/${id}`);
-  const view = topDown(box, rerender);
   const hero = h("div", { class: "box-hero" });
-  const lidOpen = box.mine && isOpen(box.id);
-  if (lidOpen) hero.append(closeButton(box, rerender), view);
-  else fillHero(hero, box, view, rerender);
+  if (isOpen(box.id)) hero.append(closeButton(box, rerender), topDown(box, rerender));
+  else fillHero(hero, box, rerender);
   const head = h("div", { class: "box-head" }, h("button", { class: "link", type: "button", "data-back": "", onclick: () => back(box) }, "\u2190 Back"), hero);
   const title = h("div", { class: "box-title" });
-  const parts = [head, title, lidOpen ? null : view];
+  const parts = [head, title];
   showTitle(title, box);
   if (box.mine) {
     const { shelves } = await cellar;
@@ -62,26 +60,27 @@ export async function renderBox(id, { borrow = false } = {}) {
  * so it lines up with the drawn label, and the lid band does not reach the label slot. Tapping the lid swaps the
  * front for the top view.
  */
-function fillHero(hero, box, view, rerender) {
+function fillHero(hero, box, rerender) {
+  let opening = false;
   const front = crateFront(box);
   hero.append(front);
-  if (!box.mine) return;
   const p = palette(box.color, isDark());
   const flap = h("span", { class: "lid-flap", style: `background:linear-gradient(${p.hi},${p.top});border-color:${p.edge}` });
   const band = lidBand(box.size);
   const u = (n) => `calc(${n} * 1cqw / 3)`;
   const place = band ? `;--lid-left:${u(band.left)};--lid-top:${u(band.top)};--lid-width:${u(band.width)};--lid-height:${u(band.height)}` : "";
   const lid = h("button", { class: "lid", type: "button", "data-lid": "", "aria-label": COPY.lidOpen, style: place.slice(1) }, flap);
-  const swap = () => { setOpen(box.id); hero.replaceChildren(closeButton(box, rerender), view); };
-  let opening = false;
   const open = () => {
     if (opening) return;
     opening = true;
     lid.disabled = true;
+    // The top view is built only now, so a closed box does not fetch its insert thumbnails.
+    const view = topDown(box, rerender);
+    const swap = () => { setOpen(box.id); hero.replaceChildren(closeButton(box, rerender), view); };
     openLid({ lid, from: front, to: view, swap });
   };
   lid.onclick = open;
-  front.append(titleButton(box, rerender));
+  if (box.mine) front.append(titleButton(box, rerender));
   front.classList.add("tappable");
   front.addEventListener("click", (event) => { if (tapOpens(front, event.target)) open(); });
   hero.append(lid, h("p", { class: "muted small lid-hint", "data-lid-hint": "" }, COPY.lidHint));

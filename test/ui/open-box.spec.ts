@@ -3,6 +3,7 @@ import test from "node:test";
 import type { BrowserContext, Page } from "playwright-core";
 import { useLoaner } from "./harness.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
+import { showInside } from "./show-inside.js";
 
 const loaner = useLoaner();
 
@@ -51,6 +52,8 @@ test("Open box: Ben borrows Ana's whole box, Ana approves, hands over and gets i
   await ben.page.goto(`${loaner.baseUrl}/app#/box/${box.id}`);
   await ben.page.getByRole("heading", { level: 1, name: "Camping <i>box</i>" }).waitFor();
   const slots = ben.page.locator("[data-slot]");
+  assert.equal(await slots.count(), 0, "the inside waits for the lid");
+  await showInside(ben.page);
   await slots.first().waitFor();
   assert.deepEqual((await slots.locator(".slot-name").allTextContents()).sort(), ["Kocher", "Lampe", "Zelt"]);
   assert.equal(await ben.page.locator("[data-slot][data-state='out']").locator(".slot-line").innerText(), "out \u00b7 Jonas");
@@ -88,6 +91,7 @@ test("Open box: Ben borrows Ana's whole box, Ana approves, hands over and gets i
 
   // While it is out, Ben's box page shows every insert out, and the loan is in the box history.
   await ben.page.goto(`${loaner.baseUrl}/app#/box/${box.id}`);
+  await showInside(ben.page);
   await ben.page.locator("[data-slot][data-state='out']").first().waitFor();
   const lines = await ben.page.locator("[data-slot] .slot-line").allTextContents();
   assert.deepEqual(lines.sort(), ["out \u00b7 Ben", "out \u00b7 Ben", "out \u00b7 Jonas"]);
@@ -97,12 +101,14 @@ test("Open box: Ben borrows Ana's whole box, Ana approves, hands over and gets i
   await ana.page.locator("article[data-box-request][data-status='returned']").waitFor();
 
   await ben.page.reload();
+  await showInside(ben.page);
   await ben.page.locator("[data-slot][data-state='in']").first().waitFor();
   assert.deepEqual((await ben.page.locator("[data-slot][data-state='in'] .slot-name").allTextContents()).sort(), ["Lampe", "Zelt"]);
   assert.match(await ben.page.locator("[data-box-history]").innerText(), /Ben[\s\S]*Returned/);
 
   // Ana sees the private insert tagged and no sticky bar.
   await ana.page.goto(`${loaner.baseUrl}/app#/box/${box.id}`);
+  await showInside(ana.page);
   await ana.page.locator("[data-slot-private]").waitFor();
   assert.equal(await ana.page.locator("[data-borrow-box]").count(), 0);
   await ana.ctx.close();

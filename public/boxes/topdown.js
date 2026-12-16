@@ -15,10 +15,10 @@ function slotLine(insert) {
   return insert.slot && insert.slot.state === "out" ? COPY.slotOut(insert.slot.to.name) : COPY.slotIn;
 }
 
-/** The per-insert button: Borrow, Ask when it is out, or Open for the owner. Opens the insert page or its thread. */
+/** The per-insert button for people who may borrow: Borrow, or Ask when it is out. The owner has none (the picture opens it). */
 function slotButton(insert, box) {
   const out = insert.slot && insert.slot.state === "out";
-  if (box.mine || insert.mine === true) return h("button", { type: "button", "data-slot-open": insert.id, onclick: () => go(`#/item/${insert.id}`) }, COPY.openInsert);
+  if (box.mine || insert.mine === true) return null;
   if (out) return h("button", { type: "button", class: "slot-ask", "data-slot-ask": insert.id, onclick: () => go(`#/item/${insert.id}/messages`) }, COPY.ask);
   return h("button", { type: "button", class: "slot-borrow", "data-slot-borrow": insert.id, onclick: () => go(`#/item/${insert.id}`) }, COPY.borrow);
 }
@@ -33,10 +33,18 @@ function takeOutButton(insert, box, rerender) {
   return out;
 }
 
-/** The square top of a bin: the 480px thumbnail, or a tinted block with the first letter when there is no photo. */
+/**
+ * The square top of a bin: the 480px thumbnail, or a tinted block with the first letter when there is no photo.
+ * It is a button: tapping it opens the insert page.
+ */
 function binPhoto(insert) {
   const inner = insert.hasPhoto ? photoEl(insert, "slot-photo", true) : h("span", { class: "slot-letter", "aria-hidden": "true" }, placeholderLetter(insert.name));
-  return h("div", { class: `slot-ph${insert.hasPhoto ? "" : " empty"}`, ...(insert.hasPhoto ? {} : { "data-slot-placeholder": "" }) }, inner);
+  return h("div", {
+    class: `slot-ph${insert.hasPhoto ? "" : " empty"}`, role: "button", tabindex: "0", "data-slot-photo": insert.id,
+    "aria-label": COPY.openInsert(insert.name), ...(insert.hasPhoto ? {} : { "data-slot-placeholder": "" }),
+    onclick: () => go(`#/item/${insert.id}`),
+    onkeydown: (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); go(`#/item/${insert.id}`); } },
+  }, inner);
 }
 
 /** The label strip under the photo: name, state line, the short contents line, and the private tag for the owner. */

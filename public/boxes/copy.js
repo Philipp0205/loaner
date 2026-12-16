@@ -69,7 +69,7 @@ export const BOXES_COPY = {
   slotPrivate: "private",
   borrow: "Borrow",
   ask: "Ask",
-  openInsert: "Open",
+  openInsert: (name) => `Open ${name}`,
   historyHeading: "Loan history",
   historyEmpty: "Not lent out yet.",
   historyLine: (name, inserts) => `${name}, ${inserts === 1 ? "1 insert" : `${inserts} inserts`}`,

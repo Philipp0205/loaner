@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { signUp, useLoaner } from "./harness.js";
+import { showInside } from "./show-inside.js";
 
 const loaner = useLoaner();
 
@@ -27,6 +28,8 @@ test("a new group shows the Camping box with an Example tag, and opening it show
   assert.equal(await page.locator(".box-title [data-example-tag]").textContent(), "Example");
   assert.match(await page.locator("[data-example-hint]").innerText(), /Example box to show how Boxophil works/);
   const inserts = page.locator("[data-inside] [data-slot]");
+  assert.equal(await page.locator("[data-slot]").count(), 0, "closed: no inserts");
+  await showInside(page);
   assert.equal(await inserts.count(), 6);
   const text = await page.locator("[data-inside]").innerText();
   for (const name of ["Tent", "Sleeping bag", "Sleeping mats", "Camping stove", "Lamp", "Dishes"]) assert.ok(text.includes(name), name);

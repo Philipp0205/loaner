@@ -3,6 +3,7 @@ import test from "node:test";
 import jpeg from "jpeg-js";
 import { useLoaner } from "./harness.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
+import { showInside } from "./show-inside.js";
 
 const loaner = useLoaner();
 
@@ -32,6 +33,7 @@ test("photo bins: a photo insert shows a square thumbnail, one without shows the
   page.on("request", (request) => { if (/\/photos\/[^/]+\?thumb=1$/.test(request.url())) thumbs.push(request.url()); });
   await page.goto(`${loaner.baseUrl}/app#/mine`);
   await page.locator("section.cellar-shelf button.crate-tile[data-box]").click();
+  await showInside(page);
   await page.locator("[data-slot]").nth(1).waitFor();
 
   assert.equal(await page.locator("[data-slot]").count(), 2, "two bins");
