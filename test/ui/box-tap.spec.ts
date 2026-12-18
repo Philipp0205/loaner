@@ -58,8 +58,8 @@ test("Box tap: the closed page hides the inside; a tap on the crate body opens i
   assert.equal(await headings(page), 1, "open: one heading");
   assert.equal(await page.locator("[data-slot]", { hasText: "Tent" }).count(), 1);
   await page.reload();
-  await page.locator("[data-crate]").waitFor();
-  await assertClosed(page);
+  await page.locator(".box-hero [data-inside]").waitFor();
+  assert.equal(await page.locator("[data-crate]").count(), 0, "a reload keeps the lid open on the open route");
   await ctx.close();
 });
 

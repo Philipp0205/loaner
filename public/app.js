@@ -112,6 +112,7 @@ const ROUTES = [
   [/^#\/mine\/new\/in\/([^/]+)\/([^/]+)$/, "mine", (m) => renderItemForm(null, { boxId: m[1], insertId: m[2] }), 2],
   [/^#\/mine\/edit\/([^/]+)$/, "mine", (m) => renderItemForm(m[1]), 1],
   [/^#\/box\/([^/]+)$/, "mine", (m) => renderBox(m[1]), 1],
+  [/^#\/box\/([^/]+)\/open$/, "mine", (m) => renderBox(m[1], { open: true }), 1],
   [/^#\/box\/([^/]+)\/borrow$/, "mine", (m) => renderBox(m[1], { borrow: true }), 1],
   [/^#\/labels$/, "mine", () => renderLabels(null), 1],
   [/^#\/labels\/([^/]+)$/, "mine", (m) => renderLabels(m[1]), 2],
