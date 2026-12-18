@@ -44,12 +44,12 @@ async function seed(prefix: string) {
   return { owner, friend };
 }
 
-test("the tab bar is Cellar, Shared, Scan, Chat, You, and Scan is a raised accent button", { timeout: 90_000 }, async () => {
+test("the tab bar is Shared, Cellar, Scan, Chat, You, and Scan is a raised accent button", { timeout: 90_000 }, async () => {
   const { owner } = await seed("Bar");
   const { ctx, page } = await open(owner, "#/shelf");
 
   const labels = await page.locator(".ak-tabbar button").allInnerTexts();
-  assert.deepEqual(labels.map((text) => text.replace(/\d+/g, "").trim()), ["Cellar", "Shared", "Scan", "Chat", "You"]);
+  assert.deepEqual(labels.map((text) => text.replace(/\d+/g, "").trim()), ["Shared", "Cellar", "Scan", "Chat", "You"]);
 
   const icons = await page.locator(".ak-tabbar .ak-tab-icon").evaluateAll((els) => els.map((el) => ({ top: el.getBoundingClientRect().top, height: el.getBoundingClientRect().height })));
   assert.equal(icons.length, 5);
