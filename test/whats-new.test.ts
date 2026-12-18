@@ -103,7 +103,7 @@ test("the shipped changelog is newest first, well formed, and free of em dashes"
   const text = CHANGELOG.map((item) => [item.title, ...item.bullets].join(" ")).join(" ");
   assert.match(text, /€5/);
   assert.match(text, /You tab/);
-  assert.equal(CHANGELOG[0].date, "2026-12-16");
+  assert.equal(CHANGELOG[0].date, "2026-12-18");
 });
 
 test("the service worker is built on the kit worker at v65 and caches every kit and app file that index.html and landing.html load", () => {

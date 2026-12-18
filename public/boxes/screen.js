@@ -11,7 +11,7 @@ import { newInRoute } from "./add/pure.js";
 import { colorPicker, groupLend, sizePicker, transparentToggle } from "./form.js";
 import { exampleHint, exampleTag } from "./example.js";
 import { looseInserts, palette, slotCounts } from "./pure.js";
-import { isOpen, openLid, setOpen } from "./lid.js";
+import { closeLid, closedHash, markOpen, onOpenRoute, openHash, openLid } from "./lid.js";
 import { lidBand } from "./sizes.js";
 import { qrButton, titleButton } from "./title-edit.js";
 import { crateFront, isDark } from "./tile.js";
@@ -28,16 +28,17 @@ function back(box) {
  * top-down view of the inserts they may see. The loan history follows. A non-owner gets the sticky Borrow whole
  * box bar. The owner keeps the management actions below.
  */
-export async function renderBox(id, { borrow = false } = {}) {
+export async function renderBox(id, { borrow = false, open = false } = {}) {
   // The cellar is started together with the box so the owner does not pay a second round trip. We cannot
   // know yet whether the box is ours, so a borrower costs one small unused request; its result and its
   // failure are ignored. For the owner, awaiting the same promise below still surfaces a cellar error.
   const cellar = api("GET", "/api/cellar");
   cellar.catch(() => {});
   const { box } = await api("GET", `/api/boxes/${id}`);
-  const rerender = () => redraw(`#/box/${id}`);
+  // The open lid is its own route, so the redraw targets whichever of the two is on screen.
+  const rerender = () => redraw(onOpenRoute() ? openHash(id) : closedHash(id));
   const hero = h("div", { class: "box-hero" });
-  if (isOpen(box.id)) hero.append(closeButton(box, rerender), topDown(box, rerender));
+  if (open) hero.append(closeButton(), topDown(box, rerender));
   else fillHero(hero, box, rerender);
   const head = h("div", { class: "box-head" }, h("button", { class: "link", type: "button", "data-back": "", onclick: () => back(box) }, "\u2190 Back"), hero);
   const title = h("div", { class: "box-title" });
@@ -76,7 +77,7 @@ function fillHero(hero, box, rerender) {
     lid.disabled = true;
     // The top view is built only now, so a closed box does not fetch its insert thumbnails.
     const view = topDown(box, rerender);
-    const swap = () => { setOpen(box.id); hero.replaceChildren(closeButton(box, rerender), view); };
+    const swap = () => { markOpen(box.id); hero.replaceChildren(closeButton(), view); };
     openLid({ lid, from: front, to: view, swap });
   };
   lid.onclick = open;
@@ -92,9 +93,9 @@ function tapOpens(front, target) {
   return !(target instanceof Element && target.closest("[data-box-title-edit], input"));
 }
 
-/** Shuts the lid again: forgets the open state and redraws, which shows the closed crate and the top view below it. */
-function closeButton(box, rerender) {
-  return h("button", { class: "link lid-close", type: "button", "data-lid-close": "", onclick: () => { setOpen(null); rerender(); } }, COPY.lidClose);
+/** Shuts the lid: steps back to the closed route (see closeLid), which draws the crate front again. */
+function closeButton() {
+  return h("button", { class: "link lid-close", type: "button", "data-lid-close": "", onclick: closeLid }, COPY.lidClose);
 }
 
 /**

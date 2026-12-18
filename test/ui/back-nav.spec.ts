@@ -58,8 +58,10 @@ test("borrower: Shelf, box, item, then Back lands on the box and then the Shelf"
   await at(page, `#/item/${s.stove}`);
   await page.locator("h1", { hasText: "Stove" }).waitFor();
   await itemBack(page).click();
-  await at(page, `#/box/${s.box.id}`);
+  await at(page, `#/box/${s.box.id}/open`);
   await page.locator("[data-slot]").waitFor();
+  await boxBack(page).click();
+  await at(page, `#/box/${s.box.id}`);
   await boxBack(page).click();
   await at(page, "#/shelf");
   await page.locator(`button.crate-tile[data-box='${s.box.id}']`).waitFor();
@@ -94,8 +96,10 @@ test("owner: Cellar, box, item, then Back lands on the box and then the Cellar",
   await at(page, `#/item/${s.stove}`);
   await page.locator("h1", { hasText: "Stove" }).waitFor();
   await itemBack(page).click();
-  await at(page, `#/box/${s.box.id}`);
+  await at(page, `#/box/${s.box.id}/open`);
   await page.locator("[data-slot]").waitFor();
+  await boxBack(page).click();
+  await at(page, `#/box/${s.box.id}`);
   await boxBack(page).click();
   await at(page, "#/mine");
   await page.locator(`button.crate-tile[data-box='${s.box.id}']`).waitFor();
@@ -114,6 +118,8 @@ test("owner: a box on a second shelf and the loose box of a shelf go back the sa
   await at(page, `#/item/${s.stove}`);
   await page.locator("h1", { hasText: "Stove" }).waitFor();
   await itemBack(page).click();
+  await at(page, `#/box/${s.box.id}/open`);
+  await boxBack(page).click();
   await at(page, `#/box/${s.box.id}`);
   await boxBack(page).click();
   await at(page, "#/mine");
