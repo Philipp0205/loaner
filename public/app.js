@@ -50,7 +50,7 @@ AppKit.installPrompt.init({
 
 const root = document.getElementById("root");
 
-let currentTab = "mine";
+let currentTab = "shelf";
 // Set by a tap on a tab, so the next screen change is a plain switch with no slide.
 let tappedTab = false;
 
@@ -69,7 +69,7 @@ const bar = AppKit.tabbar({
     go(`#/${id}`);
   },
   onReselect: (id) => {
-    if ((location.hash || "#/mine") !== `#/${id}`) go(`#/${id}`);
+    if ((location.hash || "#/shelf") !== `#/${id}`) go(`#/${id}`);
   },
   scrollTopOnReselect: true,
   rememberScroll: true,
@@ -130,7 +130,7 @@ let serial = 0;
 let lastDepth = null;
 let titleHandle = null;
 let swipeHandle = null;
-let swipeParent = "#/mine";
+let swipeParent = "#/shelf";
 
 /** Shared state a screen draws from: who I am, the unread badge, my groups. */
 async function refreshShared() {
@@ -143,7 +143,7 @@ async function refreshShared() {
 const reloadAllowed = () =>
   canReload({
     typing: AppKit.sw.isTypingTarget(document.activeElement),
-    hash: location.hash || "#/mine",
+    hash: location.hash || "#/shelf",
     composerText: document.querySelector(".ak-room-input")?.value,
   });
 
@@ -169,7 +169,7 @@ const pull = createPullRefresh({
   refreshAll,
   refreshShared,
   updates,
-  hash: () => location.hash || "#/mine",
+  hash: () => location.hash || "#/shelf",
   onError: () => toast(REFRESH_COPY.failed, "error"),
 });
 
@@ -184,7 +184,7 @@ function dropNativeParts() {
 
 /** Edge swipe back, only while a screen is deeper than its tab root. It does nothing outside an installed app. */
 function setSwipe(depth, tab, parent) {
-  swipeParent = parent || `#/${tab || "mine"}`;
+  swipeParent = parent || `#/${tab || "shelf"}`;
   if (depth > 0 && !swipeHandle) {
     swipeHandle = AppKit.transition.swipeBack({ onBack: () => goBack(swipeParent) });
   } else if (depth === 0 && swipeHandle) {
@@ -232,7 +232,7 @@ async function show() {
   }
   startSync();
   startOfflineStatus();
-  const hash = location.hash || "#/mine";
+  const hash = location.hash || "#/shelf";
   // Old names (#/browse, #/cellar) are replaced by the new ones, so old links and alerts keep working.
   const renamed = aliasFor(hash);
   if (renamed) {
@@ -249,7 +249,7 @@ async function show() {
   }
   const found = ROUTES.map(([pattern, tab, view, depth]) => [pattern.exec(hash), tab, view, depth]).find(([match]) => match);
   if (!found) {
-    location.replace("#/mine");
+    location.replace("#/shelf");
     return;
   }
   const [match, tab, view, depth] = found;

@@ -9,8 +9,8 @@ import { NAV_COPY } from "../public/nav/copy.js";
 // @ts-expect-error plain browser module without types
 import { SCAN_TAB, TABS } from "../public/nav/tabs.js";
 
-test("the tab order is Cellar, Shared, Scan, Chat, You, with route ids kept and Scan in the middle", () => {
-  assert.deepEqual(TABS, [["mine", "Cellar"], ["shelf", "Shared"], ["scan", "Scan"], ["chat", "Chat"], ["you", "You"]]);
+test("the tab order is Shared, Cellar, Scan, Chat, You, with route ids kept and Scan in the middle", () => {
+  assert.deepEqual(TABS, [["shelf", "Shared"], ["mine", "Cellar"], ["scan", "Scan"], ["chat", "Chat"], ["you", "You"]]);
   assert.equal(TABS[Math.floor(TABS.length / 2)][0], SCAN_TAB);
 });
 
