@@ -16,6 +16,15 @@ const RAW = [
     ],
   },
   {
+    id: "2026-12-18-shared-first",
+    date: "2026-12-18",
+    title: "Shared comes first again",
+    bullets: [
+      "The app opens on Shared, the first tab on the left.",
+      "Your Cellar is the second tab.",
+    ],
+  },
+  {
     id: "2026-12-16-inside-on-open",
     date: "2026-12-16",
     title: "Open the box to see inside",

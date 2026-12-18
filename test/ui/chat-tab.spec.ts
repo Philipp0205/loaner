@@ -38,10 +38,10 @@ test("the tab bar has Chat and no Alerts, and the bell sits on every main tab", 
   const { ctx, page } = await open(ana, "#/shelf");
 
   const labels = await page.locator(".ak-tabbar button").allInnerTexts();
-  assert.deepEqual(labels.map((text) => text.replace(/\d+/g, "").trim()), ["Cellar", "Shared", "Scan", "Chat", "You"]);
+  assert.deepEqual(labels.map((text) => text.replace(/\d+/g, "").trim()), ["Shared", "Cellar", "Scan", "Chat", "You"]);
   assert.equal(await tab(page, "Alerts").count(), 0, "no Alerts tab");
 
-  for (const name of ["Cellar", "Shared", "Scan", "Chat", "You"]) {
+  for (const name of ["Shared", "Cellar", "Scan", "Chat", "You"]) {
     await tab(page, name).click();
     await h1(page, name).waitFor();
     assert.equal(await page.locator("[data-alerts-bell]").count(), 1, `the bell is on ${name}`);
@@ -140,11 +140,11 @@ test("the bell opens Alerts and Back returns to the tab it came from", { timeout
     await h1(page, name).waitFor();
   }
 
-  // A direct load of Alerts has nothing to go back to, so Back lands on the Cellar.
+  // A direct load of Alerts has nothing to go back to, so Back lands on Shared.
   await page.goto(`${loaner.baseUrl}/app#/alerts`);
   await h1(page, "Alerts").waitFor();
   await page.locator("#alerts-back").click();
-  await h1(page, "Cellar").waitFor();
+  await h1(page, "Shared").waitFor();
   await ctx.close();
 });
 

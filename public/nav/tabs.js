@@ -1,7 +1,7 @@
 /** The bottom tabs, left to right. Scan sits in the middle and is drawn raised (see SCAN_TAB and layout.css). Alerts is not a tab: it opens from the bell. */
 export const TABS = [
-  ["mine", "Cellar"],
   ["shelf", "Shared"],
+  ["mine", "Cellar"],
   ["scan", "Scan"],
   ["chat", "Chat"],
   ["you", "You"],
