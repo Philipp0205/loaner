@@ -3,7 +3,7 @@ import { all } from "../db.js";
 import { boxHistory } from "../history/store.js";
 import { itemView } from "../routes-items.js";
 import { HttpError, Reply, jsonBody, me, type Ctx, type Route } from "../types.js";
-import { longText, text } from "../validate.js";
+import { emojiValue, longText, text } from "../validate.js";
 import { BOX_COLORS, boxById, boxGroupIds, boxSharedWith, colorValue, createBox, deleteBox, groupBoxes, ownerGroupIds, updateBox, type BoxChanges, type BoxRow } from "./store.js";
 import { idOrNull, putInBox } from "./placement.js";
 import { sizeOf, sizeValue } from "./sizes.js";
@@ -35,6 +35,7 @@ export function boxView(ctx: Ctx, box: BoxRow, viewerId: string, inserts: Insert
     color: box.color,
     size: sizeOf(box.size),
     transparent: !!box.transparent,
+    emoji: box.emoji ?? null,
     lendable: !!box.lendable,
     example: !!box.is_example,
     mine: owner,
@@ -103,6 +104,7 @@ function changesFrom(ctx: Ctx, userId: string, body: Record<string, unknown>): B
   if ("size" in body) changes.size = sizeValue(body.size);
   const transparent = transparentValue(body);
   if (transparent !== undefined) changes.transparent = transparent;
+  if ("emoji" in body) changes.emoji = emojiValue(body.emoji);
   const lendable = lendableValue(body);
   if (lendable !== undefined) changes.lendable = lendable;
   if ("groupIds" in body) changes.groupIds = ownerGroupIds(ctx, userId, body.groupIds);
@@ -128,7 +130,8 @@ export function boxRoutes(): Route[] {
         const groupIds = "groupIds" in body ? ownerGroupIds(req.ctx, user.id, body.groupIds) : [];
         const size = "size" in body ? sizeValue(body.size) : undefined;
         const transparent = transparentValue(body);
-        const box = createBox(req.ctx, user.id, { name, color, lendable, groupIds, shelfId: body.shelfId, size, transparent });
+        const emoji = emojiValue(body.emoji);
+        const box = createBox(req.ctx, user.id, { name, color, lendable, groupIds, shelfId: body.shelfId, size, transparent, emoji });
         return new Reply(201, { box: boxView(req.ctx, box, user.id, []) });
       },
     },

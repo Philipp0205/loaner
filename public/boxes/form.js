@@ -2,7 +2,7 @@ import { api } from "../api.js";
 import { state } from "../state.js";
 import { busy, h } from "../util.js";
 import { BOXES_COPY as COPY } from "./copy.js";
-import { BOX_COLORS, boxLendFields, palette } from "./pure.js";
+import { BOX_COLORS, boxLendFields, firstEmoji, palette } from "./pure.js";
 import { DEFAULT_SIZE, lengthOfSize, shapePx, sizeInfo, sizeLengths, sizesOfLength, sizeText } from "./sizes.js";
 
 /**
@@ -76,6 +76,21 @@ export function sizePicker(selected, onPick = () => {}, group = "box-size") {
   return { node, value: () => chosen };
 }
 
+/**
+ * The optional label emoji: a short text field that keeps only the first emoji typed or pasted. `onPick(emoji)` runs
+ * when the field changes (leaving it), with "" for none. `value()` gives the emoji or "".
+ */
+export function emojiField(selected, onPick = () => {}, id = "box-emoji") {
+  const input = h("input", { type: "text", id, class: "emoji-input", "data-emoji-input": "", value: selected || "", maxlength: "16", autocomplete: "off", spellcheck: "false", "aria-label": COPY.emojiLabel, placeholder: COPY.emojiPlaceholder });
+  input.addEventListener("input", () => {
+    const first = firstEmoji(input.value);
+    if (first !== input.value) input.value = first;
+  });
+  input.addEventListener("change", () => onPick(input.value));
+  const node = h("div", { class: "stack" }, h("label", { class: "field" }, h("span", null, COPY.emojiLabel), input), h("p", { class: "hint" }, COPY.emojiHint));
+  return { node, value: () => input.value };
+}
+
 /** The Transparent box switch. `onPick(bool)` runs on a change, `value()` gives the state. */
 export function transparentToggle(selected, onPick = () => {}, id = "box-transparent") {
   const input = h("input", { type: "checkbox", id, "data-transparent-toggle": "", checked: !!selected });
@@ -108,16 +123,17 @@ export function newBoxForm(shelf, onDone, onCancel) {
   const sizes = sizePicker(DEFAULT_SIZE, () => {}, `new-box-size-${shelf.id}`);
   const lend = groupLend(null, `new-box-${shelf.id}`);
   const clear = transparentToggle(false, () => {}, `new-box-clear-${shelf.id}`);
+  const emoji = emojiField("", () => {}, `new-box-emoji-${shelf.id}`);
   const error = h("p", { class: "error-text", role: "alert" });
   const submit = h("button", { class: "primary", type: "submit" }, COPY.createBox);
   const form = h("form", { class: "stack box-form", "data-box-form": "" },
-    h("label", { class: "field" }, h("span", null, COPY.boxNameLabel), name), colors.node, sizes.node, clear.node, lend.node, error,
+    h("label", { class: "field" }, h("span", null, COPY.boxNameLabel), name), colors.node, sizes.node, clear.node, emoji.node, lend.node, error,
     h("div", { class: "shelf-actions" }, submit, h("button", { type: "button", onclick: onCancel }, COPY.cancel)));
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     busy(submit, async () => {
       try {
-        const { box } = await api("POST", "/api/boxes", { name: name.value, shelfId: shelf.id, color: colors.value(), size: sizes.value(), transparent: clear.value(), ...lend.values() });
+        const { box } = await api("POST", "/api/boxes", { name: name.value, shelfId: shelf.id, color: colors.value(), size: sizes.value(), transparent: clear.value(), emoji: emoji.value() || null, ...lend.values() });
         await onDone(box);
       } catch (e) {
         error.textContent = e.message;

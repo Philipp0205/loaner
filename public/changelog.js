@@ -16,6 +16,15 @@ const RAW = [
     ],
   },
   {
+    id: "2026-12-19-label-emoji",
+    date: "2026-12-19",
+    title: "Your own emoji on box labels",
+    bullets: [
+      "Give a box an emoji in its form. It sits in the middle of the QR code on the printed label.",
+      "The label no longer shows the Boxophil name.",
+    ],
+  },
+  {
     id: "2026-12-18-back-closes-lid",
     date: "2026-12-18",
     title: "Back closes the lid first",

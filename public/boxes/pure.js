@@ -36,6 +36,15 @@ export function palette(color, dark) {
   return set[color] || set.gray;
 }
 
+/** The first grapheme of typed text (a flag or a family counts as one), or "" for blank text. */
+export function firstEmoji(value) {
+  const text = String(value ?? "").trim();
+  if (!text) return "";
+  if (typeof Intl === "undefined" || !Intl.Segmenter) return [...text][0];
+  for (const part of new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text)) return part.segment;
+  return "";
+}
+
 /** Escapes text for use inside SVG text and attributes. Box names are user text. */
 export function escapeXml(value) {
   return String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);

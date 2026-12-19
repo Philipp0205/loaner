@@ -27,6 +27,20 @@ async function person(name: string): Promise<{ token: string; ctx: BrowserContex
 
 const sections = (page: Page) => page.locator("section.cellar-shelf");
 const names = (page: Page) => sections(page).locator("h2").allTextContents();
+/** Waits until the rendered shelf names match (the list redraws from a skeleton or a saved copy first), then asserts. */
+async function expectNames(page: Page, expected: string[]): Promise<void> {
+  await page
+    .waitForFunction(
+      (want) => {
+        const got = [...document.querySelectorAll("section.cellar-shelf h2")].map((h) => h.textContent);
+        return got.length === want.length && got.every((n, i) => n === want[i]);
+      },
+      expected,
+      { timeout: 10_000 },
+    )
+    .catch(() => {});
+  assert.deepEqual(await names(page), expected);
+}
 const section = (page: Page, name: string) => sections(page).filter({ has: page.getByRole("heading", { name, exact: true }) });
 
 test("the Cellar shows the default shelf and lets me create, rename, reorder and delete shelves", { timeout: 90_000 }, async () => {
@@ -34,7 +48,7 @@ test("the Cellar shows the default shelf and lets me create, rename, reorder and
   await page.goto(`${loaner.baseUrl}/app#/mine`);
   await page.getByRole("heading", { level: 1, name: "Cellar" }).waitFor();
   await sections(page).first().waitFor();
-  assert.deepEqual(await names(page), ["My shelf"]);
+  await expectNames(page, ["My shelf"]);
   assert.equal(await page.locator("[data-shelf-delete]").count(), 0, "the last shelf cannot be deleted");
   assert.equal(await page.getByText("Nothing on this shelf yet.").count(), 1);
   assert.equal(await page.locator(".ak-tabbar").getByRole("button", { name: "Cellar" }).count(), 1);
@@ -43,25 +57,25 @@ test("the Cellar shows the default shelf and lets me create, rename, reorder and
   await page.locator("[data-shelf-name]").fill("Garage");
   await page.getByRole("button", { name: "Create shelf" }).click();
   await section(page, "Garage").waitFor();
-  assert.deepEqual(await names(page), ["My shelf", "Garage"]);
+  await expectNames(page, ["My shelf", "Garage"]);
 
   const garage = sections(page).nth(1);
   await garage.getByRole("button", { name: "Rename" }).click();
   await garage.locator("[data-shelf-name]").fill("Cellar room");
   await garage.getByRole("button", { name: "Save" }).click();
   await section(page, "Cellar room").waitFor();
-  assert.deepEqual(await names(page), ["My shelf", "Cellar room"]);
+  await expectNames(page, ["My shelf", "Cellar room"]);
 
   await section(page, "Cellar room").getByRole("button", { name: "Move up" }).click();
   await page.waitForFunction(() => document.querySelector("section.cellar-shelf h2")?.textContent === "Cellar room");
-  assert.deepEqual(await names(page), ["Cellar room", "My shelf"]);
+  await expectNames(page, ["Cellar room", "My shelf"]);
   assert.equal(await section(page, "Cellar room").getByRole("button", { name: "Move up" }).isDisabled(), true, "the top shelf cannot go higher");
   await section(page, "Cellar room").getByRole("button", { name: "Move down" }).click();
   await page.waitForFunction(() => document.querySelector("section.cellar-shelf h2")?.textContent === "My shelf");
 
   await section(page, "Cellar room").getByRole("button", { name: "Delete" }).click();
   await section(page, "Cellar room").waitFor({ state: "detached" });
-  assert.deepEqual(await names(page), ["My shelf"]);
+  await expectNames(page, ["My shelf"]);
   assert.equal(await page.locator("[data-shelf-delete]").count(), 0);
   await ctx.close();
 });

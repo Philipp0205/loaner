@@ -1,5 +1,6 @@
-// A small QR code generator (ISO/IEC 18004): byte mode, error correction level M, versions 1 to 10.
+// A small QR code generator (ISO/IEC 18004): byte mode, error correction level M or H, versions 1 to 10.
 // No dependency. qrMatrix() returns a boolean matrix (true is a dark module); qrSvg() draws it.
+// Level H survives about 30% damage, which is what lets a label put an emoji over the middle of the code.
 
 /** Per version at level M: [EC codewords per block, group 1 blocks, group 1 data codewords, group 2 blocks, group 2 data codewords]. */
 export const EC_M = [
@@ -7,6 +8,23 @@ export const EC_M = [
   [10, 1, 16, 0, 0], [16, 1, 28, 0, 0], [26, 1, 44, 0, 0], [18, 2, 32, 0, 0], [24, 2, 43, 0, 0],
   [16, 4, 27, 0, 0], [18, 4, 31, 0, 0], [22, 2, 38, 2, 39], [22, 3, 36, 2, 37], [26, 4, 43, 1, 44],
 ];
+
+/** The same table at level H. */
+export const EC_H = [
+  null,
+  [17, 1, 9, 0, 0], [28, 1, 16, 0, 0], [22, 2, 13, 0, 0], [16, 4, 9, 0, 0], [22, 2, 11, 2, 12],
+  [28, 4, 15, 0, 0], [26, 4, 13, 1, 14], [26, 4, 14, 2, 15], [24, 4, 12, 4, 13], [28, 6, 15, 2, 16],
+];
+
+const EC_TABLES = { M: EC_M, H: EC_H };
+/** The two format bits of each level. */
+const LEVEL_BITS = { M: 0b00, H: 0b10 };
+
+function table(level) {
+  const found = EC_TABLES[level];
+  if (!found) throw new RangeError(`Unknown error correction level ${level}.`);
+  return found;
+}
 
 /** Alignment pattern center coordinates per version (versions 2 to 10 have them; version 1 has none). */
 const ALIGN = [null, [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]];
@@ -19,21 +37,21 @@ export function moduleCount(version) {
   return 17 + 4 * version;
 }
 
-/** Data codewords (before error correction) a version holds at level M. */
-export function dataCapacity(version) {
-  const [, g1, d1, g2, d2] = EC_M[version];
+/** Data codewords (before error correction) a version holds at a level (M unless told otherwise). */
+export function dataCapacity(version, level = "M") {
+  const [, g1, d1, g2, d2] = table(level)[version];
   return g1 * d1 + g2 * d2;
 }
 
 /** Bytes of text a version holds in byte mode: the mode (4 bits) and the count (8 bits, 16 from version 10) come off the top. */
-export function byteCapacity(version) {
-  return dataCapacity(version) - (version < 10 ? 2 : 3);
+export function byteCapacity(version, level = "M") {
+  return dataCapacity(version, level) - (version < 10 ? 2 : 3);
 }
 
 /** The smallest version that holds this many bytes, else an error. This is the automatic version choice. */
-export function chooseVersion(byteLength) {
-  for (let v = MIN_VERSION; v <= MAX_VERSION; v += 1) if (byteLength <= byteCapacity(v)) return v;
-  throw new RangeError("That text is too long for a QR code here (213 bytes at most).");
+export function chooseVersion(byteLength, level = "M") {
+  for (let v = MIN_VERSION; v <= MAX_VERSION; v += 1) if (byteLength <= byteCapacity(v, level)) return v;
+  throw new RangeError(`That text is too long for a QR code here (${byteCapacity(MAX_VERSION, level)} bytes at most).`);
 }
 
 // ---- GF(256) with the QR polynomial x^8 + x^4 + x^3 + x^2 + 1 (0x11D) ----
@@ -90,7 +108,7 @@ export function rsEncode(data, degree) {
 // ---- Codewords ----
 
 /** The data codewords for these bytes: mode 0100, count, bytes, terminator, then pad bytes 0xEC and 0x11. */
-export function dataCodewords(bytes, version) {
+export function dataCodewords(bytes, version, level = "M") {
   const bits = [];
   const put = (value, count) => {
     for (let i = count - 1; i >= 0; i -= 1) bits.push((value >>> i) & 1);
@@ -98,18 +116,18 @@ export function dataCodewords(bytes, version) {
   put(0b0100, 4);
   put(bytes.length, version < 10 ? 8 : 16);
   for (const byte of bytes) put(byte, 8);
-  const total = dataCapacity(version) * 8;
+  const total = dataCapacity(version, level) * 8;
   put(0, Math.min(4, total - bits.length));
   while (bits.length % 8) bits.push(0);
   const out = [];
   for (let i = 0; i < bits.length; i += 8) out.push(parseInt(bits.slice(i, i + 8).join(""), 2));
-  for (let pad = 0xec; out.length < dataCapacity(version); pad ^= 0xec ^ 0x11) out.push(pad);
+  for (let pad = 0xec; out.length < dataCapacity(version, level); pad ^= 0xec ^ 0x11) out.push(pad);
   return out;
 }
 
 /** Splits the data into blocks, adds each block's error correction, then interleaves data and then EC codewords. */
-export function interleave(data, version) {
-  const [ecLen, g1, d1, g2, d2] = EC_M[version];
+export function interleave(data, version, level = "M") {
+  const [ecLen, g1, d1, g2, d2] = table(level)[version];
   const blocks = [];
   let at = 0;
   for (let i = 0; i < g1 + g2; i += 1) {
@@ -127,9 +145,9 @@ export function interleave(data, version) {
 
 // ---- Format and version information ----
 
-/** The 15 format bits for level M and a mask: 5 data bits, 10 BCH bits (generator 0x537), XOR 0x5412. */
-export function formatBits(mask) {
-  const data = mask; // level M is 00, so the 5 data bits are 00 followed by the 3 mask bits
+/** The 15 format bits for a level (M unless told otherwise) and a mask: 5 data bits, 10 BCH bits (generator 0x537), XOR 0x5412. */
+export function formatBits(mask, level = "M") {
+  const data = (LEVEL_BITS[level] << 3) | mask; // the 2 level bits, then the 3 mask bits
   let rem = data;
   for (let i = 0; i < 10; i += 1) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
   return ((data << 10) | rem) ^ 0x5412;
@@ -147,7 +165,7 @@ export function versionBits(version) {
 const bit = (value, i) => ((value >>> i) & 1) !== 0;
 
 /** A grid with the function patterns drawn: finders, timing, alignment, dark module and reserved format and version areas. */
-function newGrid(version) {
+function newGrid(version, level) {
   const size = moduleCount(version);
   const modules = Array.from({ length: size }, () => new Array(size).fill(false));
   const isFunction = Array.from({ length: size }, () => new Array(size).fill(false));
@@ -176,14 +194,14 @@ function newGrid(version) {
     for (let dy = -2; dy <= 2; dy += 1) for (let dx = -2; dx <= 2; dx += 1) set(cx + dx, cy + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
   }));
   const grid = { size, modules, isFunction, set };
-  drawFormat(grid, 0);
+  drawFormat(grid, 0, level);
   if (version >= 7) drawVersion(grid, version);
   return grid;
 }
 
 /** Writes the format bits for a mask into both copies and the always-dark module. */
-function drawFormat({ size, set }, mask) {
-  const bits = formatBits(mask);
+function drawFormat({ size, set }, mask, level) {
+  const bits = formatBits(mask, level);
   for (let i = 0; i <= 5; i += 1) set(8, i, bit(bits, i));
   set(8, 7, bit(bits, 6));
   set(8, 8, bit(bits, 7));
@@ -295,24 +313,26 @@ export function penalty(modules) {
 /**
  * The QR code for a text as a boolean matrix (true is dark), without the quiet zone. The version is the smallest
  * that fits; the mask is the one with the lowest penalty unless `options.mask` (0 to 7) forces one, which tests use.
+ * `options.level` is "M" (the default) or "H".
  */
 export function qrMatrix(text, options = {}) {
   const bytes = Array.from(new TextEncoder().encode(String(text)));
-  const version = options.version ?? chooseVersion(bytes.length);
-  if (bytes.length > byteCapacity(version)) throw new RangeError("That text does not fit this QR version.");
-  const grid = newGrid(version);
-  placeData(grid, interleave(dataCodewords(bytes, version), version));
+  const level = options.level ?? "M";
+  const version = options.version ?? chooseVersion(bytes.length, level);
+  if (bytes.length > byteCapacity(version, level)) throw new RangeError("That text does not fit this QR version.");
+  const grid = newGrid(version, level);
+  placeData(grid, interleave(dataCodewords(bytes, version, level), version, level));
   let best = null;
   const masks = options.mask === undefined ? [0, 1, 2, 3, 4, 5, 6, 7] : [options.mask];
   for (const mask of masks) {
     applyMask(grid, mask);
-    drawFormat(grid, mask);
+    drawFormat(grid, mask, level);
     const score = penalty(grid.modules);
     if (!best || score < best.score) best = { score, mask };
     applyMask(grid, mask);
   }
   applyMask(grid, best.mask);
-  drawFormat(grid, best.mask);
+  drawFormat(grid, best.mask, level);
   return grid.modules.map((row) => row.slice());
 }
 
@@ -337,7 +357,46 @@ export function qrSvg(matrix, quiet = 4) {
   return `<svg class="qr-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="${size}" height="${size}" fill="#fff"/><path d="${svgPath(matrix, quiet)}" fill="#000"/></svg>`;
 }
 
-/** The QR code for a text as a ready SVG string. */
-export function qrSvgFor(text) {
-  return qrSvg(qrMatrix(text));
+/** Share of the code's width a centre cover may take. At level H a square this size is far inside what error correction repairs. */
+export const COVER_SHARE = 0.2;
+
+/**
+ * The centre cover for a matrix, in modules without the quiet zone: the largest odd side that is at most 20% of the
+ * width (odd, so it sits exactly in the middle of an odd-sized code), and the position of its top left corner.
+ */
+export function coverRect(size) {
+  let side = Math.floor(size * COVER_SHARE);
+  if (side % 2 === 0) side -= 1;
+  side = Math.max(side, 1);
+  return { x: (size - side) / 2, y: (size - side) / 2, side };
+}
+
+/** Escapes text for an SVG text node. */
+function escapeText(value) {
+  return String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+}
+
+/** The SVG for the centre mark: a white rounded square over the middle modules with the emoji on it. */
+function coverSvg(matrix, quiet, emoji) {
+  const { x, y, side } = coverRect(matrix.length);
+  const left = x + quiet;
+  const top = y + quiet;
+  const font = (side * 0.72).toFixed(2);
+  return `<rect class="qr-cover" x="${left}" y="${top}" width="${side}" height="${side}" rx="${(side * 0.22).toFixed(2)}" fill="#fff"/>`
+    + `<text class="qr-emoji" x="${left + side / 2}" y="${top + side / 2}" font-size="${font}" text-anchor="middle" dominant-baseline="central" font-family="'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif">${escapeText(emoji)}</text>`;
+}
+
+/** Like qrSvg, with an emoji on a white rounded cover in the middle when `emoji` is not empty. */
+export function qrSvgWithEmoji(matrix, emoji, quiet = 4) {
+  const svg = qrSvg(matrix, quiet);
+  if (!emoji) return svg;
+  return svg.replace("</svg>", `${coverSvg(matrix, quiet, emoji)}</svg>`);
+}
+
+/**
+ * The QR code for a text as a ready SVG string, at error correction level H. With an emoji, a small white square in the
+ * middle holds it; without one the code is drawn plain.
+ */
+export function qrSvgFor(text, emoji = null) {
+  return qrSvgWithEmoji(qrMatrix(text, { level: "H" }), emoji);
 }
