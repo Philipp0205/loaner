@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import jsQRModule from "jsqr";
 import {
-  EC_M, MASKS, byteCapacity, chooseVersion, dataCapacity, formatBits, generatorExponents, moduleCount, penalty, qrMatrix, qrSvg, rsEncode, svgPath, versionBits,
+  EC_H, EC_M, MASKS, coverRect, byteCapacity, chooseVersion, dataCapacity, formatBits, generatorExponents, moduleCount, penalty, qrMatrix, qrSvg, qrSvgWithEmoji, rsEncode, svgPath, versionBits,
 // @ts-expect-error plain browser module without types
 } from "../public/labels/qr.js";
+
+// jsqr ships CommonJS with a default export, so under Node16 the import is the module object at type level.
+const jsQR = ((jsQRModule as unknown as { default?: typeof jsQRModule }).default ?? jsQRModule) as unknown as (data: Uint8ClampedArray, width: number, height: number) => { data: string } | null;
 
 const bits = (value: number, length: number) => value.toString(2).padStart(length, "0");
 
@@ -41,8 +45,8 @@ test("version information for versions 7 to 10 matches the standard table", () =
 test("sizes and capacities per version at level M", () => {
   const versions = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
   assert.deepEqual(versions.map(moduleCount), [21, 25, 29, 33, 37, 41, 45, 49, 53, 57]);
-  assert.deepEqual(versions.map(dataCapacity), [16, 28, 44, 64, 86, 108, 124, 154, 182, 216]);
-  assert.deepEqual(versions.map(byteCapacity), [14, 26, 42, 62, 84, 106, 122, 152, 180, 213]);
+  assert.deepEqual(versions.map((v) => dataCapacity(v)), [16, 28, 44, 64, 86, 108, 124, 154, 182, 216]);
+  assert.deepEqual(versions.map((v) => byteCapacity(v)), [14, 26, 42, 62, 84, 106, 122, 152, 180, 213]);
   const total = (v: number) => {
     const [ec, g1, , g2] = EC_M[v]!;
     return dataCapacity(v) + ec * (g1 + g2);
@@ -234,4 +238,82 @@ test("svg: one path with a 4 module quiet zone, white background and black modul
   assert.equal(filled.reduce((sum, run) => sum + Number(run[3]), 0), dark, "every dark module is drawn once");
   assert.ok(filled.every((run) => Number(run[1]) >= 4 && Number(run[2]) >= 4), "nothing in the quiet zone");
   assert.ok(!svg.includes("\u2014"));
+});
+
+test("format information for level H, masks 0 to 7, matches the standard table", () => {
+  const table = ["001011010001001", "001001110111110", "001110011100111", "001100111010000", "000011101100010", "000001001010101", "000110100001100", "000100000111011"];
+  table.forEach((expected, mask) => assert.equal(bits(formatBits(mask, "H"), 15), expected, `mask ${mask}`));
+});
+
+test("level H: sizes, capacities and the label URL stays in a small version", () => {
+  const versions = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  assert.deepEqual(versions.map((v) => dataCapacity(v, "H")), [9, 16, 26, 36, 46, 60, 66, 86, 100, 122]);
+  const total = (v: number) => {
+    const [ec, g1, , g2] = EC_H[v]!;
+    return dataCapacity(v, "H") + ec * (g1 + g2);
+  };
+  assert.deepEqual(versions.map(total), [26, 44, 70, 100, 134, 172, 196, 242, 292, 346], "same codewords per version as level M");
+  assert.equal(chooseVersion(0, "H"), 1);
+  assert.throws(() => chooseVersion(byteCapacity(10, "H") + 1, "H"), RangeError);
+  const url = "http://127.0.0.1:34567/app#/b/AbCdEfGhIjKlMnOpQrStUvWxYz012345";
+  assert.ok(qrMatrix(url, { level: "H" }).length <= moduleCount(7));
+});
+
+/** Draws a matrix as RGBA pixels: white background, 4 module quiet zone, black modules, `scale` pixels per module. */
+function render(matrix: Matrix, scale: number, mark?: (set: (x: number, y: number, value: number) => void, left: number, top: number, side: number) => void) {
+  const quiet = 4;
+  const size = (matrix.length + quiet * 2) * scale;
+  const data = new Uint8ClampedArray(size * size * 4).fill(255);
+  const set = (x: number, y: number, value: number) => data.set([value, value, value, 255], (y * size + x) * 4);
+  matrix.forEach((row, y) => row.forEach((dark, x) => {
+    if (!dark) return;
+    for (let dy = 0; dy < scale; dy += 1) for (let dx = 0; dx < scale; dx += 1) set((x + quiet) * scale + dx, (y + quiet) * scale + dy, 0);
+  }));
+  if (mark) {
+    const { x, y, side } = coverRect(matrix.length);
+    mark(set, (x + quiet) * scale, (y + quiet) * scale, side * scale);
+  }
+  return { data, size };
+}
+
+/** The label cover: a white square over the middle with a dark disc on it, standing in for an emoji. */
+function cover(set: (x: number, y: number, value: number) => void, left: number, top: number, side: number) {
+  for (let y = 0; y < side; y += 1) for (let x = 0; x < side; x += 1) set(left + x, top + y, 255);
+  const c = side / 2;
+  for (let y = 0; y < side; y += 1) for (let x = 0; x < side; x += 1) if ((x - c) ** 2 + (y - c) ** 2 < (side * 0.36) ** 2) set(left + x, top + y, 0);
+}
+
+test("the cover is centred, at most 20% of the width, and the H code still decodes with it (jsQR)", () => {
+  const urls = [
+    "http://127.0.0.1:34567/app#/b/AbCdEfGhIjKlMnOpQrStUvWxYz012345",
+    "https://www.loanso.me/app#/b/Zy9XwVuTsRqPoNmLkJiHgFeDcBa-_0123456",
+    "https://example.org/app#/b/short1234567890AB",
+  ];
+  for (const url of urls) {
+    const matrix: Matrix = qrMatrix(url, { level: "H" });
+    const { x, y, side } = coverRect(matrix.length);
+    assert.ok(side >= 1 && side / matrix.length <= 0.2, `${side} of ${matrix.length} modules`);
+    assert.equal(x, y);
+    assert.equal(x * 2 + side, matrix.length, "centred");
+    for (const scale of [4, 8]) {
+      const plain = render(matrix, scale);
+      assert.equal(jsQR(plain.data, plain.size, plain.size)?.data, url, `plain, ${scale}px per module`);
+      const covered = render(matrix, scale, cover);
+      assert.equal(jsQR(covered.data, covered.size, covered.size)?.data, url, `covered, ${scale}px per module`);
+    }
+  }
+});
+
+test("svg with an emoji: a white rounded cover and the emoji in the middle, plain svg without one", () => {
+  const m: Matrix = qrMatrix("https://example.org/app#/b/short1234567890AB", { level: "H" });
+  const plain = qrSvgWithEmoji(m, "");
+  assert.equal(plain, qrSvg(m));
+  assert.ok(!plain.includes("<text") && !plain.includes("qr-cover"));
+  const svg = qrSvgWithEmoji(m, "\u{1F3D5}\uFE0F");
+  const { x, side } = coverRect(m.length);
+  assert.match(svg, new RegExp(`<rect class="qr-cover" x="${x + 4}" y="${x + 4}" width="${side}" height="${side}" rx="[\\d.]+" fill="#fff"/>`));
+  assert.equal((svg.match(/<text /g) ?? []).length, 1);
+  assert.ok(svg.includes("\u{1F3D5}\uFE0F"));
+  assert.ok(svg.endsWith("</svg>"));
+  assert.ok(qrSvgWithEmoji(m, "<b>").includes("&lt;b&gt;"), "text is escaped");
 });

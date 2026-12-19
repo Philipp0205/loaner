@@ -85,6 +85,21 @@ export function categoryValue(value: unknown): string | null {
   return value;
 }
 
+export const MAX_EMOJI_CODE_POINTS = 16;
+
+/** A box emoji: one grapheme (a ZWJ family or a flag counts as one). Empty or null clears it, so the result is a string or null. */
+export function emojiValue(value: unknown): string | null {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== "string") throw new HttpError(400, "emoji must be text");
+  const trimmed = value.trim();
+  if (trimmed === "") return null;
+  if ([...trimmed].length > MAX_EMOJI_CODE_POINTS || [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(trimmed)].length > 1) {
+    throw new HttpError(400, "emoji must be a single emoji");
+  }
+  if (/\p{Cc}/u.test(trimmed)) throw new HttpError(400, "emoji must be a single emoji");
+  return trimmed;
+}
+
 export function date(value: unknown, label: string): string {
   if (typeof value !== "string" || !isCalendarDate(value)) throw new HttpError(400, `${label} must be a date as YYYY-MM-DD`);
   return value;

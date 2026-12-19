@@ -20,7 +20,6 @@ export const LABELS_COPY = {
   nothingTicked: "Tick at least one box to print its label.",
   noBoxes: "You have no boxes yet. Make a box in the Cellar first.",
   count: (n) => (n === 1 ? "1 sticker" : `${n} stickers`),
-  brand: "Boxophil",
   colorChip: (name) => `${name} crate`,
   // Cellar and Shelf
   printLabels: "Print labels",
