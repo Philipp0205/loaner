@@ -69,22 +69,22 @@ export function afterClose(control, fn) {
 }
 
 /** A node holding a label's QR code. The SVG is built from numbers only, so it is safe to insert as HTML. */
-function qrNode(url, className = "qr") {
+function qrNode(url, emoji, className = "qr") {
   const holder = h("span", { class: className, "data-qr": "" });
-  holder.innerHTML = qrSvgFor(url);
+  holder.innerHTML = qrSvgFor(url, emoji);
   return holder;
 }
 
-/** One sticker: QR, box name large, the short code small and quiet, a crate color chip and the app name. */
+/** One sticker: QR, box name large, the short code small and quiet and a crate color chip. */
 function sticker(box, label) {
   const chip = h("span", { class: "sticker-chip", "data-color": box.color, role: "img", "aria-label": COPY.colorChip(box.color) });
   chip.style.background = palette(box.color, false).mid;
   return h("article", { class: "sticker", "data-sticker": box.id },
-    qrNode(label.url, "sticker-qr"),
+    qrNode(label.url, box.emoji, "sticker-qr"),
     h("div", { class: "sticker-text" },
       h("div", { class: "sticker-name" }, box.name),
       h("div", { class: "sticker-code", "data-sticker-code": "" }, label.code),
-      h("div", { class: "sticker-foot" }, chip, h("span", { class: "sticker-brand" }, COPY.brand))));
+      h("div", { class: "sticker-foot" }, chip)));
 }
 
 /**
@@ -97,7 +97,7 @@ export async function openLabelSheet(box) {
   const qr = h("div", { class: "label-qr" });
   const code = h("p", { class: "label-code", "data-label-code": "" });
   const show = (next) => {
-    qr.replaceChildren(qrNode(next.url));
+    qr.replaceChildren(qrNode(next.url, box.emoji));
     code.textContent = COPY.code(next.code);
     qr.dataset.token = next.token;
   };

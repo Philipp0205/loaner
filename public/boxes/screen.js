@@ -8,7 +8,7 @@ import { toastSaved } from "../offline/status.js";
 import { busy, h, toast } from "../util.js";
 import { BOXES_COPY as COPY } from "./copy.js";
 import { newInRoute } from "./add/pure.js";
-import { colorPicker, groupLend, sizePicker, transparentToggle } from "./form.js";
+import { colorPicker, emojiField, groupLend, sizePicker, transparentToggle } from "./form.js";
 import { exampleHint, exampleTag } from "./example.js";
 import { looseInserts, palette, slotCounts } from "./pure.js";
 import { closeLid, closedHash, markOpen, onOpenRoute, openHash, openLid } from "./lid.js";
@@ -164,6 +164,11 @@ function actionsSection(box, shelves, rerender) {
     toast(COPY.transparentChanged);
     await rerender();
   }, "box-page-transparent");
+  const emoji = emojiField(box.emoji, async (value) => {
+    await api("PATCH", `/api/boxes/${box.id}`, { emoji: value || null });
+    toast(COPY.emojiChanged);
+    await rerender();
+  }, "box-page-emoji");
   const shelfSelect = h("select", { id: "box-shelf", "data-box-shelf": "" }, shelves.map((s) => h("option", { value: s.id }, s.name)));
   shelfSelect.value = box.shelfId;
   shelfSelect.addEventListener("change", async () => {
@@ -194,6 +199,7 @@ function actionsSection(box, shelves, rerender) {
     colors.node,
     sizes.node,
     clear.node,
+    emoji.node,
     qrButton(box),
     h("label", { class: "field" }, h("span", null, COPY.shelfLabel), shelfSelect),
     lend.node, error, saveLend, del);

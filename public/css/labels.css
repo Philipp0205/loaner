@@ -7,6 +7,7 @@
 .label-qr .qr { display: inline-block; width: min(70vw, 260px); }
 .label-code { font-size: var(--fs-lg); font-weight: 700; letter-spacing: 0.08em; margin: var(--s2) 0; }
 .qr-svg { display: block; width: 100%; height: auto; }
+.emoji-input { width: 4.5em; text-align: center; font-size: var(--fs-lg); }
 
 /* The sticker sheet: stacked and fluid on screen, an exact A4 grid on paper */
 .label-ticks { margin: 0 0 var(--s3); }
