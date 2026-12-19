@@ -50,15 +50,21 @@ export function sizePicker(selected, onPick = () => {}, group = "box-size") {
   let shown = lengthOfSize(chosen);
   const pick = (id) => {
     chosen = id;
+    drawHint();
     onPick(id);
   };
   const cards = h("div", { class: "size-cards", role: "group", "aria-label": COPY.sizeHeightGroup, "data-size-options": "" });
   const hint = h("p", { class: "hint size-current", "data-size-current": "" });
+  // The hint names the chosen size while the shown length differs from the chosen one, and is hidden otherwise.
+  const drawHint = () => {
+    const apart = lengthOfSize(chosen) !== shown;
+    hint.textContent = apart ? COPY.sizeCurrent(sizeText(chosen)) : "";
+    hint.classList.toggle("hidden", !apart);
+  };
   // Redraws the four cards for the shown length and the hint.
   const draw = () => {
     cards.replaceChildren(...sizesOfLength(shown).map((s) => sizeOption(s, chosen, group, pick)));
-    hint.textContent = lengthOfSize(chosen) === shown ? "" : COPY.sizeCurrent(sizeText(chosen));
-    hint.classList.toggle("hidden", lengthOfSize(chosen) === shown);
+    drawHint();
   };
   const show = (key) => {
     shown = key;
@@ -67,7 +73,6 @@ export function sizePicker(selected, onPick = () => {}, group = "box-size") {
   const bar = h("div", { class: "size-segs", role: "group", "aria-label": COPY.sizeLengthGroup }, sizeLengths().map((key) => lengthSegment(key, shown, group, show)));
   draw();
   const node = h("fieldset", { class: "size-picker", "data-size-picker": "" }, h("legend", null, COPY.sizeLegend), bar, cards, hint);
-  // A pick on a card keeps its length shown, so the hint stays hidden after a pick.
   return { node, value: () => chosen };
 }
 

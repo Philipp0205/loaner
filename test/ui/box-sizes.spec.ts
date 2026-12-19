@@ -156,3 +156,40 @@ test("Box sizes: an existing box keeps the default look", { timeout: 120_000 }, 
   assert.equal(await page.locator("[data-topdown]").evaluate((el) => el.style.getPropertyValue("--td-ratio")), "", "no ratio on the default top view");
   await ctx.close();
 });
+
+test("Box sizes: the current size hint follows the pick when the length tab changes", { timeout: 120_000 }, async () => {
+  const { token, page, ctx } = await person("Hana");
+  await page.goto(app("#/mine"));
+  const shelf = page.locator("section.cellar-shelf").first();
+  await shelf.getByRole("button", { name: "New box" }).click();
+  const hint = shelf.locator("[data-size-current]");
+  await shelf.locator("[data-size-length=\"40x30\"]").check();
+  await shelf.locator("[data-size-option=\"40x30x17\"]").check();
+  assert.equal(await hint.isVisible(), false, "hidden on the chosen length");
+  await shelf.locator("[data-size-length=\"60x40\"]").check();
+  assert.equal(await hint.isVisible(), true);
+  assert.equal(await hint.innerText(), "Current: 40 × 30 × 17");
+  await shelf.locator("[data-size-length=\"40x30\"]").check();
+  assert.equal(await hint.isVisible(), false, "hidden when back on the chosen length");
+  assert.deepEqual(await checkedSize(shelf), ["40x30x17"]);
+  await shelf.locator("[data-size-option=\"40x30x32\"]").check();
+  await shelf.locator("[data-size-length=\"30x20\"]").check();
+  assert.equal(await hint.innerText(), "Current: 40 × 30 × 32");
+  await shelf.locator("[data-size-length=\"60x40\"]").check();
+  assert.equal(await hint.innerText(), "Current: 40 × 30 × 32");
+  await shelf.locator("[data-size-option=\"60x40x12\"]").check();
+  assert.equal(await hint.isVisible(), false);
+  await shelf.locator("[data-size-length=\"30x20\"]").check();
+  assert.equal(await hint.innerText(), "Current: 60 × 40 × 12");
+
+  const box = (await call("POST", "/api/boxes", token, { name: "Edit me", size: "40x30x22" })).box;
+  await page.goto(app(`#/box/${box.id}`));
+  await page.locator("[data-crate]").waitFor();
+  const editHint = page.locator("[data-size-current]");
+  assert.equal(await editHint.isVisible(), false);
+  await page.locator("[data-size-length=\"60x40\"]").check();
+  assert.equal(await editHint.innerText(), "Current: 40 × 30 × 22");
+  await page.locator("[data-size-length=\"40x30\"]").check();
+  assert.equal(await editHint.isVisible(), false);
+  await ctx.close();
+});

@@ -343,7 +343,7 @@ test("the dark mode and app kit entries are in What's new", async () => {
   assert.equal(dark.title, "Dark mode");
   const kit = CHANGELOG.find((item) => item.id === "2026-11-15-app-kit");
   assert.ok(kit, "the app kit entry is kept");
-  assert.equal(CHANGELOG[0].id, "2026-12-19-label-emoji", "the newest entry is the label emoji one");
+  assert.equal(CHANGELOG[0].id, "2026-12-19-size-hint", "the newest entry is the size hint one");
   assert.ok(CHANGELOG.some((item) => item.id === "2026-12-18-back-closes-lid"), "the back closes lid entry is kept");
   assert.ok(CHANGELOG.some((item) => item.id === "2026-12-18-shared-first"), "the Shared first entry is kept");
   assert.ok(CHANGELOG.some((item) => item.id === "2026-12-16-inside-on-open"), "the inside on open entry is kept");

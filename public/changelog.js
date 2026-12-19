@@ -7,6 +7,15 @@ import { normalizeEntries } from "./whats-new.js";
  */
 const RAW = [
   {
+    id: "2026-12-19-size-hint",
+    date: "2026-12-19",
+    title: "Size hint stays right",
+    bullets: [
+      "When you look at another length, the hint now names the size you picked.",
+      "It hides again when you are back on the length of your size.",
+    ],
+  },
+  {
     id: "2026-12-19-label-emoji",
     date: "2026-12-19",
     title: "Your own emoji on box labels",
