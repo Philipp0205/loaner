@@ -105,7 +105,9 @@ test("Print labels: one sticker per ticked box with an svg QR, and an A4 print l
   const first = page.locator("[data-sticker]").first();
   assert.match(await first.locator("[data-sticker-code]").innerText(), /^[23456789A-HJKMNP-Z]{6}$/);
   assert.equal(await first.locator(".sticker-name").innerText(), "Box 1");
-  assert.equal(await first.locator(".sticker-brand").innerText(), "Boxophil");
+  assert.equal(await page.locator("[data-sticker-sheet]").getByText("Boxophil").count(), 0, "no brand text on the stickers");
+  assert.equal(await first.locator(".sticker-brand").count(), 0);
+  assert.equal(await first.locator(".sticker-qr .qr-emoji").count(), 0, "no centre mark without an emoji");
   assert.ok(await first.locator(".sticker-chip").count(), "a crate color chip");
   assert.equal(await page.locator("[data-label-count]").innerText(), "11 stickers");
 
@@ -184,6 +186,57 @@ test("Print labels: one sticker per ticked box with an svg QR, and an A4 print l
   assert.deepEqual(await one.page.locator("[data-sticker] .sticker-name").allInnerTexts(), ["Solo"]);
   assert.match(one.page.url(), new RegExp(`#/labels/${boxId}$`));
   await one.ctx.close();
+});
+
+test("Box emoji: set in the new box form and on the box page, it shows in the middle of the QR on the label and the sheet, with no Boxophil text", { timeout: 120_000 }, async () => {
+  const ana = await person("Ana");
+  const { page } = ana;
+  await page.goto(app("#/mine"));
+  await page.locator("[data-new-box]").first().click();
+  const form = page.locator("[data-box-form]");
+  await form.locator("[data-box-name]").fill("Camping");
+  const field = form.locator("[data-emoji-input]");
+  await field.fill("\u{1F3D5}\uFE0F\u{1F9F0}");
+  assert.equal(await field.inputValue(), "\u{1F3D5}\uFE0F", "only the first emoji is kept");
+  await form.getByRole("button", { name: "Create box" }).click();
+  await page.getByRole("heading", { level: 1, name: "Camping" }).waitFor();
+  const made = (await call("GET", "/api/cellar", ana.token)).shelves.flatMap((shelf: any) => shelf.boxes).find((box: any) => box.name === "Camping");
+  assert.equal(made.emoji, "\u{1F3D5}\uFE0F");
+
+  // Edit it on the box page, then read the label sheet.
+  await page.goto(app(`#/box/${made.id}`));
+  const edit = page.locator("[data-emoji-input]");
+  await edit.fill("\u{1F9F0}");
+  await edit.blur();
+  await page.waitForFunction(async (id) => (await (await fetch(`/api/boxes/${id}`, { headers: { authorization: `Bearer ${localStorage.getItem("loaner_token")}` } })).json()).box.emoji === "\u{1F9F0}", made.id);
+  await page.reload();
+  await page.locator("[data-box-label]").click();
+  const sheet = page.locator("[data-label-sheet]");
+  await sheet.waitFor();
+  assert.equal(await sheet.locator(".label-qr .qr-emoji").innerHTML(), "\u{1F9F0}");
+  assert.equal(await sheet.locator(".label-qr .qr-cover").count(), 1, "one white cover");
+  assert.equal(await sheet.getByText("Boxophil").count(), 0);
+
+  await sheet.locator("[data-label-print]").click();
+  await page.locator("[data-sticker]").first().waitFor();
+  const sticker = page.locator("[data-sticker]").first();
+  assert.equal(await sticker.locator(".sticker-qr .qr-emoji").innerHTML(), "\u{1F9F0}");
+  const share = await sticker.locator(".sticker-qr").evaluate((el) => {
+    const svg = el.querySelector("svg")!.getBoundingClientRect();
+    const cover = el.querySelector(".qr-cover")!.getBoundingClientRect();
+    return { width: cover.width / svg.width, dx: (cover.left + cover.width / 2) - (svg.left + svg.width / 2), dy: (cover.top + cover.height / 2) - (svg.top + svg.height / 2) };
+  });
+  assert.ok(share.width > 0.05 && share.width <= 0.2, `cover is ${share.width} of the width`);
+  assert.ok(Math.abs(share.dx) < 1 && Math.abs(share.dy) < 1, `centred: ${share.dx}, ${share.dy}`);
+  assert.equal(await page.locator("[data-sticker-sheet]").getByText("Boxophil").count(), 0);
+  assert.ok(!(await sticker.innerText()).includes("Boxophil"));
+
+  // Clearing the emoji takes the centre mark away again.
+  await call("PATCH", `/api/boxes/${made.id}`, ana.token, { emoji: null });
+  await page.reload();
+  await page.locator("[data-sticker]").first().waitFor();
+  assert.equal(await page.locator("[data-sticker] .qr-cover").count(), 0);
+  await ana.ctx.close();
 });
 
 test("Print labels: no title word is broken in print, long words shrink instead", { timeout: 120_000 }, async () => {
