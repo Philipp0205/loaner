@@ -15,7 +15,7 @@ Do not run `scripts/check.sh` or the full `npm run test:ui`: the dispatching bot
 
 ## Where the checks run
 
-- Local gate, after the opencode session: `scripts/check-container.sh` on the bot's Team Computer, in the foreground with a timeout (about 7 minutes: ci 15 s, typecheck 5 s, 543 unit tests 20 s, 153 UI specs about 5 min). It runs `scripts/check.sh` in `mcr.microsoft.com/playwright:v1.64.1-noble` on a clean export of HEAD, so it uses the same Chrome every time. Never start it in the background and poll; a run that dies mid-way leaves no result.
+- Local gate, after the opencode session: `scripts/check-container.sh` on the bot's Team Computer (about 7 minutes: ci 15 s, typecheck 5 s, 543 unit tests 20 s, 153 UI specs about 5 min). It runs `scripts/check.sh` in `mcr.microsoft.com/playwright:v1.64.1-noble` on a clean export of HEAD, so it uses the same Chrome every time. The dispatching bot runs it once per commit, detached with `setsid`, and the result is the `exit N` line in the out file; a file without that line is no result, not a pass. opencode never runs it (see Gate).
 - Second check: GitHub Actions `check` (`.github/workflows/check.yml`) runs `scripts/check.sh` on every PR and on main. A PR merges only when both are green.
 - A failure that shows up on only one of the two is not "flaky" until it has failed and passed again on the same commit in that same place.
 
