@@ -65,7 +65,9 @@ Categories are a fixed list (Tools, Kitchen, Camping, Sports, Garden, Electronic
 scripts/check.sh
 ```
 
-Runs install, typecheck, unit/API tests and the browser tests, and stops at the first failure.
+Runs install, typecheck, unit/API tests and the browser tests, and stops at the first failure. The browser tests need Google Chrome.
+
+No Chrome? `scripts/check-container.sh` runs the same check in the Playwright Docker image (about 7 minutes). GitHub Actions runs `scripts/check.sh` on every pull request.
 
 ## License
 
