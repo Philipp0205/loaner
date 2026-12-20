@@ -107,7 +107,8 @@ test("Print labels: one sticker per ticked box with an svg QR, and an A4 print l
   assert.equal(await first.locator(".sticker-name").innerText(), "Box 1");
   assert.equal(await page.locator("[data-sticker-sheet]").getByText("Boxophil").count(), 0, "no brand text on the stickers");
   assert.equal(await first.locator(".sticker-brand").count(), 0);
-  assert.equal(await first.locator(".sticker-qr .qr-emoji").count(), 0, "no centre mark without an emoji");
+  assert.equal(await first.locator("[data-emoji]").count(), 0, "no big emoji without an emoji");
+  assert.equal(await first.locator(".sticker-qr .qr-emoji").count(), 0, "no mark in the QR");
   assert.ok(await first.locator(".sticker-chip").count(), "a crate color chip");
   assert.equal(await page.locator("[data-label-count]").innerText(), "11 stickers");
 
@@ -188,7 +189,7 @@ test("Print labels: one sticker per ticked box with an svg QR, and an A4 print l
   await one.ctx.close();
 });
 
-test("Box emoji: set in the new box form and on the box page, it shows in the middle of the QR on the label and the sheet, with no Boxophil text", { timeout: 120_000 }, async () => {
+test("Box emoji: set in the new box form and on the box page, it shows big above the plain QR on the label sheet and big on the sticker, with no Boxophil text", { timeout: 120_000 }, async () => {
   const ana = await person("Ana");
   const { page } = ana;
   await page.goto(app("#/mine"));
@@ -213,29 +214,88 @@ test("Box emoji: set in the new box form and on the box page, it shows in the mi
   await page.locator("[data-box-label]").click();
   const sheet = page.locator("[data-label-sheet]");
   await sheet.waitFor();
-  assert.equal(await sheet.locator(".label-qr .qr-emoji").innerHTML(), "\u{1F9F0}");
-  assert.equal(await sheet.locator(".label-qr .qr-cover").count(), 1, "one white cover");
+  assert.equal(await sheet.locator(".label-emoji").innerText(), "\u{1F9F0}");
+  assert.equal(await sheet.locator(".label-qr svg text, .label-qr .qr-cover, .label-qr .qr-emoji").count(), 0, "the QR is plain");
+  const order = await sheet.locator(".label-emoji").evaluate((el) => {
+    const qr = document.querySelector(".label-qr svg")!.getBoundingClientRect();
+    const emoji = el.getBoundingClientRect();
+    return { above: emoji.bottom <= qr.top + 1, height: emoji.height };
+  });
+  assert.ok(order.above, "the emoji is above the QR");
+  assert.ok(order.height >= 60, `the emoji is big (${order.height}px)`);
+  assert.match(await sheet.locator(".label-emoji").evaluate((el) => getComputedStyle(el).fontFamily), /Apple Color Emoji.*Segoe UI Emoji.*Noto Color Emoji/);
   assert.equal(await sheet.getByText("Boxophil").count(), 0);
 
   await sheet.locator("[data-label-print]").click();
   await page.locator("[data-sticker]").first().waitFor();
   const sticker = page.locator("[data-sticker]").first();
-  assert.equal(await sticker.locator(".sticker-qr .qr-emoji").innerHTML(), "\u{1F9F0}");
-  const share = await sticker.locator(".sticker-qr").evaluate((el) => {
-    const svg = el.querySelector("svg")!.getBoundingClientRect();
-    const cover = el.querySelector(".qr-cover")!.getBoundingClientRect();
-    return { width: cover.width / svg.width, dx: (cover.left + cover.width / 2) - (svg.left + svg.width / 2), dy: (cover.top + cover.height / 2) - (svg.top + svg.height / 2) };
+  assert.equal(await sticker.locator(".sticker-emoji").innerText(), "\u{1F9F0}");
+  assert.equal(await sticker.locator(".sticker-qr svg text, .sticker-qr .qr-cover, .sticker-qr .qr-emoji").count(), 0, "nothing inside the QR");
+  const place = await sticker.evaluate((el) => {
+    const emoji = el.querySelector(".sticker-emoji")!.getBoundingClientRect();
+    const name = el.querySelector(".sticker-name")!.getBoundingClientRect();
+    const qr = el.querySelector(".sticker-qr")!.getBoundingClientRect();
+    return { aboveName: emoji.bottom <= name.top + 1, rightOfQr: emoji.left >= qr.right - 1 };
   });
-  assert.ok(share.width > 0.05 && share.width <= 0.2, `cover is ${share.width} of the width`);
-  assert.ok(Math.abs(share.dx) < 1 && Math.abs(share.dy) < 1, `centred: ${share.dx}, ${share.dy}`);
+  assert.ok(place.aboveName && place.rightOfQr, "the emoji tops the text column, above the name");
   assert.equal(await page.locator("[data-sticker-sheet]").getByText("Boxophil").count(), 0);
   assert.ok(!(await sticker.innerText()).includes("Boxophil"));
 
-  // Clearing the emoji takes the centre mark away again.
+  // Clearing the emoji takes the big emoji away again.
   await call("PATCH", `/api/boxes/${made.id}`, ana.token, { emoji: null });
   await page.reload();
   await page.locator("[data-sticker]").first().waitFor();
-  assert.equal(await page.locator("[data-sticker] .qr-cover").count(), 0);
+  assert.equal(await page.locator("[data-sticker] .sticker-emoji").count(), 0);
+  await ana.ctx.close();
+});
+
+test("Print labels: the big emoji is at least 25 mm tall and inside the sticker, and a long name with an emoji does not overflow", { timeout: 120_000 }, async () => {
+  const ana = await person("Ana");
+  const boxes = [
+    { name: "Tools", emoji: "\u{1F9F0}" },
+    { name: "Camping box", emoji: "\u{1F3D5}\uFE0F" },
+    { name: "Winter Christmas decorations box", emoji: "\u{1F384}" },
+    { name: "Weihnachtsdekoration", emoji: "\u{1F384}" },
+    { name: "Gartenmoebel Auflagen Sommer Winter", emoji: "\u{1F333}" },
+    { name: "Flags", emoji: "\u{1F1E9}\u{1F1EA}" },
+    { name: "No emoji box" },
+  ];
+  for (const box of boxes) await call("POST", "/api/boxes", ana.token, { ...box, color: "red" });
+  await ana.page.goto(app("#/labels"));
+  await ana.page.locator("[data-sticker]").nth(boxes.length - 1).waitFor();
+  await ana.page.emulateMedia({ media: "print" });
+  await ana.page.evaluate(() => document.fonts.ready);
+  await ana.page.waitForTimeout(300);
+  const rows = await ana.page.evaluate(() => [...document.querySelectorAll<HTMLElement>("[data-sticker]")].map((sticker) => {
+    const box = sticker.getBoundingClientRect();
+    const pad = (5 * 96) / 25.4;
+    const emoji = sticker.querySelector(".sticker-emoji")?.getBoundingClientRect() ?? null;
+    const parts = [".sticker-emoji", ".sticker-name", ".sticker-code", ".sticker-foot"].map((selector) => sticker.querySelector(selector)?.getBoundingClientRect() ?? null).filter((r) => r) as DOMRect[];
+    const name = sticker.querySelector<HTMLElement>(".sticker-name")!;
+    return {
+      name: name.textContent,
+      emojiHeight: emoji?.height ?? null,
+      emojiInside: !emoji || (emoji.left >= box.left - 0.5 && emoji.right <= box.right + 0.5 && emoji.top >= box.top - 0.5 && emoji.bottom <= box.bottom + 0.5),
+      partsInside: parts.every((r) => r.top >= box.top + pad - 1 && r.bottom <= box.bottom - pad + 1 && r.right <= box.right - pad + 1),
+      overflow: sticker.scrollHeight > sticker.clientHeight + 1 || sticker.scrollWidth > sticker.clientWidth + 1,
+      nameClipped: name.scrollHeight > name.clientHeight + 1,
+      family: emoji ? getComputedStyle(sticker.querySelector(".sticker-emoji")!).fontFamily : "",
+    };
+  }));
+  assert.equal(rows.length, boxes.length);
+  const mm = (96 / 25.4) * 25;
+  for (const row of rows) {
+    if (row.name === "No emoji box") {
+      assert.equal(row.emojiHeight, null, "no emoji element without an emoji");
+    } else {
+      assert.ok(row.emojiHeight! >= mm - 0.5, `${row.name}: emoji ${row.emojiHeight}px, needs ${mm}px`);
+      assert.ok(row.emojiInside, `${row.name}: emoji inside the sticker`);
+      assert.match(row.family, /Apple Color Emoji.*Segoe UI Emoji.*Noto Color Emoji/);
+    }
+    assert.ok(row.partsInside, `${row.name}: all parts inside the 5 mm padding`);
+    assert.equal(row.overflow, false, `${row.name}: nothing overflows`);
+    assert.equal(row.nameClipped, false, `${row.name}: the name is not cut off`);
+  }
   await ana.ctx.close();
 });
 
