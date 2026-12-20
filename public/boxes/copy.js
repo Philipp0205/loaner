@@ -21,7 +21,7 @@ export const BOXES_COPY = {
   lidOpen: "Open the lid to see inside",
   lidHint: "Tap the box or its lid to open it",
   emojiLabel: "Label emoji (optional)",
-  emojiHint: "Shown in the middle of the QR code on the label. One emoji.",
+  emojiHint: "Shown big on the label, above the name. One emoji.",
   emojiPlaceholder: "\u{1F3D5}\uFE0F",
   emojiChanged: "Label emoji saved",
   transparentLabel: "Transparent box",

@@ -60,6 +60,25 @@ export function fitSize(basePx, longestWordPx, columnPx, minPx) {
   return Math.max(minPx, (basePx * columnPx) / longestWordPx);
 }
 
+/**
+ * How many lines a title takes in a column when its words wrap greedily. `widthOf(text)` is the measured width of a
+ * string. A single word wider than the column still counts as one line.
+ */
+export function lineCount(words, widthOf, columnPx) {
+  let lines = 0;
+  let current = "";
+  for (const word of words) {
+    const next = current ? `${current} ${word}` : word;
+    if (!current || widthOf(next) <= columnPx) {
+      current = next;
+    } else {
+      lines += 1;
+      current = word;
+    }
+  }
+  return current ? lines + 1 : lines;
+}
+
 /** The ids after ticking or unticking one. Order of the list is kept by the caller, so this returns a Set. */
 export function toggled(ids, id) {
   const next = new Set(ids);

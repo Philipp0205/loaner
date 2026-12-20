@@ -357,46 +357,7 @@ export function qrSvg(matrix, quiet = 4) {
   return `<svg class="qr-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="${size}" height="${size}" fill="#fff"/><path d="${svgPath(matrix, quiet)}" fill="#000"/></svg>`;
 }
 
-/** Share of the code's width a centre cover may take. At level H a square this size is far inside what error correction repairs. */
-export const COVER_SHARE = 0.2;
-
-/**
- * The centre cover for a matrix, in modules without the quiet zone: the largest odd side that is at most 20% of the
- * width (odd, so it sits exactly in the middle of an odd-sized code), and the position of its top left corner.
- */
-export function coverRect(size) {
-  let side = Math.floor(size * COVER_SHARE);
-  if (side % 2 === 0) side -= 1;
-  side = Math.max(side, 1);
-  return { x: (size - side) / 2, y: (size - side) / 2, side };
-}
-
-/** Escapes text for an SVG text node. */
-function escapeText(value) {
-  return String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
-}
-
-/** The SVG for the centre mark: a white rounded square over the middle modules with the emoji on it. */
-function coverSvg(matrix, quiet, emoji) {
-  const { x, y, side } = coverRect(matrix.length);
-  const left = x + quiet;
-  const top = y + quiet;
-  const font = (side * 0.72).toFixed(2);
-  return `<rect class="qr-cover" x="${left}" y="${top}" width="${side}" height="${side}" rx="${(side * 0.22).toFixed(2)}" fill="#fff"/>`
-    + `<text class="qr-emoji" x="${left + side / 2}" y="${top + side / 2}" font-size="${font}" text-anchor="middle" dominant-baseline="central" font-family="'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif">${escapeText(emoji)}</text>`;
-}
-
-/** Like qrSvg, with an emoji on a white rounded cover in the middle when `emoji` is not empty. */
-export function qrSvgWithEmoji(matrix, emoji, quiet = 4) {
-  const svg = qrSvg(matrix, quiet);
-  if (!emoji) return svg;
-  return svg.replace("</svg>", `${coverSvg(matrix, quiet, emoji)}</svg>`);
-}
-
-/**
- * The QR code for a text as a ready SVG string, at error correction level H. With an emoji, a small white square in the
- * middle holds it; without one the code is drawn plain.
- */
-export function qrSvgFor(text, emoji = null) {
-  return qrSvgWithEmoji(qrMatrix(text, { level: "H" }), emoji);
+/** The plain QR code for a text as a ready SVG string, at error correction level M (the least dense, easiest to scan). */
+export function qrSvgFor(text) {
+  return qrSvg(qrMatrix(text, { level: "M" }));
 }

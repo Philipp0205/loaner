@@ -4,6 +4,7 @@
 
 /* The label sheet on the box page */
 .label-sheet { text-align: center; }
+.label-emoji { font-family: 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif; font-size: min(28vw, 112px); line-height: 1; margin: 0 0 var(--s2); }
 .label-qr .qr { display: inline-block; width: min(70vw, 260px); }
 .label-code { font-size: var(--fs-lg); font-weight: 700; letter-spacing: 0.08em; margin: var(--s2) 0; }
 .qr-svg { display: block; width: 100%; height: auto; }
@@ -23,6 +24,10 @@
 .sticker-code { font-weight: 400; font-size: 0.72rem; letter-spacing: 0.08em; color: #666; white-space: nowrap; margin: 0.5em 0 0.3em; }
 .sticker-foot { display: flex; align-items: center; gap: 6px; font-size: 0.65rem; color: #666; }
 .sticker-chip { width: 14px; height: 10px; border-radius: 2px; border: 1px solid #555; flex: none; }
+/* The box emoji: big at the top of the text column, in proportion to the sticker (28 mm of 105 mm on paper). */
+.has-emoji { container-type: inline-size; }
+.sticker-emoji { font-family: 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif; font-size: 29cqw; line-height: 1; white-space: nowrap; overflow: hidden; margin: 0 0 0.04em; }
+.has-emoji .sticker-name { max-height: 3.3em; }
 
 /* Scan */
 .viewfinder { position: relative; aspect-ratio: 16 / 10; max-height: 38vh; width: 100%; background: var(--cam-bg, #111); border-radius: var(--r-card, 12px); overflow: hidden; display: flex; }
@@ -58,4 +63,7 @@
   .sticker-code { font-size: 9pt; margin: 3mm 0 1.5mm; }
   .sticker-foot { font-size: 8pt; gap: 2mm; }
   .sticker-chip { width: 6mm; height: 4mm; }
+  .sticker-emoji { font-size: 28mm; margin: 0 0 1mm; }
+  .has-emoji .sticker-name { --name-print-size: 18pt; max-height: 3.3em; }
+  .has-emoji .sticker-code { margin: 2mm 0 1mm; }
 }

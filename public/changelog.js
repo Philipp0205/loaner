@@ -7,6 +7,15 @@ import { normalizeEntries } from "./whats-new.js";
  */
 const RAW = [
   {
+    id: "2026-12-20-label-big-emoji",
+    date: "2026-12-20",
+    title: "Big box emoji on labels",
+    bullets: [
+      "The box emoji now sits big on the label, so you can see from afar what is in the box.",
+      "The QR code is plain again and scans easier.",
+    ],
+  },
+  {
     id: "2026-12-19-size-hint",
     date: "2026-12-19",
     title: "Size hint stays right",

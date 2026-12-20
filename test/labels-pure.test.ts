@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 // @ts-expect-error plain browser module without types
-import { CODE_ALPHABET, PER_PAGE, canBorrowWhole, cameraProblem, fitSize, isCodeShape, normalizeCode, pages, readsQr, ticked, toggled, tokenFromScan } from "../public/labels/pure.js";
+import { CODE_ALPHABET, PER_PAGE, canBorrowWhole, cameraProblem, fitSize, isCodeShape, lineCount, normalizeCode, pages, readsQr, ticked, toggled, tokenFromScan } from "../public/labels/pure.js";
 // @ts-expect-error plain browser module without types
 import { LABELS_COPY } from "../public/labels/copy.js";
 
@@ -42,6 +42,16 @@ test("fitSize: keeps the base when the word fits, scales down linearly, never be
   assert.equal(fitSize(30, 200, 100, 18), 18, "half would be 15, clamped to the minimum");
   assert.equal(fitSize(30, 150, 100, 18), 20, "scaled to fit");
   assert.equal(fitSize(30, 1000, 100, 18), 18, "far too wide stays at the minimum");
+});
+
+test("lineCount: greedy wrapping by measured width, a too wide word is one line", () => {
+  const width = (text: string) => text.length * 10;
+  assert.equal(lineCount([], width, 100), 0);
+  assert.equal(lineCount(["Tools"], width, 100), 1);
+  assert.equal(lineCount(["a", "b", "c"], width, 100), 1, "all fit on one line");
+  assert.equal(lineCount(["aaaaaa", "bbbbbb", "cc"], width, 100), 2);
+  assert.equal(lineCount(["aaaaaaaaaaaaaaa", "b"], width, 100), 2, "a wide word takes its own line");
+  assert.equal(lineCount(["aaaaaaaa", "bbbbbbbb", "cccccccc", "dddddddd"], width, 100), 4);
 });
 
 test("sticker sheet: eight per A4 page, ticking and borrowing rules", () => {
