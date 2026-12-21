@@ -7,6 +7,15 @@ import { normalizeEntries } from "./whats-new.js";
  */
 const RAW = [
   {
+    id: "2026-12-21-box-loans",
+    date: "2026-12-21",
+    title: "See what is out of your box",
+    bullets: [
+      "Filter the open box and see who has each item.",
+      "Tap a lent item to send a reminder or mark it returned.",
+    ],
+  },
+  {
     id: "2026-12-20-label-big-emoji",
     date: "2026-12-20",
     title: "Big box emoji on labels",

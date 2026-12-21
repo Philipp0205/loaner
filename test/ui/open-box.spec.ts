@@ -56,7 +56,7 @@ test("Open box: Ben borrows Ana's whole box, Ana approves, hands over and gets i
   await showInside(ben.page);
   await slots.first().waitFor();
   assert.deepEqual((await slots.locator(".slot-name").allTextContents()).sort(), ["Kocher", "Lampe", "Zelt"]);
-  assert.equal(await ben.page.locator("[data-slot][data-state='out']").locator(".slot-line").innerText(), "out \u00b7 Jonas");
+  assert.equal(await ben.page.locator("[data-slot][data-state='out']").locator(".slot-line").innerText(), "with Jonas \u00b7 today");
   assert.equal(await ben.page.locator("[data-slot][data-state='out'] button").innerText(), "Ask");
   assert.equal(await ben.page.locator("[data-slot][data-state='in'] button").first().innerText(), "Borrow");
   assert.ok(!(await ben.page.locator("main").innerText()).includes("Tagebuch"), "the private insert is hidden");
@@ -94,7 +94,7 @@ test("Open box: Ben borrows Ana's whole box, Ana approves, hands over and gets i
   await showInside(ben.page);
   await ben.page.locator("[data-slot][data-state='out']").first().waitFor();
   const lines = await ben.page.locator("[data-slot] .slot-line").allTextContents();
-  assert.deepEqual(lines.sort(), ["out \u00b7 Ben", "out \u00b7 Ben", "out \u00b7 Jonas"]);
+  assert.deepEqual(lines.sort(), ["with Ben \u00b7 today", "with Ben \u00b7 today", "with Jonas \u00b7 today"]);
   assert.equal(await ben.page.locator("[data-box-history-row]").count(), 1, "the loan is in the box history");
 
   await ana.page.locator("article[data-box-request][data-status='lent']").getByRole("button", { name: "Returned" }).click();

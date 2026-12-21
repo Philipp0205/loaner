@@ -9,7 +9,7 @@ import { idOrNull, putInBox } from "./placement.js";
 import { sizeOf, sizeValue } from "./sizes.js";
 import { isTopLevel } from "./contents.js";
 
-type InsertView = ReturnType<typeof itemView> & { slot?: { state: string; to?: { id: string; name: string }; until?: string } };
+type InsertView = ReturnType<typeof itemView> & { slot?: { state: string; to?: { id: string; name: string }; until?: string; requestId?: string; itemRequestId?: string; handedOverAt?: number | null } };
 
 /** The lendable flag of a body: absent keeps the fallback, anything but a boolean is a 400. */
 function lendableValue(body: Record<string, unknown>): boolean | undefined {
@@ -62,7 +62,16 @@ function insertsOf(ctx: Ctx, boxId: string, viewerId: string): InsertView[] {
   const rows = all<ItemRow>(ctx.db, `${ITEM_SELECT} WHERE i.box_id = ? AND i.insert_id IS NULL AND ${VISIBLE} ORDER BY i.created_at DESC, i.id`, boxId, viewerId, viewerId);
   return rows.map((row) => {
     const view = itemView(ctx, row, viewerId);
-    const slot = view.lent ? { state: "out", to: view.lent.to, until: view.lent.until } : { state: "in" };
+    const slot = view.lent
+      ? {
+          state: "out",
+          to: view.lent.to,
+          until: view.lent.until,
+          requestId: view.lent.requestId,
+          itemRequestId: view.lent.itemRequestId,
+          handedOverAt: view.lent.handedOverAt,
+        }
+      : { state: "in" };
     return { ...view, slot };
   });
 }

@@ -103,13 +103,13 @@ test("the shipped changelog is newest first, well formed, and free of em dashes"
   const text = CHANGELOG.map((item) => [item.title, ...item.bullets].join(" ")).join(" ");
   assert.match(text, /€5/);
   assert.match(text, /You tab/);
-  assert.equal(CHANGELOG[0].date, "2026-12-20");
+  assert.equal(CHANGELOG[0].date, "2026-12-21");
 });
 
-test("the service worker is built on the kit worker at v70 and caches every kit and app file that index.html and landing.html load", () => {
+test("the service worker is built on the kit worker at v71 and caches every kit and app file that index.html and landing.html load", () => {
   const sw = fs.readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
-  assert.equal(/const VERSION = "([^"]+)"/.exec(sw)?.[1], "v70");
-  assert.match(sw, /\/\/ loaner-v70/);
+  assert.equal(/const VERSION = "([^"]+)"/.exec(sw)?.[1], "v71");
+  assert.match(sw, /\/\/ loaner-v71/);
   const paths = [...(/const SHELL = \[([^\]]*)\]/.exec(sw)?.[1] ?? "").matchAll(/"([^"]+)"/g)].map((m) => m[1]);
   for (const file of ["/cellar/copy.js", "/cellar/pure.js", "/cellar/lend.js", "/cellar/screen.js", "/boxes/copy.js", "/boxes/pure.js", "/boxes/sizes.js", "/boxes/crate.js", "/boxes/tile.js", "/boxes/form.js", "/boxes/select.js", "/boxes/screen.js", "/boxes/topdown.js", "/boxes/loan.js", "/boxes/title-edit.js", "/boxes/lid.js", "/css/boxes.css", "/eurobox/copy.js", "/eurobox/insert.js", "/whats-new.js", "/changelog.js", "/whats-new-ui.js", "/overlay.js", "/feedback-ui.js", "/css/sheet.css", "/logo.svg", "/messages.js", "/css/messages.css", "/photo-viewer.js", "/css/photo-viewer.css", "/email.js", "/wanted/copy.js", "/wanted/ui.js", "/wanted/detail.js", "/comments/copy.js", "/comments/section.js", "/history/copy.js", "/history/section.js", "/labels/copy.js", "/labels/pure.js", "/labels/qr.js", "/labels/sheet.js", "/labels/scan.js", "/css/labels.css"]) assert.ok(paths.includes(file), file);
   for (const file of ["/", "/app", "/welcome", "/landing.js", "/css/landing.css", "/landing/phone-light.png", "/landing/phone-dark.png", "/landing/shelf-light.png", "/landing/shelf-dark.png", "/icons/mark.svg"]) assert.ok(paths.includes(file), file);

@@ -12,13 +12,13 @@ import { HttpError, Reply, jsonBody, me, type Ctx, type Route } from "./types.js
 import { centsToAmount, categoryValue, longText, resolveDonation, stringArray, text } from "./validate.js";
 import { isoDate } from "./time.js";
 
-type RequestRow = { id: string; borrower_id: string; borrower_name: string; from_date: string; until_date: string; handed_over_at: number | null; returned_at: number | null; status: string };
+type RequestRow = { id: string; item_request_id: string; borrower_id: string; borrower_name: string; from_date: string; until_date: string; handed_over_at: number | null; returned_at: number | null; status: string };
 
 /** The open lend, if any: the request that is currently out. */
 function lentRequest(ctx: Ctx, itemId: string): RequestRow | undefined {
   return get<RequestRow>(
     ctx.db,
-    `SELECT r.id, r.borrower_id, u.name AS borrower_name, r.from_date, r.until_date, r.handed_over_at, r.returned_at, r.status
+    `SELECT COALESCE(r.parent_request_id, r.id) AS id, r.id AS item_request_id, r.borrower_id, u.name AS borrower_name, r.from_date, r.until_date, r.handed_over_at, r.returned_at, r.status
      FROM requests r JOIN users u ON u.id = r.borrower_id WHERE r.item_id = ? AND r.status = 'lent'`,
     itemId,
   );
@@ -50,7 +50,7 @@ export function itemView(ctx: Ctx, item: ItemRow, viewerId: string) {
     mine: item.owner_id === viewerId,
     available: !!item.available,
     status,
-    lent: lent ? { to: { id: lent.borrower_id, name: lent.borrower_name }, until: lent.until_date, late: lent.until_date < today, requestId: lent.id } : null,
+    lent: lent ? { to: { id: lent.borrower_id, name: lent.borrower_name }, until: lent.until_date, late: lent.until_date < today, requestId: lent.id, itemRequestId: lent.item_request_id, handedOverAt: lent.handed_over_at } : null,
     donation: centsToAmount(item.donation_cents),
     donationText: item.donation_text,
     hasPhoto: !!item.has_photo,

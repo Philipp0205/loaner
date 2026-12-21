@@ -91,7 +91,8 @@ CREATE TABLE IF NOT EXISTS requests (
   handed_over_at INTEGER,
   returned_at INTEGER,
   reminded INTEGER NOT NULL DEFAULT 0,
-  nudged_on TEXT
+  nudged_on TEXT,
+  manual_reminded_on TEXT
 );
 CREATE INDEX IF NOT EXISTS requests_item ON requests(item_id, status);
 CREATE INDEX IF NOT EXISTS requests_borrower ON requests(borrower_id);

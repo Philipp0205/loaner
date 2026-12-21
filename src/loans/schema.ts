@@ -4,7 +4,7 @@ type Column = { name: string; notnull: number };
 
 const COLUMNS = [
   "id", "item_id", "borrower_id", "from_date", "until_date", "message", "reply", "status", "auto_declined",
-  "created_at", "decided_at", "handed_over_at", "returned_at", "reminded", "nudged_on",
+  "created_at", "decided_at", "handed_over_at", "returned_at", "reminded", "nudged_on", "manual_reminded_on",
 ];
 
 const NEW_TABLE = `
@@ -26,6 +26,7 @@ CREATE TABLE requests_new (
   returned_at INTEGER,
   reminded INTEGER NOT NULL DEFAULT 0,
   nudged_on TEXT,
+  manual_reminded_on TEXT,
   CHECK ((item_id IS NULL) <> (box_id IS NULL))
 )`;
 
@@ -52,6 +53,10 @@ function needsRebuild(db: DatabaseSync): boolean {
  * cannot cascade anywhere.
  */
 export function migrateLoans(db: DatabaseSync): void {
+  const columns = db.prepare("PRAGMA table_info(requests)").all() as unknown as Column[];
+  if (!columns.some((column) => column.name === "manual_reminded_on")) {
+    db.exec("ALTER TABLE requests ADD COLUMN manual_reminded_on TEXT");
+  }
   if (!needsRebuild(db)) {
     db.exec(INDEXES);
     return;

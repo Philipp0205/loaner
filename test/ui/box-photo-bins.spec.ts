@@ -16,7 +16,7 @@ async function call(method: string, url: string, token: string | null, body?: un
   return res.json();
 }
 
-test("photo bins: a photo insert shows a square thumbnail, one without shows the letter placeholder", { timeout: 120_000 }, async () => {
+test("photo bins: a photo insert shows a thumbnail, one without shows the letter placeholder", { timeout: 120_000 }, async () => {
   const made = await call("POST", "/api/auth/start", null, { name: "Bina", email: "bina@example.com" });
   const box = (await call("POST", "/api/boxes", made.token, { name: "Garden" })).box;
   const withPhoto = (await call("POST", "/api/items", made.token, { name: "Spade" })).item;
@@ -45,5 +45,10 @@ test("photo bins: a photo insert shows a square thumbnail, one without shows the
   assert.equal(await plainBin.locator("img").count(), 0);
   assert.equal((await plainBin.locator("[data-slot-placeholder]").textContent())?.trim(), "R");
   assert.equal(await plainBin.getByText("No photo").count(), 0);
+  assert.equal(await page.locator('[data-box-filter="all"]').getAttribute("aria-pressed"), "true");
+  await page.locator('[data-box-filter="out"]').click();
+  assert.equal(await page.locator("[data-slot]:visible").count(), 0);
+  await page.locator('[data-box-filter="in"]').click();
+  assert.equal(await page.locator("[data-slot]:visible").count(), 2);
   await ctx.close();
 });

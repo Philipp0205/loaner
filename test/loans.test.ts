@@ -6,7 +6,7 @@ import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { openDb } from "../src/db.js";
 import { runReminders } from "../src/remind.js";
-import { api, DAY, joinWith, makeGroup, makeItem, ok, signUp, withApp, type AppCtx, type Person } from "./http.js";
+import { api, DAY, joinWith, makeGroup, makeItem, ok, signUp, START, withApp, type AppCtx, type Person } from "./http.js";
 
 const COLS = "id, item_id, borrower_id, from_date, until_date, message, reply, status, auto_declined, created_at, decided_at, handed_over_at, returned_at, reminded, nudged_on";
 
@@ -49,6 +49,8 @@ test("loans migration: rebuilds requests on an old database twice, keeps every r
       assert.deepEqual(after, before, `pass ${pass}: every row and column is the same`);
       const columns = db.prepare("PRAGMA table_info(requests)").all() as unknown as { name: string; notnull: number }[];
       assert.equal(columns.find((c) => c.name === "item_id")?.notnull, 0, "item_id is nullable");
+      assert.equal(columns.find((c) => c.name === "manual_reminded_on")?.notnull, 0, "manual reminder date is nullable");
+      assert.equal((db.prepare("SELECT manual_reminded_on FROM requests WHERE id = 'r1'").get() as any).manual_reminded_on, null);
       assert.ok(columns.some((c) => c.name === "box_id") && columns.some((c) => c.name === "parent_request_id"));
       assert.equal(columns.filter((c) => c.name === "box_id").length, 1);
       const indexes = (db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'requests'").all() as unknown as { name: string }[]).map((i) => i.name);
@@ -217,8 +219,12 @@ test("handover and return move every child, with the item shown as lent and then
     assert.deepEqual(statuses(app, parent.id), ["Lamp:lent", "Stove:lent", "Tent:lent"]);
     const item = (await ok(app, "GET", `/api/items/${s.tent}`, { token: s.cy.token })).item;
     assert.deepEqual([item.status, item.lent.to.name], ["lent", "Ben"]);
+    assert.equal(item.lent.handedOverAt, START);
     const page = (await ok(app, "GET", `/api/boxes/${s.box.id}`, { token: s.cy.token })).box;
     assert.ok(page.inserts.every((i: any) => i.slot.state === "out" && i.slot.to.name === "Ben"));
+    assert.ok(page.inserts.every((i: any) => i.slot.requestId && i.slot.handedOverAt === START));
+    assert.ok(page.inserts.every((i: any) => i.slot.requestId === out.json.request.id), "out slots reference the actionable parent loan");
+    assert.ok(page.inserts.every((i: any) => i.slot.itemRequestId), "out slots include each insert's child request id");
     const back = await act(app, s.ana, parent.id, "return");
     assert.equal(back.json.request.status, "returned");
     assert.deepEqual(statuses(app, parent.id), ["Lamp:returned", "Stove:returned", "Tent:returned"]);
@@ -267,6 +273,27 @@ test("box page: slots say in or out, and a non-owner never gets a private insert
     assert.ok(!JSON.stringify(seen).includes("Diary"));
     const mine = (await ok(app, "GET", `/api/boxes/${s.box.id}`, { token: s.ana.token })).box;
     assert.ok(mine.inserts.some((i: any) => i.name === "Diary" && i.slot.state === "in" && !i.lendable));
+  });
+});
+
+test("manual reminder from an out insert uses its loan and limits the whole box loan", async () => {
+  await withApp(async (app) => {
+    const s = await setup(app);
+    const parentId = await lentBox(app, s);
+    const page = (await ok(app, "GET", `/api/boxes/${s.box.id}`, { token: s.ana.token })).box;
+    const out = page.inserts.find((insert: any) => insert.name === "Tent");
+    const reminded = await act(app, s.ana, out.slot.itemRequestId, "remind");
+    assert.equal(reminded.status, 200);
+    const borrowerNotes = (await ok(app, "GET", "/api/notifications", { token: s.ben.token })).notifications;
+    assert.ok(borrowerNotes.some((note: any) => note.type === "reminder" && note.requestId === parentId && note.body === "Please return Tent."));
+
+    const childIds = children(app, parentId).map((child) => child.id);
+    const anotherInsert = await act(app, s.ana, childIds.find((id) => id !== out.slot.itemRequestId)!, "remind");
+    assert.equal(anotherInsert.status, 409, "all inserts share one reminder limit for their parent loan");
+    assert.equal(borrowerNotes.filter((note: any) => note.type === "reminder").length, 1);
+    const returned = await act(app, s.ana, out.slot.requestId, "return");
+    assert.equal(returned.status, 200, "the parent request id drives the existing return route");
+    assert.equal(returned.json.request.status, "returned");
   });
 });
 
