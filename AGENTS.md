@@ -37,6 +37,17 @@ v1 is what `docs/brief.md` lists under "In v1". No payments, deposits, ratings, 
 - Work on a feature branch and open a PR. Never push to `main` after the initial commit. Never merge.
 - Fake data only in tests and screenshots.
 
+## Working principles
+
+- Goal first: every PR description starts with the goal in one sentence.
+- Make the smallest change that meets the goal. Remove dead weight before adding anything.
+- For a bug, write the failing test first, then the fix.
+- Fix root causes: find the first place it went wrong and fix it there. After two fixes that share one premise, test the premise.
+- Prove it against the real app (screenshots, e2e), not "it compiles". Test behavior, not implementation.
+- Before the PR: strip junk from the diff (needless comments, dead code, AI tone) and check what else the change could break.
+- After the PR: watch it until it merges. Keep CI green, fix failing CI, resolve conflicts, answer review comments.
+- PR text and reports are short and plain, with no filler.
+
 ## Tools
 
 - Search code and logs with the grep tool, find files with the glob tool, view files with the read tool (use offset/limit for long logs). Do not use `cat`, `sed -n`, `head`, `tail`, `grep`, `rg` or `ls -R` in bash to read or search files. Trimming a command's own output (`npm test 2>&1 | tail`) is fine.
