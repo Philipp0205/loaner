@@ -88,11 +88,11 @@ html[data-lid] .box-hero .lid-close, html[data-lid] .box-hero .inside-head { ani
 .slot-tag { font-size: .7rem; font-weight: 700; text-transform: uppercase; }
 .slot button { margin: 6px; min-height: 32px; padding: 0 14px; border-radius: 18px; }
 .slot button[data-take-out] { position: absolute; top: 0; right: 0; z-index: 1; min-height: 28px; padding: 0 7px; font-size: .65rem; }
-.slot-borrow { background: var(--fill); color: var(--fill-ink); border: 0; }
+.slot-borrow { background: light-dark(var(--fill), var(--teal-soft)); color: light-dark(var(--fill-ink), var(--teal-ink)); border: 0; }
 .slot-ask { background: transparent; color: var(--ink); border: 2px solid var(--ink); }
 .box-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 var(--s2); }
 .box-filters button { min-height: 36px; padding: 6px 12px; border: 0; border-radius: 999px; background: var(--soft); color: var(--ink); font-size: .8rem; font-weight: 700; }
-.box-filters button[aria-pressed="true"] { background: var(--fill); color: var(--fill-ink); }
+.box-filters button[aria-pressed="true"] { background: light-dark(var(--fill), var(--teal-soft)); color: light-dark(var(--fill-ink), var(--teal-ink)); }
 .box-out-summary { display: flex; align-items: center; gap: 9px; margin: var(--s2) 0 0; font-size: .85rem; }
 .box-out-summary span { flex: none; padding: 3px 10px; border-radius: 999px; background: #fbe6c6; color: #8a4b00; font-weight: 700; }
 .gap-sheet-info { display: flex; align-items: center; gap: 13px; }
