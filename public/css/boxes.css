@@ -61,23 +61,47 @@ html[data-lid] .box-hero .lid-close, html[data-lid] .box-hero .inside-head { ani
 /* Open box: the crate seen from above, with the inserts as tiles in slots */
 .eyebrow { letter-spacing: .12em; text-transform: uppercase; font-weight: 700; }
 .inside { margin: var(--s4) 0 var(--s3); }
+.box-open-name { margin-bottom: var(--s2); font-size: var(--fs-h1); line-height: 1.15; font-weight: 750; overflow-wrap: anywhere; }
 .inside-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s2); }
 .topdown { --td-cols: 3; --td-ratio: auto; --td-depth: 0; --td-hi: var(--soft); --td-mid: var(--soft); --td-low: var(--soft); --td-edge: var(--line-strong); display: grid; grid-template-columns: repeat(var(--td-cols), minmax(0, 1fr)); gap: var(--s2); padding: var(--s3); border: 3px solid var(--td-edge); border-radius: 10px; background: linear-gradient(var(--td-hi), var(--td-mid)); aspect-ratio: auto; min-height: max(min-content, calc(100cqw * var(--td-depth))); }
 .inside { container-type: inline-size; }
-.slot { display: flex; flex-direction: column; align-items: stretch; gap: 0; min-width: 0; padding: 0; overflow: hidden; text-align: center; border: 2px solid var(--td-edge); border-radius: 8px; background: var(--card); color: var(--ink); overflow-wrap: anywhere; }
-.slot.out { border-style: dashed; border-color: var(--ink); }
-.slot-ph { aspect-ratio: 1; border-bottom: 2px solid var(--td-edge); overflow: hidden; }
+.slot { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 0; min-width: 0; padding: 0; overflow: hidden; text-align: center; border: 2px solid var(--td-edge); border-radius: 8px; background: var(--card); color: var(--ink); overflow-wrap: anywhere; }
+.slot[hidden] { display: none; }
+.slot.out { border-style: dashed; border-color: #c9d1d0; background: #6c7676; }
+.slot-ph { aspect-ratio: 1.3; overflow: hidden; cursor: pointer; }
+.slot-ph:focus-visible { outline: 3px solid var(--ak-accent); outline-offset: -3px; }
 .slot-ph.empty { display: grid; place-items: center; background: color-mix(in srgb, var(--td-mid) 55%, var(--card)); }
 .slot-letter { font-size: 2.6rem; font-weight: 800; color: var(--ink); opacity: .5; }
 .slot-photo { display: block; border-radius: 0; width: 100%; height: 100%; aspect-ratio: 1; object-fit: cover; }
-.slot.out .slot-photo { filter: grayscale(.9) brightness(.8); }
-.slot-label { display: flex; flex-direction: column; gap: 2px; padding: 6px 4px; background: var(--label); color: var(--label-ink); font-size: .8rem; }
+.slot.out .slot-photo, .slot.out .slot-letter { opacity: .13; filter: grayscale(1); }
+.slot.out .slot-ph.empty { background: transparent; }
+.slot-label { position: absolute; top: 0; left: 0; width: 100%; aspect-ratio: 1.3; box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 2px; padding: 7px; color: var(--label-ink); font-size: .8rem; pointer-events: none; }
+.slot-name { padding: 2px 6px; border-radius: 5px; background: var(--label); }
+.slot:not(.out) .slot-line { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); color: var(--ink); }
+.slot.out .slot-label { align-items: center; justify-content: center; text-align: center; color: light-dark(#eef2f0, #fff); }
+.slot.out .slot-name { padding: 0; background: transparent; }
+.slot-avatar { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border: 2px solid #eef2f0; border-radius: 50%; background: #b4512d; color: white; font-size: 1rem; font-weight: 700; }
 .slot-line { font-size: .68rem; color: var(--label-muted); }
+.slot.out .slot-line { color: light-dark(#eef2f0, #fff); }
 .slot-holds { font-size: .68rem; color: var(--label-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.slot-tag, .slot-holds { background: var(--label); border-radius: 4px; padding: 1px 4px; }
 .slot-tag { font-size: .7rem; font-weight: 700; text-transform: uppercase; }
 .slot button { margin: 6px; min-height: 32px; padding: 0 14px; border-radius: 18px; }
-.slot-borrow { background: var(--fill); color: var(--fill-ink); border: 0; }
+.slot button[data-take-out] { position: absolute; top: 0; right: 0; z-index: 1; min-height: 28px; padding: 0 7px; font-size: .65rem; }
+.slot-borrow { background: light-dark(var(--fill), var(--teal-soft)); color: light-dark(var(--fill-ink), var(--teal-ink)); border: 0; }
 .slot-ask { background: transparent; color: var(--ink); border: 2px solid var(--ink); }
+.box-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 var(--s2); }
+.box-filters button { min-height: 36px; padding: 6px 12px; border: 0; border-radius: 999px; background: var(--soft); color: var(--ink); font-size: .8rem; font-weight: 700; }
+.box-filters button[aria-pressed="true"] { background: light-dark(var(--fill), var(--teal-soft)); color: light-dark(var(--fill-ink), var(--teal-ink)); }
+.box-out-summary { display: flex; align-items: center; gap: 9px; margin: var(--s2) 0 0; font-size: .85rem; }
+.box-out-summary span { flex: none; padding: 3px 10px; border-radius: 999px; background: #fbe6c6; color: #8a4b00; font-weight: 700; }
+.gap-sheet-info { display: flex; align-items: center; gap: 13px; }
+.gap-sheet-info h2 { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; }
+.gap-sheet-info p { margin: 2px 0 0; }
+.gap-sheet-photo { width: 68px; height: 68px; flex: none; object-fit: cover; border-radius: 12px; }
+.gap-sheet-placeholder { display: grid; place-items: center; background: var(--soft); font-weight: 700; font-size: 1.5rem; }
+.gap-sheet-actions { display: flex; gap: 9px; margin-top: var(--s3); }
+.gap-sheet-actions button { flex: 1; min-width: 0; }
 .box-history { margin-top: var(--s3); }
 /* Tap anywhere on the closed crate front opens the lid (owner) */
 .crate.tappable { cursor: pointer; }

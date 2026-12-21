@@ -159,6 +159,36 @@ test("state machine: pending -> approved -> lent -> returned, in order, owner on
   });
 });
 
+test("manual reminder: owner only, once per app day, and only while handed over", async () => {
+  await withApp(async (app) => {
+    const { alice, bob, carol, item } = await setup(app);
+    const r = (await ask(app, bob, item, "2026-06-05", "2026-06-07")).json.request;
+    const notHandedOver = await act(app, alice, r.id, "remind");
+    assert.equal(notHandedOver.status, 409, "approved is not handed over");
+    assert.equal(notHandedOver.json.error, "this item has not been handed over");
+    await act(app, alice, r.id, "approve");
+    await act(app, alice, r.id, "handover");
+    assert.equal((await act(app, bob, r.id, "remind")).status, 403, "borrower cannot remind");
+    assert.equal((await act(app, carol, r.id, "remind")).status, 404, "stranger cannot see the loan");
+
+    const sent = await act(app, alice, r.id, "remind");
+    assert.equal(sent.status, 200);
+    const alreadyReminded = await act(app, alice, r.id, "remind");
+    assert.equal(alreadyReminded.status, 409, "one reminder per local day");
+    assert.equal(alreadyReminded.json.error, "a reminder was already sent today");
+    const bobReminders = (await notes(app, bob)).filter((note) => note.type === "reminder");
+    assert.equal(bobReminders.length, 1);
+    assert.equal(bobReminders[0].body, "Please return Cordless drill.");
+    assert.ok(!bobReminders[0].body.includes("Battery lasts"), "item note is not included");
+    assert.equal((await notes(app, alice)).filter((note) => note.type === "reminder").length, 0, "owner does not receive a copy");
+    assert.equal(app.db.prepare("SELECT manual_reminded_on FROM requests WHERE id = ?").get(r.id)!.manual_reminded_on, "2026-06-01");
+
+    app.advance(DAY);
+    assert.equal((await act(app, alice, r.id, "remind")).status, 200, "a new app day permits another reminder");
+    assert.equal((await notes(app, bob)).filter((note) => note.type === "reminder").length, 2);
+  });
+});
+
 test("handover: only one request can be out at a time", async () => {
   await withApp(async (app) => {
     const { alice, bob, carol, item } = await setup(app);

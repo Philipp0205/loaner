@@ -57,6 +57,20 @@ test("Shelf: loose inserts sit in one virtual Loose stuff crate after the real b
   assert.equal(await ben.page.locator("[data-borrow-box], [data-box-label], [data-box-rename], [data-box-delete], [data-save-lend], [data-bar]").count(), 0, "no whole-box borrow, QR label, rename, delete or lend switch");
   assert.ok(!(await ben.page.locator("main").innerText()).includes("Loan history"), "no loan history");
 
+  for (const [scheme, background, color] of [
+    ["light", "rgb(0, 0, 0)", "rgb(255, 255, 255)"],
+    ["dark", "rgb(16, 35, 56)", "rgb(120, 174, 232)"],
+  ] as const) {
+    await ben.page.emulateMedia({ colorScheme: scheme });
+    for (const selector of ['[data-box-filter="all"]', "[data-slot-borrow]"]) {
+      const colors = await ben.page.locator(selector).first().evaluate((el) => {
+        const style = getComputedStyle(el);
+        return [style.backgroundColor, style.color];
+      });
+      assert.deepEqual(colors, [background, color], `${scheme}: ${selector}`);
+    }
+  }
+
   await ben.page.locator("[data-slot-borrow]").first().click();
   await ben.page.locator("#req-message").fill("For Saturday");
   await ben.page.getByRole("button", { name: "Send request" }).click();

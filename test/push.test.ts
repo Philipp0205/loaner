@@ -70,6 +70,24 @@ test("push: reminders are pushed to subscribed people", async () => {
   }, { env: VAPID });
 });
 
+test("push: an owner manual reminder is pushed to the borrower once", async () => {
+  await withApp(async (app) => {
+    const { alice, bob, item } = await twoPeople(app);
+    await ok(app, "POST", "/api/push/subscribe", { token: bob.token, body: SUB });
+    const r = (await request(app, bob, item)).request;
+    await ok(app, "POST", `/api/requests/${r.id}/approve`, { token: alice.token });
+    await ok(app, "POST", `/api/requests/${r.id}/handover`, { token: alice.token });
+    app.sent.length = 0;
+
+    await ok(app, "POST", `/api/requests/${r.id}/remind`, { token: alice.token });
+    assert.deepEqual(app.sent.map((sent) => sent.endpoint), [SUB.endpoint]);
+    assert.equal(app.sent[0].payload.title, "Reminder");
+    assert.equal(app.sent[0].payload.body, "Please return Cordless drill.");
+    assert.equal((await api(app, "POST", `/api/requests/${r.id}/remind`, { token: alice.token })).status, 409);
+    assert.equal(app.sent.length, 1, "a rejected same-day reminder sends no push");
+  }, { env: VAPID });
+});
+
 test("push: a gone subscription is removed and a failing sender does not break the request", async () => {
   let calls = 0;
   await withApp(async (app) => {

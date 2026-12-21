@@ -3,7 +3,7 @@ import { newId } from "./code.js";
 import { all, get, run, tx } from "./db.js";
 import { anyLentElsewhere, childrenOf, loanDates, updateChildren } from "./loans/store.js";
 import { addNote, flush, type PendingPush } from "./notify.js";
-import { shortDate } from "./time.js";
+import { isoDate, shortDate } from "./time.js";
 import { HttpError, Reply, jsonBody, me, type Ctx, type Route, type User } from "./types.js";
 import { threadUnread } from "./routes-messages.js";
 import { longText } from "./validate.js";
@@ -366,6 +366,41 @@ export function requestRoutes(): Route[] {
         ];
         await flush(req.ctx, pending);
         return { request: requestView(req.ctx, requireRequest(req.ctx, user, row.id), user.id) };
+      },
+    },
+    {
+      method: "POST",
+      path: "/api/requests/:id/remind",
+      async handler(req) {
+        const user = me(req);
+        const row = requireRequest(req.ctx, user, req.params.id);
+        requireOwner(user, row);
+        const loan = row.parent_request_id ? requireRequest(req.ctx, user, row.parent_request_id) : row;
+        requireOwner(user, loan);
+        if (row.status !== "lent" || loan.status !== "lent") throw new HttpError(409, "this item has not been handed over");
+
+        const today = isoDate(req.ctx.now(), req.ctx.config.tz);
+        const pending: PendingPush[] = [];
+        tx(req.ctx.db, () => {
+          if (run(
+            req.ctx.db,
+            "UPDATE requests SET manual_reminded_on = ? WHERE id = ? AND status = 'lent' AND (manual_reminded_on IS NULL OR manual_reminded_on <> ?)",
+            today,
+            loan.id,
+            today,
+          ) === 0) throw new HttpError(409, "a reminder was already sent today");
+          pending.push(
+            addNote(req.ctx, {
+              userId: loan.borrower_id,
+              type: "reminder",
+              ...ref(loan),
+              title: "Reminder",
+              body: `Please return ${row.item_name}.`,
+            }),
+          );
+        });
+        await flush(req.ctx, pending);
+        return { request: requestView(req.ctx, requireRequest(req.ctx, user, loan.id), user.id) };
       },
     },
   ];
