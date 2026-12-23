@@ -81,7 +81,9 @@
 
 /* Cellar: one named shelf per section, a private tag with a lock, and the inline shelf forms */
 .cellar-shelf { margin: 0 0 var(--s4); }
-.shelf-head h2 { margin: var(--s3) 0 var(--s1); font-size: var(--fs-lg, 1.125rem); overflow-wrap: anywhere; }
+.shelf-head h2 { margin: var(--s3) 0 var(--s1); font-size: var(--fs-sm, 0.875rem); font-weight: 600; color: var(--muted); overflow-wrap: anywhere; }
+.shelf-head .shelf-name { all: unset; cursor: pointer; display: inline-block; min-height: 32px; line-height: 32px; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.shelf-head .shelf-name:focus-visible { outline: 2px solid var(--ak-accent); outline-offset: 2px; border-radius: 6px; }
 .shelf-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0 0 var(--s2); }
 .shelf-actions button { min-height: 36px; padding: 0 12px; font-size: var(--fs-sm); }
 .shelf-form { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; margin: var(--s2) 0; }

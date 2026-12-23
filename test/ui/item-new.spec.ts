@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { Page } from "playwright-core";
 import { bellBadge, dropExamples, openAlerts, openWelcome, useLoaner } from "./harness.js";
+import { addMenu } from "./cellar-menus.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
 
 const loaner = useLoaner();
@@ -46,7 +47,7 @@ test("a friend adds an item and the other member gets an alert that opens it", {
 
   // Alice adds an item the camera-add way (Type it in).
   await tab(alice, "Cellar");
-  await alice.getByRole("button", { name: "Add an item" }).click();
+  await addMenu(alice, "Add item");
   await alice.locator("#camera-type").click();
   await alice.locator("#item-name").fill("Cordless drill");
   await alice.locator("#item-lendable").check();

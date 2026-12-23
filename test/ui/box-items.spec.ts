@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { Page } from "playwright-core";
 import { useLoaner } from "./harness.js";
+import { addMenu } from "./cellar-menus.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
 import { showInside } from "./show-inside.js";
 
@@ -35,7 +36,7 @@ test("Box: create a box, add items into an insert and loose, and see them in the
   // Creating a box lands on its page, which invites to add the first item.
   await page.goto(`${loaner.baseUrl}/app#/mine`);
   const shelf = page.locator("section.cellar-shelf").first();
-  await shelf.getByRole("button", { name: "New box" }).click();
+  await addMenu(page, "New box");
   await shelf.locator("[data-box-name]").fill("Workshop");
   await shelf.getByRole("button", { name: "Create box" }).click();
   await page.getByRole("heading", { level: 1, name: "Workshop" }).waitFor();

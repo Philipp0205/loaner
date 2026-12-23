@@ -4,6 +4,7 @@ import path from "node:path";
 import test from "node:test";
 import type { Page } from "playwright-core";
 import { openWelcome, useLoaner } from "./harness.js";
+import { addMenu } from "./cellar-menus.js";
 
 // The real path: the app's real CSP, a real photo file, a real upload to the server. No stubs and no network
 // beyond the test server. The page must open the form with the photo, save it, and raise no CSP violation.
@@ -22,7 +23,7 @@ async function startOnMyItems(page: Page) {
   await page.getByRole("button", { name: "Create group" }).click();
   await page.locator(".ak-tabbar").getByRole("button", { name: "Cellar" }).click();
   await page.getByRole("heading", { level: 1, name: "Cellar" }).waitFor();
-  await page.getByRole("button", { name: "Add an item" }).click();
+  await addMenu(page, "Add item");
   await page.locator("#camera-add").waitFor();
 }
 

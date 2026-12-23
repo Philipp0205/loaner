@@ -4,6 +4,7 @@ import path from "node:path";
 import test from "node:test";
 import type { Page } from "playwright-core";
 import { bellBadge, dropExamples, openAlerts, openRequests, openWelcome, useLoaner } from "./harness.js";
+import { addMenu } from "./cellar-menus.js";
 import { solidPng } from "./png.js";
 import { openCellarLoose, openShelfLoose } from "./loose-nav.js";
 
@@ -71,7 +72,7 @@ test("Alice lends a drill to Bob, from invite to return", { timeout: 120_000 }, 
 
   // Alice lists a drill with a photo and a donation, shared to the group.
   await tab(alice, "Cellar");
-  await alice.getByRole("button", { name: "Add an item" }).click();
+  await addMenu(alice, "Add item");
   await alice.locator("#camera-type").click();
   await alice.locator("#item-name").fill("Cordless drill");
   await alice.locator("#item-note").fill("Battery lasts about 30 min");

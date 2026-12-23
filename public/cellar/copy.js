@@ -1,8 +1,13 @@
 /** Every string the Cellar screen and the lend controls show. */
 export const CELLAR_COPY = {
   title: "Cellar",
-  addItem: "Add an item",
+  add: "Add",
+  addTitle: "Add",
+  addItem: "Add item",
   newShelf: "New shelf",
+  newBox: "New box",
+  pickShelf: "Which shelf?",
+  printLabels: "Print labels",
   shelfNameLabel: "Shelf name",
   create: "Create shelf",
   save: "Save",

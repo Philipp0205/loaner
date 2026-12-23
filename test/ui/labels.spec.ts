@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { BrowserContext, Page } from "playwright-core";
 import { useLoaner } from "./harness.js";
+import { addMenu, shelfMenu } from "./cellar-menus.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
 
 const loaner = useLoaner();
@@ -97,7 +98,7 @@ test("Print labels: one sticker per ticked box with an svg QR, and an A4 print l
   for (const name of names) ids.push((await call("POST", "/api/boxes", ana.token, { name, color: ["gray", "blue", "red"][ids.length % 3] })).box.id);
   const { page } = ana;
   await page.goto(app("#/mine"));
-  await page.locator("[data-print-labels]").click();
+  await shelfMenu(page, "My shelf", "Print labels");
   await page.locator("[data-sticker]").first().waitFor();
   assert.equal(await page.locator("[data-sticker]").count(), 11, "all ticked by default");
   assert.equal(await page.locator("[data-sticker-page]").count(), 2, "eight to a page");
@@ -193,7 +194,7 @@ test("Box emoji: set in the new box form and on the box page, it shows big above
   const ana = await person("Ana");
   const { page } = ana;
   await page.goto(app("#/mine"));
-  await page.locator("[data-new-box]").first().click();
+  await addMenu(page, "New box");
   const form = page.locator("[data-box-form]");
   await form.locator("[data-box-name]").fill("Camping");
   const field = form.locator("[data-emoji-input]");
