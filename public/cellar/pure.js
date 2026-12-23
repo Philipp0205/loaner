@@ -16,6 +16,17 @@ export function canDeleteShelf(shelf, shelves) {
   return shelf.inserts.length === 0 && (shelf.boxes || []).length === 0 && shelves.length > 1;
 }
 
+/** The actions the shelf sheet offers, in order. Move up/down are left out where they cannot move. */
+export function shelfActionKeys(shelf, shelves) {
+  const ids = shelves.map((s) => s.id);
+  const keys = ["rename", "new-box"];
+  if (ids.indexOf(shelf.id) > 0) keys.push("up");
+  if (ids.indexOf(shelf.id) >= 0 && ids.indexOf(shelf.id) < ids.length - 1) keys.push("down");
+  keys.push("labels");
+  if (canDeleteShelf(shelf, shelves)) keys.push("delete");
+  return keys;
+}
+
 /** "private" or "lendable", for the tag on an insert. */
 export function lendState(item) {
   return item.lendable ? "lendable" : "private";

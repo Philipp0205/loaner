@@ -4,6 +4,7 @@ import path from "node:path";
 import test from "node:test";
 import type { Page } from "playwright-core";
 import { openWelcome, useLoaner } from "./harness.js";
+import { addMenu } from "./cellar-menus.js";
 import { solidPng } from "./png.js";
 import { openCellarLoose } from "./loose-nav.js";
 
@@ -50,7 +51,7 @@ test("Add an item opens the camera, Type it in gives an empty form, a gallery ph
   await startOnMyItems(page);
 
   // 1. The camera covers the tab bar and shows a live rear-camera view.
-  await page.getByRole("button", { name: "Add an item" }).click();
+  await addMenu(page, "Add item");
   await page.locator("#camera-add").waitFor();
   assert.equal(new URL(page.url()).hash, "#/mine/new");
   await page.waitForFunction(() => (document.querySelector("#camera-video") as HTMLVideoElement | null)?.videoWidth! > 0);
@@ -89,7 +90,7 @@ test("Add an item opens the camera, Type it in gives an empty form, a gallery ph
   // Cancel returns to the Cellar. Going back in gives a fresh camera with no leftover draft.
   await page.getByRole("button", { name: "Cancel" }).click();
   await page.getByRole("heading", { level: 1, name: "Cellar" }).waitFor();
-  await page.getByRole("button", { name: "Add an item" }).click();
+  await addMenu(page, "Add item");
   await page.locator("#camera-add").waitFor();
 
   // 3. A gallery photo opens the form straight away. Nothing is guessed from it.
@@ -117,7 +118,7 @@ test("Add an item opens the camera, Type it in gives an empty form, a gallery ph
   await openCellarLoose(page);
   await page.locator("article.card", { hasText: "Drill driver" }).locator("[data-category]", { hasText: "Household" }).waitFor();
   await page.locator(".ak-tabbar").getByRole("button", { name: "Cellar" }).click();
-  await page.getByRole("button", { name: "Add an item" }).click();
+  await addMenu(page, "Add item");
   await page.locator("#camera-type").click();
   assert.equal(await page.locator("#item-name").inputValue(), "", "the draft was cleared after the add");
   assert.equal(await page.locator("#item-category").inputValue(), "");
@@ -139,7 +140,7 @@ test("the shutter takes a frame from the live camera and opens the form with it"
   await ctx.grantPermissions(["camera"], { origin: loaner.baseUrl });
   const page = await ctx.newPage();
   await startOnMyItems(page);
-  await page.getByRole("button", { name: "Add an item" }).click();
+  await addMenu(page, "Add item");
   await page.waitForFunction(() => (document.querySelector("#camera-video") as HTMLVideoElement | null)?.videoWidth! > 0);
   await page.locator("#camera-shutter").click();
   await page.locator("#item-name").waitFor();
@@ -166,7 +167,7 @@ test("the camera stops when you leave the view", { timeout: 90_000 }, async () =
   await startOnMyItems(page);
   const live = () => page.evaluate(() => (window as unknown as { __streams: MediaStream[] }).__streams.flatMap((s) => s.getTracks()).filter((t) => t.readyState === "live").length);
 
-  await page.getByRole("button", { name: "Add an item" }).click();
+  await addMenu(page, "Add item");
   await page.waitForFunction(() => (document.querySelector("#camera-video") as HTMLVideoElement | null)?.videoWidth! > 0);
   assert.ok((await live()) > 0, "camera is on");
   await page.locator("#camera-close").click();
@@ -174,7 +175,7 @@ test("the camera stops when you leave the view", { timeout: 90_000 }, async () =
   assert.equal(new URL(page.url()).hash, "#/mine");
   assert.equal(await live(), 0, "closing stops the camera");
 
-  await page.getByRole("button", { name: "Add an item" }).click();
+  await addMenu(page, "Add item");
   await page.waitForFunction(() => (document.querySelector("#camera-video") as HTMLVideoElement | null)?.videoWidth! > 0);
   assert.ok((await live()) > 0);
   await page.locator("#camera-type").click();
@@ -192,7 +193,7 @@ test("with the camera denied, the view stays put with a message, gallery and Typ
   });
   const page = await ctx.newPage();
   await startOnMyItems(page);
-  await page.getByRole("button", { name: "Add an item" }).click();
+  await addMenu(page, "Add item");
   await page.locator("#camera-fallback").waitFor();
   assert.equal(new URL(page.url()).hash, "#/mine/new", "no automatic bounce to the form");
   assert.match(await page.locator("#camera-fallback").innerText(), /permission/i);
@@ -215,7 +216,7 @@ test("with no camera at all, the view shows the no-camera message and Type it in
   });
   const page = await ctx.newPage();
   await startOnMyItems(page);
-  await page.getByRole("button", { name: "Add an item" }).click();
+  await addMenu(page, "Add item");
   await page.locator("#camera-fallback").waitFor();
   assert.match(await page.locator("#camera-fallback").innerText(), /no camera/i);
   assert.equal(await page.locator("#camera-shutter").isVisible(), false);

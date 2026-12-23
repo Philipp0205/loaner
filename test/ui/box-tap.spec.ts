@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { BrowserContext, Page } from "playwright-core";
 import { useLoaner } from "./harness.js";
+import { addMenu } from "./cellar-menus.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
 
 const loaner = useLoaner();
@@ -128,7 +129,7 @@ test("Box tap: create a transparent box, then toggle it on the box page", { time
   const { page, ctx } = await person("Fay");
   await page.goto(app("#/mine"));
   const shelf = page.locator("section.cellar-shelf").first();
-  await shelf.getByRole("button", { name: "New box" }).click();
+  await addMenu(page, "New box");
   await shelf.locator("[data-box-name]").fill("Clear one");
   await shelf.getByLabel("Transparent box").check();
   await shelf.getByRole("button", { name: "Create box" }).click();

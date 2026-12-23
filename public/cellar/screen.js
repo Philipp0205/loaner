@@ -5,44 +5,59 @@ import { BOXES_COPY } from "../boxes/copy.js";
 import { newBoxForm } from "../boxes/form.js";
 import { crateList } from "../boxes/pure.js";
 import { rackCrate } from "../boxes/tile.js";
-import { LABELS_COPY } from "../labels/copy.js";
 import { insertFrame, shelf as shelfBoard } from "../eurobox/insert.js";
 import { photoEl } from "../photo.js";
 import { toastSaved } from "../offline/status.js";
 import { go, redraw, state } from "../state.js";
 import { busy, h, skeletonList, statusPill, swrList, toast } from "../util.js";
 import { CELLAR_COPY as COPY } from "./copy.js";
-import { canDeleteShelf, lendState, moveId } from "./pure.js";
+import { openMenu } from "./menu.js";
+import { onLongPress } from "./press.js";
+import { lendState, moveId, shelfActionKeys } from "./pure.js";
 
 /** The Cellar tab: my shelves top to bottom, each with my inserts on it, private ones included. */
 export async function renderCellar() {
-  const add = h("button", { class: "primary", type: "button", onclick: () => go("#/mine/new") }, COPY.addItem);
   const rerender = () => redraw("#/mine");
+  // What the + sheet can reach on the drawn list: the shelves and their open-the-box-form functions.
+  const live = { shelves: [], newShelf: () => {}, newBox: new Map() };
+  const add = h("button", { class: "icon-btn add-btn", type: "button", "data-add": "", "aria-label": COPY.add, onclick: () => openAddMenu(live) }, icon("plus"));
   const list = h("div", { class: "swr-mount" });
   swrList(
     list,
     `cellar:${state.user.id}`,
     () => api("GET", "/api/cellar"),
-    ({ shelves }) => [newShelfForm(rerender), ...shelves.map((s) => shelfSection(s, shelves, rerender))],
+    ({ shelves }) => {
+      live.shelves = shelves;
+      live.newBox = new Map();
+      return [newShelfForm(live, rerender), ...shelves.map((s) => shelfSection(s, shelves, rerender, live))];
+    },
     () => skeletonList("card", 3),
   );
-  return h("div", null, tabHead(COPY.title, add), labelsLink(), list);
+  return h("div", null, tabHead(COPY.title, add), list);
 }
 
-/** The Print labels link under the Cellar header. It opens the sticker sheet. */
-function labelsLink() {
-  return h("p", { class: "cellar-tools" }, h("button", { type: "button", "data-print-labels": "", onclick: () => go("#/labels") }, LABELS_COPY.printLabels));
+/** The + sheet: New box, Add item, New shelf. With several shelves, New box first asks which shelf. */
+function openAddMenu(live) {
+  const pickShelf = () => openMenu(COPY.pickShelf, live.shelves.map((s) => ({ label: s.name, key: `shelf-${s.id}`, run: () => live.newBox.get(s.id)?.() })));
+  openMenu(COPY.addTitle, [
+    { label: COPY.newBox, key: "new-box", run: () => (live.shelves.length === 1 ? live.newBox.get(live.shelves[0].id)?.() : pickShelf()) },
+    { label: COPY.addItem, key: "add-item", run: () => go("#/mine/new") },
+    { label: COPY.newShelf, key: "new-shelf", run: () => live.newShelf() },
+  ]);
 }
 
-/** The "New shelf" button, which opens a one-field form in place. */
-function newShelfForm(rerender) {
+/** The holder for the one-field "New shelf" form, which the + sheet opens in place. */
+function newShelfForm(live, rerender) {
   const holder = h("div", { class: "shelf-new" });
-  const open = h("button", { type: "button", "data-new-shelf": "", onclick: () => holder.replaceChildren(nameForm("", COPY.create, async (name) => {
-    await api("POST", "/api/shelves", { name });
-    toast(COPY.shelfCreated);
-    await rerender();
-  }, () => holder.replaceChildren(open))) }, COPY.newShelf);
-  holder.append(open);
+  const close = () => holder.replaceChildren();
+  live.newShelf = () => {
+    holder.replaceChildren(nameForm("", COPY.create, async (name) => {
+      await api("POST", "/api/shelves", { name });
+      toast(COPY.shelfCreated);
+      await rerender();
+    }, close));
+    holder.querySelector("input")?.focus();
+  };
   return holder;
 }
 
@@ -66,15 +81,23 @@ function nameForm(value, label, onSave, onCancel) {
 }
 
 /** One shelf: its name and actions on top, then its boxes as crate fronts, the loose inserts in a virtual crate last. */
-function shelfSection(shelf, shelves, rerender) {
+function shelfSection(shelf, shelves, rerender, live) {
   const head = h("div", { class: "shelf-head" });
   const boxForm = h("div", { class: "box-new" });
-  const showHead = () => head.replaceChildren(h("h2", null, shelf.name), shelfActions(shelf, shelves, rerender, showRename, showBoxForm));
+  const showHead = () => {
+    const name = h("button", { type: "button", class: "shelf-name", "data-shelf-name-btn": "", "aria-haspopup": "dialog", onclick: () => openShelfMenu(shelf, shelves, rerender, showRename, showBoxForm) }, shelf.name);
+    onLongPress(name, () => openShelfMenu(shelf, shelves, rerender, showRename, showBoxForm));
+    head.replaceChildren(h("h2", null, name));
+  };
   // A new box opens straight away, so its empty state can invite to add the first item.
-  const showBoxForm = () => boxForm.replaceChildren(newBoxForm(shelf, async (box) => {
-    toast(BOXES_COPY.boxCreated);
-    go(`#/box/${box.id}`);
-  }, () => boxForm.replaceChildren()));
+  const showBoxForm = () => {
+    boxForm.replaceChildren(newBoxForm(shelf, async (box) => {
+      toast(BOXES_COPY.boxCreated);
+      go(`#/box/${box.id}`);
+    }, () => boxForm.replaceChildren()));
+    boxForm.querySelector("input")?.focus();
+  };
+  live.newBox.set(shelf.id, showBoxForm);
   const showRename = () => head.replaceChildren(nameForm(shelf.name, COPY.save, async (name) => {
     await api("PATCH", `/api/shelves/${shelf.id}`, { name });
     toast(COPY.shelfRenamed);
@@ -87,32 +110,28 @@ function shelfSection(shelf, shelves, rerender) {
   return h("section", { class: "cellar-shelf", "data-shelf-id": shelf.id, "aria-label": shelf.name }, head, boxForm, crates, empty);
 }
 
-/** Rename, New box, move up, move down and delete. Delete shows only for an empty shelf that is not the last. */
-function shelfActions(shelf, shelves, rerender, showRename, showBoxForm) {
+/** The sheet behind a shelf name: Rename, New box, Move up/down (only where possible), Print labels, Delete (empty shelf, not the last). */
+function openShelfMenu(shelf, shelves, rerender, showRename, showBoxForm) {
   const ids = shelves.map((s) => s.id);
-  const move = (delta, label) => {
-    const button = h("button", { type: "button", "data-shelf-move": delta < 0 ? "up" : "down", disabled: moveId(ids, shelf.id, delta).join() === ids.join(), onclick: () => busy(button, async () => {
-      await api("PUT", "/api/shelves/order", { ids: moveId(ids, shelf.id, delta) });
-      await rerender();
-    }) }, label);
-    return button;
+  const move = (delta) => async () => {
+    await api("PUT", "/api/shelves/order", { ids: moveId(ids, shelf.id, delta) });
+    await rerender();
   };
-  const rename = h("button", { type: "button", "data-shelf-rename": "", onclick: showRename }, COPY.rename);
-  const newBox = h("button", { type: "button", "data-new-box": "", onclick: showBoxForm }, BOXES_COPY.newBox);
-  const actions = [rename, newBox, move(-1, COPY.up), move(1, COPY.down)];
-
-  if (canDeleteShelf(shelf, shelves)) {
-    const del = h("button", { class: "danger", type: "button", "data-shelf-delete": "", onclick: () => {
-      if (!confirm(COPY.removeConfirm(shelf.name))) return;
-      busy(del, async () => {
-        await api("DELETE", `/api/shelves/${shelf.id}`);
-        toast(COPY.shelfDeleted);
-        await rerender();
-      });
-    } }, COPY.remove);
-    actions.push(del);
-  }
-  return h("div", { class: "shelf-actions", role: "group", "aria-label": COPY.menuLabel(shelf.name) }, actions);
+  const remove = async () => {
+    if (!confirm(COPY.removeConfirm(shelf.name))) return;
+    await api("DELETE", `/api/shelves/${shelf.id}`);
+    toast(COPY.shelfDeleted);
+    await rerender();
+  };
+  const rows = {
+    rename: { label: COPY.rename, run: showRename },
+    "new-box": { label: BOXES_COPY.newBox, run: showBoxForm },
+    up: { label: COPY.up, run: move(-1) },
+    down: { label: COPY.down, run: move(1) },
+    labels: { label: COPY.printLabels, run: () => go("#/labels") },
+    delete: { label: COPY.remove, danger: true, run: remove },
+  };
+  openMenu(shelf.name, shelfActionKeys(shelf, shelves).map((key) => ({ key, ...rows[key] })));
 }
 
 /** The Private or Lendable tag on an insert. Private ones carry a lock glyph and a muted look. */

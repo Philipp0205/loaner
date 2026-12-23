@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { BrowserContext, Page } from "playwright-core";
 import { dropExamples, useLoaner } from "./harness.js";
+import { addMenu } from "./cellar-menus.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
 import { showInside } from "./show-inside.js";
 import { openCellarLoose, openShelfLoose } from "./loose-nav.js";
@@ -37,7 +38,7 @@ test("Cellar: make a red box, put an insert in, take it out, delete the box and 
   await page.goBack();
   await shelf.locator("[data-virtual-box]").waitFor();
 
-  await shelf.getByRole("button", { name: "New box" }).click();
+  await addMenu(page, "New box");
   const swatches = shelf.locator("[data-color-swatch]");
   assert.equal(await swatches.count(), 7, "seven colors");
   assert.deepEqual(await swatches.evaluateAll((els) => els.map((el) => el.getAttribute("aria-label"))), ["Gray", "Blue", "Red", "Green", "Yellow", "Black", "Natural"]);

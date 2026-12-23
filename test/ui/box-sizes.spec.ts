@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { BrowserContext, Page } from "playwright-core";
 import { useLoaner } from "./harness.js";
+import { addMenu } from "./cellar-menus.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
 import { showInside } from "./show-inside.js";
 
@@ -40,7 +41,7 @@ test("Box sizes: the new box form offers three lengths and four cards, default c
   const { page, ctx } = await person("Mona");
   await page.goto(app("#/mine"));
   const shelf = page.locator("section.cellar-shelf").first();
-  await shelf.getByRole("button", { name: "New box" }).click();
+  await addMenu(page, "New box");
   assert.deepEqual(await shelf.locator("[data-size-length]").evaluateAll((els) => els.map((e) => e.getAttribute("data-size-length"))), ["60x40", "40x30", "30x20"]);
   assert.equal(await shelf.locator("[data-size-option]").count(), 4);
   assert.deepEqual(await checkedSize(shelf), ["60x40x22"]);
@@ -161,7 +162,7 @@ test("Box sizes: the current size hint follows the pick when the length tab chan
   const { token, page, ctx } = await person("Hana");
   await page.goto(app("#/mine"));
   const shelf = page.locator("section.cellar-shelf").first();
-  await shelf.getByRole("button", { name: "New box" }).click();
+  await addMenu(page, "New box");
   const hint = shelf.locator("[data-size-current]");
   await shelf.locator("[data-size-length=\"40x30\"]").check();
   await shelf.locator("[data-size-option=\"40x30x17\"]").check();
