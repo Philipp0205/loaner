@@ -2,7 +2,7 @@
 // and the box page hero. Tap only. The clone lives in <body> and is always removed when the flight ends,
 // is replaced, or never finds its landing spot. Reduced motion skips it all.
 
-import { reducedMotion } from "./lid.js";
+import { reducedMotion, tick } from "./motion.js";
 
 export const PULL_MS = 520;
 const GIVE_UP_MS = 3000;
@@ -48,6 +48,7 @@ function begin(kind, id, crate) {
 export function startPull(tile, id) {
   const crate = tile.querySelector("[data-crate]");
   if (!crate) return;
+  tick(8);
   begin("pull", id, crate);
   if (!flight) return;
   tile.classList.add("pulled");

@@ -3,6 +3,7 @@
 // lid-ui.js builds the nodes and screen.js passes in the swap.
 
 import { asidePose, dropKeys, LID_MS, liftKeys } from "./lid-pose.js";
+import { reducedMotion, tick } from "./motion.js";
 
 export const HANDOFF_MS = 220;
 
@@ -50,11 +51,6 @@ export function closeLid() {
   else location.replace(location.hash.replace(/\/open$/, ""));
 }
 
-/** True when the person asked for less motion. */
-export function reducedMotion() {
-  return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
 /** True when the lid can fly: Web Animations exist and motion is welcome. */
 const canFly = (lid) => !reducedMotion() && typeof lid.animate === "function";
 
@@ -75,6 +71,7 @@ function fly(lid, keys, fill) {
  * frame, so nothing jumps, and the top view fades in. With reduced motion there is no flight.
  */
 export async function openLid({ lid, hero, to, swap }) {
+  tick(10);
   if (!canFly(lid)) return swap();
   const pose = asidePose(lid.getBoundingClientRect(), hero.getBoundingClientRect());
   await fly(lid, liftKeys(pose), "forwards");
