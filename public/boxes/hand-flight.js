@@ -3,7 +3,7 @@
 // removed when the flight ends, is replaced, the screen changes, or after a give up timer. Nothing is saved.
 
 import { SPRING } from "./lid-pose.js";
-import { reducedMotion } from "./lid.js";
+import { reducedMotion, tick } from "./motion.js";
 
 export const LIFT_MS = 420;
 export const DROP_MS = 300;
@@ -90,6 +90,7 @@ export function liftOut(source, sheet, photo) {
 
 /** The sheet is closing and the person stays on the box: the copy shrinks back into the slot. */
 export function putBack(hand) {
+  tick(8);
   const from = hand.photo.getBoundingClientRect();
   const to = hand.source.getBoundingClientRect();
   hand.rise?.cancel();
