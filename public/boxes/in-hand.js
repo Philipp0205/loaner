@@ -6,6 +6,7 @@ import { state } from "../state.js";
 import { busy, h, toast } from "../util.js";
 import { BOXES_COPY as COPY } from "./copy.js";
 import { contentsSummary } from "./add/pure.js";
+import { liftOut, putBack, release } from "./hand-flight.js";
 import { handRole, placeholderLetter } from "./pure.js";
 
 /** The photo (or the first letter), the name and a short status for the thing in hand. */
@@ -20,15 +21,15 @@ function info(insert, box) {
 }
 
 /** The owner's buttons. Put back only closes the sheet: the thing never left the box, so nothing is saved. */
-function ownerActions(insert, control) {
+function ownerActions(insert, control, leave) {
   return [
     h("button", { type: "button", class: "primary", "data-in-hand-put-back": "", onclick: () => control().close() }, COPY.putBack),
-    h("button", { type: "button", "data-in-hand-details": "", onclick: () => closeThenGo(control(), `#/item/${insert.id}`) }, COPY.details),
+    h("button", { type: "button", "data-in-hand-details": "", onclick: () => { leave(); closeThenGo(control(), `#/item/${insert.id}`); } }, COPY.details),
   ];
 }
 
 /** The dates and message step for one insert. Sends the usual item request. */
-function requestStep(insert, control) {
+function requestStep(insert, control, leave) {
   const today = state.today;
   const from = h("input", { type: "date", id: "hand-from", value: today, min: today, required: true });
   const until = h("input", { type: "date", id: "hand-until", value: today, min: today, required: true });
@@ -48,6 +49,7 @@ function requestStep(insert, control) {
     busy(send, async () => {
       try {
         await api("POST", `/api/items/${insert.id}/requests`, { from: from.value, until: until.value, message: message.value });
+        leave();
         control().close();
         toast(COPY.sheetSent);
       } catch (e) {
@@ -59,22 +61,31 @@ function requestStep(insert, control) {
 }
 
 /** The borrower's buttons: Borrow swaps the buttons for the dates step, Ask opens the message thread. */
-function borrowerActions(insert, control, actions) {
-  const borrow = () => actions.replaceWith(requestStep(insert, control));
+function borrowerActions(insert, control, actions, leave) {
+  const borrow = () => actions.replaceWith(requestStep(insert, control, leave));
   return [
     h("button", { type: "button", class: "primary", "data-in-hand-borrow": "", onclick: borrow }, COPY.borrow),
-    h("button", { type: "button", "data-in-hand-ask": "", onclick: () => closeThenGo(control(), `#/item/${insert.id}/messages`) }, COPY.ask),
+    h("button", { type: "button", "data-in-hand-ask": "", onclick: () => { leave(); closeThenGo(control(), `#/item/${insert.id}/messages`); } }, COPY.ask),
   ];
 }
 
-/** The thing-in-hand sheet for an insert that is in the box. Tap only; it never changes the insert. */
-export function openInHand(insert, box) {
+/**
+ * The thing-in-hand sheet for an insert that is in the box. Tap only; it never changes the insert.
+ * `source` is the tapped slot photo: a copy of it lifts into the sheet, and flies back when the sheet closes
+ * with the person still on the box (Put back, backdrop, swipe, Escape, Back). Leaving for a page has no flight.
+ */
+export function openInHand(insert, box, source) {
   let sheetControl = null;
+  let hand = null;
+  let left = false;
   const control = () => sheetControl;
+  const leave = () => { left = true; };
   const actions = h("div", { class: "gap-sheet-actions", "data-in-hand-actions": "" });
-  actions.append(...(handRole(box, insert) === "owner" ? ownerActions(insert, control) : borrowerActions(insert, control, actions)));
+  actions.append(...(handRole(box, insert) === "owner" ? ownerActions(insert, control, leave) : borrowerActions(insert, control, actions, leave)));
   const head = h("div", { class: "ak-sheet-head" }, h("div", { class: "ak-grabber" }));
   const sheet = h("div", { class: "ak-sheet gap-sheet", role: "dialog", "aria-modal": "true", "aria-labelledby": "in-hand-title", "data-in-hand": "" },
     head, h("div", { class: "ak-sheet-scroll" }, info(insert, box), actions));
-  sheetControl = showSheet(sheet, { head });
+  sheetControl = showSheet(sheet, { head, onClose: () => { if (hand) (left ? release : putBack)(hand); } });
+  const photo = sheet.querySelector(".gap-sheet-photo");
+  if (sheetControl && source && photo) hand = liftOut(source, sheet, photo);
 }

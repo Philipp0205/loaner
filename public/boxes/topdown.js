@@ -80,15 +80,16 @@ function binPhoto(insert, box, rerender) {
   const open = () => {
     const action = rerender ? tapAction(box, insert) : "page";
     if (action === "gap") gapSheet(insert, rerender);
-    else if (action === "hand") openInHand(insert, box);
+    else if (action === "hand") openInHand(insert, box, tile);
     else go(`#/item/${insert.id}`);
   };
-  return h("div", {
+  const tile = h("div", {
     class: `slot-ph${insert.hasPhoto ? "" : " empty"}`, role: "button", tabindex: "0", "data-slot-photo": insert.id,
     "aria-label": COPY.openInsert(insert.name), ...(insert.hasPhoto ? {} : { "data-slot-placeholder": "" }),
     onclick: open,
     onkeydown: (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); open(); } },
   }, inner);
+  return tile;
 }
 
 /** The label strip under the photo: name, state line, the short contents line, and the private tag for the owner. */
