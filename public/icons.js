@@ -14,6 +14,7 @@ const PATHS = {
   chevron: [["path", { d: "M6 9l6 6 6-6" }]],
   close: [["path", { d: "M6 6l12 12M18 6L6 18" }]],
   plus: [["path", { d: "M12 5v14M5 12h14" }]],
+  more: [["circle", { cx: 5, cy: 12, r: 1 }], ["circle", { cx: 12, cy: 12, r: 1 }], ["circle", { cx: 19, cy: 12, r: 1 }]],
   share: [["path", { d: "M12 15V3M8 7l4-4 4 4" }], ["path", { d: "M7 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1" }]],
 };
 

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { BrowserContext, Page } from "playwright-core";
 import { useLoaner } from "./harness.js";
+import { boxMenu } from "./box-menu.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
 
 const loaner = useLoaner();
@@ -94,12 +95,12 @@ test("Box title: leaving the field saves, Escape cancels, empty or unchanged doe
   await ana.ctx.close();
 });
 
-test("Box title: the QR label button is on the page", { timeout: 120_000 }, async () => {
+test("Box title: the QR label row is in the ... sheet", { timeout: 120_000 }, async () => {
   const ana = await person("Ana");
   const box = (await call("POST", "/api/boxes", ana.token, { name: "Tools" })).box;
   const { page } = ana;
   await page.goto(app(`#/box/${box.id}`));
-  await page.locator("[data-box-label]").click();
+  await boxMenu(page, "qr");
   const label = page.locator("[data-label-sheet]");
   await label.waitFor();
   assert.ok(await label.locator(".label-qr svg path").count(), "the QR is drawn");

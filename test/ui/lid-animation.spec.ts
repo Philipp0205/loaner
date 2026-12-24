@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { BrowserContext, Page } from "playwright-core";
 import { useLoaner } from "./harness.js";
+import { boxMenu } from "./box-menu.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
 
 const loaner = useLoaner();
@@ -40,6 +41,7 @@ async function assertOpen(page: Page) {
 }
 
 async function addFromTopView(page: Page) {
+  await boxMenu(page, "put-in");
   await page.locator("#put-in-select").selectOption({ label: "Spare lamp" });
   await page.locator("[data-put-in]").click();
   await page.locator("[data-slot]", { hasText: "Spare lamp" }).waitFor();
@@ -61,7 +63,7 @@ test("Lid: the label still renames, then the lid opens the box into the top view
   assert.ok(await lid.getAttribute("aria-label"));
   await lid.click();
   await assertOpen(page);
-  assert.equal(await page.locator("[data-box-add]").count(), 1, "the owner actions stay");
+  assert.equal(await page.locator("[data-box-more]").count(), 1, "the ... button stays");
 
   await addFromTopView(page);
   await context.close();

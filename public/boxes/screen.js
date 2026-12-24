@@ -2,20 +2,17 @@ import { api } from "../api.js";
 import { lendTag } from "../cellar/screen.js";
 import { goBack } from "../nav/back.js";
 import { boxParent } from "../nav/parent.js";
-import { go, redraw } from "../state.js";
-import { moveBody } from "../offline/pure.js";
-import { toastSaved } from "../offline/status.js";
-import { busy, h, toast } from "../util.js";
+import { redraw } from "../state.js";
+import { h } from "../util.js";
+import { moreButton } from "./actions.js";
 import { BOXES_COPY as COPY } from "./copy.js";
-import { newInRoute } from "./add/pure.js";
-import { colorPicker, emojiField, groupLend, sizePicker, transparentToggle } from "./form.js";
-import { exampleHint, exampleTag } from "./example.js";
-import { looseInserts, palette, slotCounts } from "./pure.js";
+import { palette, slotCounts } from "./pure.js";
+import { exampleTag } from "./example.js";
 import { closeLid, closedHash, markOpen, onOpenRoute, openHash, openLid } from "./lid.js";
 import { lidBand } from "./sizes.js";
-import { qrButton, titleButton } from "./title-edit.js";
+import { titleButton } from "./title-edit.js";
 import { crateFront, isDark } from "./tile.js";
-import { historyCard, loanBar, openSheet } from "./loan.js";
+import { loanBar, openSheet } from "./loan.js";
 import { topDown } from "./topdown.js";
 
 /** Back to where the person came from, else to the Cellar (owner) or the Shelf. */
@@ -25,8 +22,8 @@ function back(box) {
 
 /**
  * The box screen, #/box/:id. The crate front shows first, for everyone; tapping it opens the lid and shows the
- * top-down view of the inserts they may see. The loan history follows. A non-owner gets the sticky Borrow whole
- * box bar. The owner keeps the management actions below.
+ * top-down view of the inserts they may see. Every other action sits behind the "..." sheet. A non-owner gets the
+ * sticky Borrow whole box bar once the lid is open.
  */
 export async function renderBox(id, { borrow = false, open = false } = {}) {
   // The cellar is started together with the box so the owner does not pay a second round trip. We cannot
@@ -38,18 +35,20 @@ export async function renderBox(id, { borrow = false, open = false } = {}) {
   // The open lid is its own route, so the redraw targets whichever of the two is on screen.
   const rerender = () => redraw(onOpenRoute() ? openHash(id) : closedHash(id));
   const hero = h("div", { class: "box-hero" });
+  // A borrower gets the Borrow whole box bar only once the lid is off, so the closed box has none.
+  let page = null;
+  const showBar = () => { if (!box.mine) page.append(loanBar(box)); };
   if (open) hero.append(closeButton(), topDown(box, rerender));
-  else fillHero(hero, box, rerender);
-  const head = h("div", { class: "box-head" }, h("button", { class: "link", type: "button", "data-back": "", onclick: () => back(box) }, "\u2190 Back"), hero);
+  else fillHero(hero, box, rerender, showBar);
+  const shelves = box.mine ? (await cellar).shelves : [];
+  const topBar = h("div", { class: "box-bar" },
+    h("button", { class: "link", type: "button", "data-back": "", onclick: () => back(box) }, "\u2190 Back"),
+    moreButton(box, shelves, rerender));
+  const head = h("div", { class: "box-head" }, topBar, hero);
   const title = h("div", { class: "box-title" });
-  const parts = [head, title];
   showTitle(title, box);
-  if (box.mine) {
-    const { shelves } = await cellar;
-    parts.push(addItemSection(box), putInSection(box, shelves, rerender), actionsSection(box, shelves, rerender));
-  }
-  parts.push(historyCard(box));
-  const page = h("div", { class: "detail box-page", "data-box-page": box.id }, parts, box.mine ? null : loanBar(box));
+  page = h("div", { class: "detail box-page", "data-box-page": box.id }, head, title);
+  if (open) showBar();
   page.dataset.tab = box.mine ? "mine" : "shelf";
   page.dataset.parent = boxParent(box);
   if (borrow && !box.mine && box.lendable) afterMount(page, () => openSheet(box));
@@ -61,7 +60,7 @@ export async function renderBox(id, { borrow = false, open = false } = {}) {
  * so it lines up with the drawn label, and the lid band does not reach the label slot. Tapping the lid swaps the
  * front for the top view.
  */
-function fillHero(hero, box, rerender) {
+function fillHero(hero, box, rerender, onOpen) {
   let opening = false;
   const front = crateFront(box);
   hero.append(front);
@@ -77,14 +76,14 @@ function fillHero(hero, box, rerender) {
     lid.disabled = true;
     // The top view is built only now, so a closed box does not fetch its insert thumbnails.
     const view = topDown(box, rerender);
-    const swap = () => { markOpen(box.id); hero.replaceChildren(closeButton(), view); };
+    const swap = () => { markOpen(box.id); hero.replaceChildren(closeButton(), view); onOpen(); };
     openLid({ lid, from: front, to: view, swap });
   };
   lid.onclick = open;
   if (box.mine) front.append(titleButton(box, rerender));
   front.classList.add("tappable");
   front.addEventListener("click", (event) => { if (tapOpens(front, event.target)) open(); });
-  hero.append(lid, h("p", { class: "muted small lid-hint", "data-lid-hint": "" }, COPY.lidHint));
+  hero.append(lid);
 }
 
 /** True when a tap on the crate front should open the lid: not the label button, not the rename field. */
@@ -111,96 +110,12 @@ function afterMount(node, fn) {
   requestAnimationFrame(wait);
 }
 
-/** The eyebrow with the Example tag, the hidden name heading, the count line and who it is from. */
+/** The name heading (hidden, the label shows it), one status line and at most two chips. */
 function showTitle(title, box) {
   const { total, inside } = slotCounts(box.inserts);
-  // replaceChildren turns a null argument into the text "null", so empty parts are filtered out first.
-  title.replaceChildren(...[
-    h("div", { class: "title-eyebrow" }, h("div", { class: "eyebrow muted small" }, COPY.eyebrow), exampleTag(box)),
+  const who = box.mine ? lendTag(box) : h("span", { class: "muted small" }, COPY.from(box.owner.name));
+  title.replaceChildren(
     h("h1", { class: "sr-only", "data-box-title": "" }, box.name),
-    exampleHint(box),
-    h("p", { class: "muted", "data-box-count": "" }, COPY.headline(total, inside)),
-    h("div", { class: "row" }, h("span", { class: "muted small", "data-box-color": box.color }, COPY.colorName[box.color] || box.color), box.mine ? lendTag(box) : null, h("span", { class: "muted small" }, box.mine ? COPY.yours : COPY.from(box.owner.name))),
-    typeof box.note === "string" && box.note.trim() ? h("p", { class: "note", "data-box-note": "" }, box.note) : null,
-  ].filter(Boolean));
-}
-
-/** The owner's primary Add item button, with an invitation when the box is empty. It opens the item form in this box. */
-function addItemSection(box) {
-  const button = h("button", { class: "primary block", type: "button", "data-box-add": "", onclick: () => go(newInRoute(box.id)) }, COPY.addItem);
-  return h("section", { class: "stack box-add" }, box.inserts.length ? null : h("p", { class: "muted", "data-box-empty-add": "" }, COPY.emptyBoxAdd), button);
-}
-
-/** "Put an insert in": pick one of my loose inserts, from any shelf. It takes this box's shelf. */
-function putInSection(box, shelves, rerender) {
-  const loose = looseInserts(shelves);
-  if (!loose.length) return h("p", { class: "muted", "data-no-loose": "" }, COPY.noLoose);
-  const select = h("select", { id: "put-in-select", "aria-label": COPY.putInLabel },
-    h("option", { value: "" }, COPY.putInChoose),
-    loose.map((item) => h("option", { value: item.id }, item.name)));
-  const add = h("button", { class: "primary", type: "button", "data-put-in": "", onclick: () => select.value && busy(add, async () => {
-    const item = loose.find((entry) => entry.id === select.value);
-    const result = await api("PUT", `/api/items/${select.value}/box`, moveBody(item, box.id, null));
-    toastSaved(result, COPY.putInDone);
-    await rerender();
-  }) }, COPY.putIn);
-  return h("section", { class: "stack" }, h("h2", null, COPY.putIn), h("div", { class: "shelf-form" }, select, add));
-}
-
-/** Owner actions: color, shelf, lend switch with groups, delete. */
-function actionsSection(box, shelves, rerender) {
-  const colors = colorPicker(box.color, async (color) => {
-    await api("PATCH", `/api/boxes/${box.id}`, { color });
-    toast(COPY.colorChanged);
-    await rerender();
-  }, "box-page-color");
-  const sizes = sizePicker(box.size, async (size) => {
-    await api("PATCH", `/api/boxes/${box.id}`, { size });
-    toast(COPY.sizeChanged);
-    await rerender();
-  }, "box-page-size");
-  const clear = transparentToggle(box.transparent, async (transparent) => {
-    await api("PATCH", `/api/boxes/${box.id}`, { transparent });
-    toast(COPY.transparentChanged);
-    await rerender();
-  }, "box-page-transparent");
-  const emoji = emojiField(box.emoji, async (value) => {
-    await api("PATCH", `/api/boxes/${box.id}`, { emoji: value || null });
-    toast(COPY.emojiChanged);
-    await rerender();
-  }, "box-page-emoji");
-  const shelfSelect = h("select", { id: "box-shelf", "data-box-shelf": "" }, shelves.map((s) => h("option", { value: s.id }, s.name)));
-  shelfSelect.value = box.shelfId;
-  shelfSelect.addEventListener("change", async () => {
-    await api("PATCH", `/api/boxes/${box.id}`, { shelfId: shelfSelect.value });
-    toast(COPY.shelfMoved);
-    await rerender();
-  });
-  const lend = groupLend(box, "box-page");
-  const error = h("p", { class: "error-text", role: "alert" });
-  const saveLend = h("button", { type: "button", "data-save-lend": "", onclick: () => busy(saveLend, async () => {
-    try {
-      await api("PATCH", `/api/boxes/${box.id}`, lend.values());
-      toast(COPY.lendSaved);
-      await rerender();
-    } catch (e) {
-      error.textContent = e.message;
-    }
-  }) }, COPY.save);
-  const del = h("button", { class: "danger block", type: "button", "data-box-delete": "", onclick: () => {
-    if (!confirm(box.example ? COPY.exampleDeleteConfirm(box.name) : COPY.deleteConfirm(box.name))) return;
-    busy(del, async () => {
-      await api("DELETE", `/api/boxes/${box.id}`);
-      toast(COPY.deleted);
-      go("#/mine");
-    });
-  } }, COPY.deleteBox);
-  return h("section", { class: "stack box-actions" },
-    colors.node,
-    sizes.node,
-    clear.node,
-    emoji.node,
-    qrButton(box),
-    h("label", { class: "field" }, h("span", null, COPY.shelfLabel), shelfSelect),
-    lend.node, error, saveLend, del);
+    h("div", { class: "title-eyebrow" }, h("p", { class: "muted", "data-box-count": "" }, COPY.headline(total, inside)), exampleTag(box)),
+    h("div", { class: "row" }, h("span", { class: "muted small", "data-box-color": box.color }, COPY.colorName[box.color] || box.color), who));
 }

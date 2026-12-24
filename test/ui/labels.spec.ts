@@ -3,6 +3,7 @@ import test from "node:test";
 import type { BrowserContext, Page } from "playwright-core";
 import { useLoaner } from "./harness.js";
 import { addMenu, shelfMenu } from "./cellar-menus.js";
+import { boxMenu } from "./box-menu.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
 
 const loaner = useLoaner();
@@ -50,7 +51,7 @@ test("Owner opens the QR label on a box, sees the code, prints a new one, and th
   const asked: string[] = [];
   page.on("dialog", (dialog) => asked.push(dialog.message()));
   await page.goto(app(`#/box/${w.box.id}`));
-  await page.locator("[data-box-label]").click();
+  await boxMenu(page, "qr");
   const sheet = page.locator("[data-label-sheet]");
   await sheet.waitFor();
   assert.equal(await sheet.locator("[data-label-code]").innerText(), `Code: ${w.label.code}`);
@@ -182,7 +183,7 @@ test("Print labels: one sticker per ticked box with an svg QR, and an A4 print l
   const boxId = (await call("POST", "/api/boxes", one.token, { name: "Solo" })).box.id;
   await call("POST", "/api/boxes", one.token, { name: "Other" });
   await one.page.goto(app(`#/box/${boxId}`));
-  await one.page.locator("[data-box-label]").click();
+  await boxMenu(one.page, "qr");
   await one.page.locator("[data-label-print]").click();
   await one.page.locator("[data-sticker]").first().waitFor();
   assert.deepEqual(await one.page.locator("[data-sticker] .sticker-name").allInnerTexts(), ["Solo"]);
@@ -207,12 +208,13 @@ test("Box emoji: set in the new box form and on the box page, it shows big above
 
   // Edit it on the box page, then read the label sheet.
   await page.goto(app(`#/box/${made.id}`));
+  await boxMenu(page, "edit");
   const edit = page.locator("[data-emoji-input]");
   await edit.fill("\u{1F9F0}");
-  await edit.blur();
+  await page.locator("[data-save-box]").click();
   await page.waitForFunction(async (id) => (await (await fetch(`/api/boxes/${id}`, { headers: { authorization: `Bearer ${localStorage.getItem("loaner_token")}` } })).json()).box.emoji === "\u{1F9F0}", made.id);
   await page.reload();
-  await page.locator("[data-box-label]").click();
+  await boxMenu(page, "qr");
   const sheet = page.locator("[data-label-sheet]");
   await sheet.waitFor();
   assert.equal(await sheet.locator(".label-emoji").innerText(), "\u{1F9F0}");

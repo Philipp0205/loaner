@@ -3,6 +3,7 @@ import test from "node:test";
 import type { BrowserContext, Page } from "playwright-core";
 import { useLoaner } from "./harness.js";
 import { addMenu } from "./cellar-menus.js";
+import { boxMenu } from "./box-menu.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
 
 const loaner = useLoaner();
@@ -135,12 +136,16 @@ test("Box tap: create a transparent box, then toggle it on the box page", { time
   await shelf.getByRole("button", { name: "Create box" }).click();
   await page.getByRole("heading", { level: 1, name: "Clear one" }).waitFor();
   assert.equal(await page.locator(".box-hero [data-crate][data-transparent]").count(), 1);
+  await boxMenu(page, "edit");
   const toggle = page.locator("[data-transparent-toggle]");
   assert.equal(await toggle.isChecked(), true);
   await toggle.uncheck();
+  await page.locator("[data-save-box]").click();
   await page.locator(".box-hero [data-crate]:not([data-transparent])").waitFor();
+  await boxMenu(page, "edit");
   assert.equal(await page.locator("[data-transparent-toggle]").isChecked(), false);
   await page.locator("[data-transparent-toggle]").check();
+  await page.locator("[data-save-box]").click();
   await page.locator(".box-hero [data-crate][data-transparent]").waitFor();
   const stored = await call("GET", `/api/boxes/${page.url().split("/box/")[1]}`, (await page.evaluate(() => localStorage.getItem("loaner_token"))) as string);
   assert.equal(stored.box.transparent, true);

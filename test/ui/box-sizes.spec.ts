@@ -5,6 +5,7 @@ import { useLoaner } from "./harness.js";
 import { addMenu } from "./cellar-menus.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
 import { showInside } from "./show-inside.js";
+import { boxMenu } from "./box-menu.js";
 
 const loaner = useLoaner();
 
@@ -71,6 +72,8 @@ test("Box sizes: the new box form offers three lengths and four cards, default c
   const [, , w, h] = ((await viewBox(page)) ?? "").split(" ").map(Number);
   assert.equal(w, 300);
   assert.ok(h > 290 && h < 300, `tall frame ${h}`);
+  await boxMenu(page, "edit");
+  await page.locator("[data-size-picker]").waitFor();
   assert.deepEqual(await checkedSize(page), ["30x20x32"], "the picker shows the current size");
   assert.equal(await page.locator("[data-size-length]:checked").getAttribute("data-size-length"), "30x20", "and its length");
   await ctx.close();
@@ -107,16 +110,21 @@ test("Box sizes: changing the size on the box page saves it and redraws", { time
   const crate = page.locator(".box-hero [data-crate]");
   await crate.waitFor();
   assert.equal(await crate.getAttribute("data-size"), "60x40x22");
-  await page.locator("[data-size-length=\"30x20\"]").check();
+  await boxMenu(page, "edit");
+  await page.locator(".size-seg", { has: page.locator("[data-size-length=\"30x20\"]") }).click();
   assert.equal(await crate.getAttribute("data-size"), "60x40x22", "switching the length does not change the size");
   assert.equal((await call("GET", `/api/boxes/${box.id}`, token)).box.size, "60x40x22");
   assert.match(await page.locator("[data-size-current]").innerText(), /^Current: 60 × 40 × 22$/);
   assert.deepEqual(await checkedSize(page), []);
-  await page.locator("[data-size-option=\"30x20x17\"]").check();
+  await page.locator(".size-opt", { has: page.locator("[data-size-option=\"30x20x17\"]") }).click();
+  await page.locator("[data-save-box]").click();
   await page.waitForFunction(() => document.querySelector(".box-hero [data-crate]")?.getAttribute("data-size") === "30x20x17");
   assert.equal((await call("GET", `/api/boxes/${box.id}`, token)).box.size, "30x20x17");
+  await page.locator("[data-save-box]").waitFor({ state: "detached" });
+  await boxMenu(page, "edit");
+  await page.locator("[data-size-picker]").waitFor();
   assert.deepEqual(await checkedSize(page), ["30x20x17"]);
-  assert.equal(await page.locator("[data-size-length]:checked").getAttribute("data-size-length"), "30x20", "the redrawn picker shows the saved length");
+  assert.equal(await page.locator("[data-size-length]:checked").getAttribute("data-size-length"), "30x20", "the reopened picker shows the saved length");
   await ctx.close();
 });
 
@@ -186,11 +194,12 @@ test("Box sizes: the current size hint follows the pick when the length tab chan
   const box = (await call("POST", "/api/boxes", token, { name: "Edit me", size: "40x30x22" })).box;
   await page.goto(app(`#/box/${box.id}`));
   await page.locator("[data-crate]").waitFor();
+  await boxMenu(page, "edit");
   const editHint = page.locator("[data-size-current]");
   assert.equal(await editHint.isVisible(), false);
-  await page.locator("[data-size-length=\"60x40\"]").check();
+  await page.locator(".size-seg", { has: page.locator("[data-size-length=\"60x40\"]") }).click();
   assert.equal(await editHint.innerText(), "Current: 40 × 30 × 22");
-  await page.locator("[data-size-length=\"40x30\"]").check();
+  await page.locator(".size-seg", { has: page.locator("[data-size-length=\"40x30\"]") }).click();
   assert.equal(await editHint.isVisible(), false);
   await ctx.close();
 });
