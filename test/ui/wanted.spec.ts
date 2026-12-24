@@ -50,7 +50,8 @@ test("a member asks the group, another says I have it, the author is alerted, op
 
   // Alex opens Wanted from the menu next to the bell, sees the empty state, then posts from the sheet. One group, so there is no picker.
   await tab(alex, "Shared");
-  await alex.locator("#wanted-ask").waitFor();
+  await alex.locator("[data-needs-menu]").waitFor();
+  assert.equal(await alex.locator("[data-mascot]").count(), 0, "the example box fills the shelf, so no mascot band");
   assert.equal(await alex.locator("[data-wanted-section]").count(), 0, "the Shelf has no Wanted section");
   await openWanted(alex);
   await alex.getByRole("heading", { name: "Nothing wanted right now" }).waitFor();
@@ -67,7 +68,7 @@ test("a member asks the group, another says I have it, the author is alerted, op
   // Bea sees it and taps I have it, once.
   await bea.reload();
   await tab(bea, "Shared");
-  await bea.locator("#wanted-ask").waitFor();
+  await bea.locator("[data-needs-menu]").waitFor();
   await openWanted(bea);
   const beaCard = card(bea, "A tile cutter for Saturday");
   await beaCard.waitFor();
@@ -106,7 +107,7 @@ test("a member asks the group, another says I have it, the author is alerted, op
   await signUp(lone, loaner.baseUrl, "Lone");
   await lone.locator(".ak-tabbar").getByRole("button", { name: "Shared" }).click();
   await lone.getByRole("heading", { name: "No groups yet" }).waitFor();
-  assert.equal(await lone.locator("#wanted-ask").count(), 0);
+  assert.equal(await lone.locator("[data-mascot]").count(), 0);
   assert.equal(await lone.locator("[data-wanted-section]").count(), 0);
 
   assert.deepEqual(errors, []);

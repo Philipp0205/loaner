@@ -1,6 +1,6 @@
 import { icon } from "../icons.js";
 import { showSheet } from "../overlay.js";
-import { closeThenGo } from "../labels/sheet.js";
+import { afterClose, closeThenGo } from "../labels/sheet.js";
 import { currentGroup, go, redraw, state } from "../state.js";
 import { h } from "../util.js";
 import { tabHead } from "../alerts/bell.js";
@@ -16,13 +16,20 @@ function menuRow(row, control) {
     h("span", { class: "needs-row-name" }, C[row.key]), row.count ? count : null);
 }
 
-/** The "Requests and wanted" sheet with its two rows. */
+/** The "Ask the group" row: closes the sheet, then opens the same form as the Wanted screen. */
+function askRow(control) {
+  const again = () => redraw(window.location.hash || "#/shelf");
+  return h("button", { type: "button", class: "needs-row", "data-needs-ask": "", onclick: () => afterClose(control(), () => { const group = currentGroup(); if (group) openPost(group, again); }) },
+    h("span", { class: "needs-row-name" }, C.askRow));
+}
+
+/** The "Requests and wanted" sheet: its two rows, then Ask the group. */
 export function openNeedsMenu(counts) {
   let control = null;
   const head = h("div", { class: "ak-sheet-head" }, h("div", { class: "ak-grabber" }), h("h2", { id: "needs-title" }, C.sheetTitle));
   const rows = menuRows(counts).map((row) => menuRow(row, () => control));
   const sheet = h("div", { class: "ak-sheet", role: "dialog", "aria-modal": "true", "aria-labelledby": "needs-title" },
-    head, h("div", { class: "ak-sheet-scroll" }, rows));
+    head, h("div", { class: "ak-sheet-scroll" }, rows, askRow(() => control)));
   control = showSheet(sheet, { head });
 }
 

@@ -23,13 +23,3 @@ export function menuRows(counts) {
 export function badgeText(count) {
   return count > 99 ? "99+" : String(count);
 }
-
-/**
- * What the mascot bubble says: the first need I have not dismissed. Several wanted posts collapse into one
- * summary. Returns { entry, wantedCount } or null when nothing is open.
- */
-export function bubbleChoice(needs, dismissed) {
-  const open = needs.filter((n) => !dismissed.includes(n.id));
-  if (!open.length) return null;
-  return { entry: open[0], wantedCount: open.filter((n) => n.kind === "wanted").length };
-}

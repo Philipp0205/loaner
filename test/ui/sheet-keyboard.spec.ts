@@ -69,7 +69,8 @@ async function assertBackToBottom(page: Page) {
 
 test("the Does anyone have sheet rides above the keyboard and drops back when it closes", { timeout: 90_000 }, async () => {
   const { ctx, page } = await open(await seed("Kbwant"), "#/shelf");
-  await page.locator("[data-mascot]").click();
+  await page.locator("[data-needs-menu]").click();
+  await page.locator("[data-needs-ask]").click();
   await page.getByRole("dialog", { name: "Does anyone have ...?" }).waitFor();
   await page.locator("#wanted-group").waitFor();
   await page.locator("#wanted-text").focus();

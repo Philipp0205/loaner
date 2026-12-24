@@ -78,7 +78,7 @@ function insertsOf(ctx: Ctx, boxId: string, viewerId: string): InsertView[] {
 
 /**
  * The group Shelf for one group: the boxes shown in it with their shown inserts, and the shown inserts that
- * do not sit inside a shown box as loose. An insert's own lendable flag and groups decide if it shows at all.
+ * do not sit inside a shown box as loose. `anyLent` ignores the available filter, so the app knows when to offer it. An insert's own lendable flag and groups decide if it shows at all.
  */
 function groupShelf(ctx: Ctx, viewerId: string, groupId: string, availableOnly: boolean) {
   const rows = all<ItemRow>(
@@ -88,10 +88,12 @@ function groupShelf(ctx: Ctx, viewerId: string, groupId: string, availableOnly: 
     groupId,
   );
   let views = rows.filter(isTopLevel).map((row) => ({ row, view: itemView(ctx, row, viewerId) }));
+  const anyLent = views.some((entry) => entry.view.status === "lent");
   if (availableOnly) views = views.filter((entry) => entry.view.status === "available");
   const boxes = groupBoxes(ctx, groupId);
   const shown = new Set(boxes.map((box) => box.id));
   return {
+    anyLent,
     boxes: boxes.map((box) => boxView(ctx, box, viewerId, views.filter((entry) => entry.row.box_id === box.id).map((entry) => entry.view))),
     loose: views.filter((entry) => !entry.row.box_id || !shown.has(entry.row.box_id)).map((entry) => entry.view),
   };
