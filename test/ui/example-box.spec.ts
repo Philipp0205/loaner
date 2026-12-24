@@ -27,7 +27,7 @@ test("a new group shows the Camping box with an Example tag, and opening it show
   await page.waitForFunction(() => location.hash.startsWith("#/box/"));
   await page.getByRole("heading", { level: 1, name: "Camping box" }).waitFor();
   assert.equal(await page.locator(".box-title [data-example-tag]").textContent(), "Example");
-  assert.match(await page.locator("[data-example-hint]").innerText(), /Example box to show how Boxophil works/);
+  assert.equal(await page.locator("[data-example-hint]").count(), 0, "no hint on the closed box");
   const inserts = page.locator("[data-inside] [data-slot]");
   assert.equal(await page.locator("[data-slot]").count(), 0, "closed: no inserts");
   await showInside(page);

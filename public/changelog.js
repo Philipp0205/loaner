@@ -7,6 +7,16 @@ import { normalizeEntries } from "./whats-new.js";
  */
 const RAW = [
   {
+    id: "2026-12-24-box-actions-sheet",
+    date: "2026-12-24",
+    title: "A calmer box page",
+    bullets: [
+      "A closed box shows just the box, its name and one status line.",
+      "Edit box, Add item, QR label, Loan history and Delete box are behind the ... button.",
+      "Borrow whole box shows once you open the box.",
+    ],
+  },
+  {
     id: "2026-12-24-shelf-merge",
     date: "2026-12-24",
     title: "One Shelf for Mine and Shared",

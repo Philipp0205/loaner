@@ -3,6 +3,7 @@ import test from "node:test";
 import type { BrowserContext, Page } from "playwright-core";
 import { dropExamples, useLoaner } from "./harness.js";
 import { addMenu } from "./cellar-menus.js";
+import { boxMenu } from "./box-menu.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
 import { showInside } from "./show-inside.js";
 import { openCellarLoose, openShelfLoose } from "./loose-nav.js";
@@ -46,10 +47,10 @@ test("Cellar: make a red box, put an insert in, take it out, delete the box and 
   await shelf.locator("[data-box-name]").fill("Camping <b>box</b>");
   await shelf.getByRole("radio", { name: "Red" }).check();
   await shelf.getByRole("button", { name: "Create box" }).click();
-  // A new box opens straight away, with an invitation to add the first item.
+  // A new box opens straight away; its actions are behind the ... button.
   await page.getByRole("heading", { level: 1, name: "Camping <b>box</b>" }).waitFor();
-  await page.locator("[data-box-empty-add]").waitFor();
-  await page.locator("[data-box-add]").waitFor();
+  await page.locator("[data-box-more]").waitFor();
+  assert.equal(await page.locator("[data-box-add], [data-box-empty-add]").count(), 0, "no inline Add item");
   await page.goBack();
   const crate = shelf.locator("button.crate-tile[data-box]");
   await crate.waitFor();
@@ -65,6 +66,7 @@ test("Cellar: make a red box, put an insert in, take it out, delete the box and 
   await showInside(page);
   assert.match(await page.locator("[data-inside]").innerText(), /No inserts in this box yet/);
 
+  await boxMenu(page, "put-in");
   await page.locator("#put-in-select").selectOption({ label: "Tent pegs" });
   await page.locator("[data-put-in]").click();
   await page.locator("[data-slot]", { hasText: "Tent pegs" }).waitFor();
@@ -74,6 +76,7 @@ test("Cellar: make a red box, put an insert in, take it out, delete the box and 
   await page.locator("[data-slot]").waitFor({ state: "detached" });
   assert.match(await page.locator("[data-inside]").innerText(), /No inserts in this box yet/);
 
+  await boxMenu(page, "put-in");
   await page.locator("#put-in-select").selectOption({ label: "Tent pegs" });
   await page.locator("[data-put-in]").click();
   await page.locator("[data-slot]").waitFor();
@@ -81,7 +84,7 @@ test("Cellar: make a red box, put an insert in, take it out, delete the box and 
   // Delete: the confirm says the inserts stay, and the insert is loose in the Cellar afterwards.
   let message = "";
   page.once("dialog", (dialog) => { message = dialog.message(); });
-  await page.locator("[data-box-delete]").click();
+  await boxMenu(page, "delete");
   await shelfSide(page, "mine");
   assert.match(message, /inserts stay in your Cellar as loose inserts/);
   const after = page.locator("section.cellar-shelf").first();
@@ -101,14 +104,14 @@ test("Cellar: a box can change color, shelf and sharing, and the item form has a
   await page.goto(`${loaner.baseUrl}/app#/box/${box.id}`);
   await page.getByRole("heading", { level: 1, name: "Tools" }).waitFor();
 
+  await boxMenu(page, "edit");
   await page.getByRole("radio", { name: "Green" }).check();
-  await page.locator("[data-box-color='green']").waitFor();
   await page.locator("#box-shelf").selectOption(garage.id);
-  await page.waitForFunction(() => (document.querySelector("#box-shelf") as HTMLSelectElement).selectedOptions[0].textContent === "Garage");
   await page.locator("#box-page-lendable").check();
   await page.locator(`[data-group="${group.id}"]`).check();
-  await page.locator("[data-save-lend]").click();
+  await page.locator("[data-save-box]").click();
   await page.locator("[data-lend-tag='lendable']").waitFor();
+  await page.locator("[data-box-color='green']").waitFor();
   const saved = (await call("GET", `/api/boxes/${box.id}`, token)).box;
   assert.deepEqual([saved.color, saved.shelfId, saved.lendable, saved.groupIds], ["green", garage.id, true, [group.id]]);
 
@@ -166,7 +169,10 @@ test("Shelf: a member sees a lendable box with only its lendable inserts, and a 
   await showInside(bob.page);
   await inside.first().waitFor();
   assert.deepEqual(await inside.locator(".slot-name").allTextContents(), ["Grill"]);
-  assert.equal(await bob.page.locator("[data-take-out], [data-put-in], [data-box-delete]").count(), 0, "no actions for a non-owner");
+  assert.equal(await bob.page.locator("[data-take-out], [data-put-in], [data-box-delete], [data-box-more]").count(), 1, "only the ... button, no owner actions");
+  await bob.page.locator("[data-box-more]").click();
+  assert.deepEqual(await bob.page.locator("[data-menu]").evaluateAll((els) => els.map((el) => el.getAttribute("data-menu"))), ["history"], "a borrower only sees the loan history");
+  await bob.page.keyboard.press("Escape");
   assert.match(await bob.page.locator("main").innerText(), /From Alice/);
 
   // A box that is hidden from Bob is a 404 page, and the lamp does not name it.

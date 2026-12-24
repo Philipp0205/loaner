@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { BrowserContext, Page } from "playwright-core";
 import { useLoaner } from "./harness.js";
+import { boxMenu } from "./box-menu.js";
 import { solidPng } from "./png.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
 
@@ -59,7 +60,7 @@ const videoReady = (page: Page) => page.waitForFunction(() => ((document.querySe
 test("add an item from a box: Take photo keeps the form, the box and the insert", { timeout: 120_000 }, async () => {
   const { token, box, insert } = await seed();
   const { ctx, page } = await open(token, `#/box/${box.id}`);
-  await page.locator("[data-box-add]").click();
+  await boxMenu(page, "add");
   await page.locator("#item-name").waitFor();
   await page.locator("#item-insert option", { hasText: "Tool case" }).waitFor({ state: "attached" });
   await page.locator("#item-name").fill("Drill bits");

@@ -3,6 +3,7 @@ import test from "node:test";
 import type { Page } from "playwright-core";
 import { useLoaner } from "./harness.js";
 import { addMenu } from "./cellar-menus.js";
+import { boxMenu } from "./box-menu.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
 import { showInside } from "./show-inside.js";
 
@@ -18,7 +19,7 @@ async function call(method: string, url: string, token: string, body?: unknown):
 
 /** Opens the Add item form from the box page and waits until the Where select has its options. */
 async function openAddForm(page: Page): Promise<void> {
-  await page.locator("[data-box-add]").click();
+  await boxMenu(page, "add");
   await page.locator("#item-name").waitFor();
   await page.locator("#item-insert option", { hasText: "Tool case" }).waitFor({ state: "attached" });
 }
@@ -33,14 +34,14 @@ test("Box: create a box, add items into an insert and loose, and see them in the
   await skipWhatsNew(ctx);
   const page = await ctx.newPage();
 
-  // Creating a box lands on its page, which invites to add the first item.
+  // Creating a box lands on its page; adding the first item is behind the ... button.
   await page.goto(`${loaner.baseUrl}/app#/mine`);
   const shelf = page.locator("section.cellar-shelf").first();
   await addMenu(page, "New box");
   await shelf.locator("[data-box-name]").fill("Workshop");
   await shelf.getByRole("button", { name: "Create box" }).click();
   await page.getByRole("heading", { level: 1, name: "Workshop" }).waitFor();
-  await page.locator("[data-box-empty-add]").waitFor();
+  await page.locator("[data-box-more]").waitFor();
   const boxId = (await page.evaluate(() => location.hash)).replace("#/box/", "");
   assert.ok(boxId.length > 5, "the hash names the new box");
   await call("POST", "/api/items", token, { name: "Tool case", boxId });
@@ -92,7 +93,7 @@ test("Box: create a box, add items into an insert and loose, and see them in the
 
   // Offline: saving shows the connection message, and the button stays on the box page.
   await page.goto(`${loaner.baseUrl}/app#/box/${boxId}`);
-  await page.locator("[data-box-add]").waitFor();
+  await page.locator("[data-box-more]").waitFor();
   await openAddForm(page);
   await page.locator("#item-name").fill("Offline thing");
   await ctx.setOffline(true);

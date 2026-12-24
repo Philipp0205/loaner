@@ -8,7 +8,6 @@
 .crate-tile > .example-tag { position: absolute; top: 4px; right: 8px; }
 .box-title .title-eyebrow { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2); }
 .box-title .example-tag { flex: none; }
-.example-hint { margin: 0 0 var(--s2); }
 .cellar-shelf .shelf { margin-bottom: var(--s2); }
 .loose-heading { margin: var(--s4) 0 var(--s2); font-size: var(--fs-lg, 1.125rem); }
 .box-new:empty { display: none; }
@@ -45,7 +44,6 @@
 .lid-flap { display: block; width: 100%; height: 230%; border-radius: 6px; border: 2px solid; box-sizing: border-box; opacity: 0; pointer-events: none; transform-origin: 50% 0; filter: brightness(1); }
 .lid:hover .lid-flap, .lid:focus-visible .lid-flap { opacity: .12; }
 .lid.open .lid-flap { opacity: 1; transform: rotateX(-105deg); filter: brightness(.7); box-shadow: 0 10px 18px rgb(0 0 0 / .45); transition: transform .4s cubic-bezier(.3, .6, .3, 1), filter .4s, opacity .1s; }
-.lid-hint { margin: var(--s1) 0 0; text-align: center; }
 .lid-close { display: block; margin: 0 auto var(--s2); min-height: 44px; }
 html[data-lid]::view-transition-old(root), html[data-lid]::view-transition-new(root) { animation: none; }
 .lid[data-spring] .lid-flap { transition: none; }
@@ -57,7 +55,8 @@ html[data-lid]::view-transition-new(box-view) { animation: none; opacity: 1; mix
 html[data-lid] .box-hero .lid-close, html[data-lid] .box-hero .inside-head { animation: lid-slide-in .2s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .lid-flap { transition: none; } html[data-lid] .box-hero .lid-close, html[data-lid] .box-hero .inside-head { animation: none; } }
 .box-title h1 { margin: 0 0 var(--s1); overflow-wrap: anywhere; }
-.box-actions { margin-top: var(--s4); }
+.box-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--s2); }
+.more-btn { min-height: 44px; }
 /* Open box: the crate seen from above, with the inserts as tiles in slots */
 .eyebrow { letter-spacing: .12em; text-transform: uppercase; font-weight: 700; }
 .inside { margin: var(--s4) 0 var(--s3); }

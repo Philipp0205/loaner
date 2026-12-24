@@ -1,15 +1,8 @@
 import { api } from "../api.js";
-import { LABELS_COPY } from "../labels/copy.js";
-import { openLabelSheet } from "../labels/sheet.js";
 import { h, toast } from "../util.js";
 import { BOXES_COPY as COPY } from "./copy.js";
 import { labelHitStyle, labelSize, nameFieldStyle } from "./pure.js";
 import { sizeScale, textSize } from "./sizes.js";
-
-/** The owner's QR label button. It used to live in the rename dialog. */
-export function qrButton(box) {
-  return h("button", { type: "button", "data-box-label": "", onclick: () => openLabelSheet(box) }, LABELS_COPY.qrLabel);
-}
 
 /**
  * The label slot of an owned box, placed inside the crate front. It is an invisible button; a tap hides the drawn name

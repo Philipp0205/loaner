@@ -4,6 +4,7 @@ import type { BrowserContext, Page } from "playwright-core";
 import { useLoaner } from "./harness.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
 import { showInside } from "./show-inside.js";
+import { boxMenu } from "./box-menu.js";
 
 const loaner = useLoaner();
 
@@ -95,6 +96,8 @@ test("Open box: Ben borrows Ana's whole box, Ana approves, hands over and gets i
   await ben.page.locator("[data-slot][data-state='out']").first().waitFor();
   const lines = await ben.page.locator("[data-slot] .slot-line").allTextContents();
   assert.deepEqual(lines.sort(), ["with Ben \u00b7 today", "with Ben \u00b7 today", "with Jonas \u00b7 today"]);
+  await boxMenu(ben.page, "history");
+  await ben.page.locator("[data-box-history-row]").waitFor();
   assert.equal(await ben.page.locator("[data-box-history-row]").count(), 1, "the loan is in the box history");
 
   await ana.page.locator("article[data-box-request][data-status='lent']").getByRole("button", { name: "Returned" }).click();
@@ -104,6 +107,8 @@ test("Open box: Ben borrows Ana's whole box, Ana approves, hands over and gets i
   await showInside(ben.page);
   await ben.page.locator("[data-slot][data-state='in']").first().waitFor();
   assert.deepEqual((await ben.page.locator("[data-slot][data-state='in'] .slot-name").allTextContents()).sort(), ["Lampe", "Zelt"]);
+  await boxMenu(ben.page, "history");
+  await ben.page.locator("[data-box-history]").waitFor();
   assert.match(await ben.page.locator("[data-box-history]").innerText(), /Ben[\s\S]*Returned/);
 
   // Ana sees the private insert tagged and no sticky bar.
