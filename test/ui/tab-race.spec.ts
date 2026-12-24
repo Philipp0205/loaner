@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { openWelcome, useLoaner } from "./harness.js";
+import { openShared } from "./shelf-nav.js";
 
 const SHOTS = path.resolve("test/ui/screenshots/tab-race");
 const loaner = useLoaner();
@@ -23,7 +24,7 @@ test("creating a group does not pull you back to the Shelf after you tapped anot
   await page.locator("#name").fill("Tess");
   await page.locator("#email").fill("tess@example.com");
   await page.getByRole("button", { name: "Get started" }).click();
-  await page.locator(".ak-tabbar").getByRole("button", { name: "Shared" }).click();
+  await openShared(page);
   await page.getByRole("heading", { name: "No groups yet" }).waitFor();
 
   await page.locator("#group-name").fill("Flat 3B");
@@ -38,10 +39,10 @@ test("creating a group does not pull you back to the Shelf after you tapped anot
 
   assert.equal(new URL(page.url()).hash, "#/you", "still on the You tab");
   await page.getByRole("heading", { level: 1, name: "You" }).waitFor({ timeout: 1000 });
-  assert.equal(await page.getByRole("heading", { level: 1, name: "Shared" }).count(), 0, "Shelf is not showing");
+  assert.equal(await page.getByRole("heading", { level: 1, name: "Shelf" }).count(), 0, "Shelf is not showing");
 
   // The group was still created: the Shelf, opened on purpose, shows it.
-  await page.locator(".ak-tabbar").getByRole("button", { name: "Shared" }).click();
+  await openShared(page);
   await page.locator("#group-switch").waitFor();
   assert.equal((await page.locator("#group-switch").textContent())?.trim(), "Flat 3B");
   assert.deepEqual(errors, []);
@@ -55,7 +56,7 @@ test("creating a group while staying put still lands on the Shelf", { timeout: 6
   await page.locator("#name").fill("Sam");
   await page.locator("#email").fill("sam@example.com");
   await page.getByRole("button", { name: "Get started" }).click();
-  await page.locator(".ak-tabbar").getByRole("button", { name: "Shared" }).click();
+  await openShared(page);
   await page.getByRole("heading", { name: "No groups yet" }).waitFor();
   await page.locator("#group-name").fill("Climbing club");
   await page.getByRole("button", { name: "Create group" }).click();

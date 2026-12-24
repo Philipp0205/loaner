@@ -60,7 +60,7 @@ test("the switcher is a button above the title, opens a menu with both groups, a
   assert.equal(await button(page).getAttribute("aria-haspopup"), "true");
   assert.equal(await button(page).getAttribute("aria-expanded"), "false");
   const switchBox = (await button(page).boundingBox())!;
-  const titleBox = (await page.getByRole("heading", { level: 1, name: "Shared" }).boundingBox())!;
+  const titleBox = (await page.getByRole("heading", { level: 1, name: "Shelf" }).boundingBox())!;
   assert.ok(switchBox.x < 40, `on the left (${switchBox.x})`);
   assert.ok(switchBox.y + switchBox.height <= titleBox.y + 4, "just above the large title");
   assert.ok((await page.locator("[data-needs-menu]").boundingBox())!.x > 150, "the Requests and wanted button stays on the right");

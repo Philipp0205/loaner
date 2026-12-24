@@ -4,6 +4,7 @@ import type { BrowserContext, Page } from "playwright-core";
 import { useLoaner } from "./harness.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
 import { addMenu, openShelfSheet, shelfMenu } from "./cellar-menus.js";
+import { shelfSide } from "./shelf-nav.js";
 
 const loaner = useLoaner();
 
@@ -37,7 +38,7 @@ const closeSheet = async (page: Page) => {
 
 test("the Cellar header has only the title, + and the bell, and the page has no shelf buttons", { timeout: 90_000 }, async () => {
   const { ctx, page } = await onCellar("Cleo", ["Garage"]);
-  await page.getByRole("heading", { level: 1, name: "Cellar" }).waitFor();
+  await shelfSide(page, "mine");
   assert.equal(await page.getByRole("button", { name: "Add", exact: true }).count(), 1);
   assert.equal(await page.locator("[data-alerts-bell]").count(), 1);
   assert.equal(await page.locator(".native-title-actions button").count(), 2, "+ and the bell only");

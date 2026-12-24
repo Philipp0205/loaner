@@ -3,6 +3,7 @@ import test from "node:test";
 import type { Page } from "playwright-core";
 import { bellBadge, openAlerts, openWelcome, useLoaner } from "./harness.js";
 import { openShelfLoose } from "./loose-nav.js";
+import { openShared } from "./shelf-nav.js";
 
 const loaner = useLoaner();
 const tab = (page: Page, name: string) => page.locator(".ak-tabbar").getByRole("button", { name, exact: false }).click();
@@ -35,7 +36,7 @@ test("comments and loan history on an item, for two members", { timeout: 150_000
   await alice.locator("#name").fill("Alice");
   await alice.locator("#email").fill("alice@example.com");
   await alice.getByRole("button", { name: "Get started" }).click();
-  await alice.locator(".ak-tabbar").getByRole("button", { name: "Shared" }).click();
+  await openShared(alice);
   await alice.getByRole("heading", { name: "No groups yet" }).waitFor();
   await alice.locator("#group-name").fill("Flat 3B");
   await alice.getByRole("button", { name: "Create group" }).click();

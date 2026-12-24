@@ -7,6 +7,16 @@ import { normalizeEntries } from "./whats-new.js";
  */
 const RAW = [
   {
+    id: "2026-12-24-shelf-merge",
+    date: "2026-12-24",
+    title: "One Shelf for Mine and Shared",
+    bullets: [
+      "Cellar and Shared are now one Shelf tab.",
+      "Flip between Mine and Shared with the switch under the title.",
+      "Scan only lights up while it is open.",
+    ],
+  },
+  {
     id: "2026-12-23-shared-cleanup",
     date: "2026-12-23",
     title: "A tidier Shared tab",

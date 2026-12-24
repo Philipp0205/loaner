@@ -8,10 +8,45 @@ import { actionCount, aliasFor, chatLinkGroup } from "../public/nav/pure.js";
 import { NAV_COPY } from "../public/nav/copy.js";
 // @ts-expect-error plain browser module without types
 import { SCAN_TAB, TABS } from "../public/nav/tabs.js";
+// @ts-expect-error plain browser module without types
+import { litTab, readSide, saveSide, sideForHash, sideHash, tabHash } from "../public/nav/shelf.js";
 
-test("the tab order is Shared, Cellar, Scan, Chat, You, with route ids kept and Scan in the middle", () => {
-  assert.deepEqual(TABS, [["shelf", "Shared"], ["mine", "Cellar"], ["scan", "Scan"], ["chat", "Chat"], ["you", "You"]]);
-  assert.equal(TABS[Math.floor(TABS.length / 2)][0], SCAN_TAB);
+test("the tab order is Shelf, Scan, Chat, You, with Scan after the double-width Shelf tab", () => {
+  assert.deepEqual(TABS, [["shelf", "Shelf"], ["scan", "Scan"], ["chat", "Chat"], ["you", "You"]]);
+  assert.equal(TABS[1][0], SCAN_TAB);
+});
+
+/** A one-key stand-in for localStorage. */
+const memory = (start?: string) => {
+  let value = start ?? null;
+  return { getItem: () => value, setItem: (_key: string, next: string) => { value = next; } };
+};
+
+test("the Shelf side: Shared by default, Mine once saved, junk and broken storage fall back to Shared", () => {
+  assert.equal(readSide(memory()), "shared");
+  const store = memory();
+  saveSide(store, "mine");
+  assert.equal(readSide(store), "mine");
+  saveSide(store, "nonsense");
+  assert.equal(readSide(store), "mine");
+  assert.equal(readSide(memory("junk")), "shared");
+  assert.equal(readSide({ getItem: () => { throw new Error("blocked"); } }), "shared");
+  assert.doesNotThrow(() => saveSide({ setItem: () => { throw new Error("full"); } }, "mine"));
+});
+
+test("the Shelf routes: each side has a root, the Shelf tab opens the saved side, Mine lights Shelf", () => {
+  assert.equal(sideHash("mine"), "#/mine");
+  assert.equal(sideHash("shared"), "#/shelf");
+  assert.equal(sideHash("x"), "#/shelf");
+  assert.equal(sideForHash("#/mine"), "mine");
+  assert.equal(sideForHash("#/shelf"), "shared");
+  assert.equal(sideForHash("#/mine/new"), null);
+  assert.equal(tabHash("shelf", memory("mine")), "#/mine");
+  assert.equal(tabHash("shelf", memory()), "#/shelf");
+  assert.equal(tabHash("chat", memory("mine")), "#/chat");
+  assert.equal(litTab("mine"), "shelf");
+  assert.equal(litTab("scan"), "scan");
+  assert.equal(litTab(null), null);
 });
 
 test("old links keep working: #/browse and #/cellar are aliased, #/shelf and its sub routes are left alone", () => {

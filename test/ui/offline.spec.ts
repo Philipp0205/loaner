@@ -3,6 +3,7 @@ import test from "node:test";
 import jpeg from "jpeg-js";
 import type { BrowserContext, Page } from "playwright-core";
 import { useLoaner } from "./harness.js";
+import { openMine } from "./shelf-nav.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
 import { showInside } from "./show-inside.js";
 
@@ -112,7 +113,7 @@ test("offline: a reload with no connection shows the Cellar and an opened box wi
   await showInside(w.page);
   await photosShown(w.page, 2);
   assert.equal(await w.page.evaluate(() => localStorage.getItem("loaner_token")), w.token, "still signed in");
-  await w.page.locator("nav.ak-tabbar").getByRole("button", { name: "Cellar" }).click();
+  await openMine(w.page);
   await w.page.locator(`[data-box="${w.garden}"]`).click();
   await showInside(w.page);
   await photosShown(w.page, 2);

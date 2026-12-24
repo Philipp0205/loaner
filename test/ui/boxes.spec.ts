@@ -6,6 +6,7 @@ import { addMenu } from "./cellar-menus.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
 import { showInside } from "./show-inside.js";
 import { openCellarLoose, openShelfLoose } from "./loose-nav.js";
+import { shelfSide } from "./shelf-nav.js";
 
 const loaner = useLoaner();
 
@@ -81,7 +82,7 @@ test("Cellar: make a red box, put an insert in, take it out, delete the box and 
   let message = "";
   page.once("dialog", (dialog) => { message = dialog.message(); });
   await page.locator("[data-box-delete]").click();
-  await page.getByRole("heading", { level: 1, name: "Cellar" }).waitFor();
+  await shelfSide(page, "mine");
   assert.match(message, /inserts stay in your Cellar as loose inserts/);
   const after = page.locator("section.cellar-shelf").first();
   await after.locator("[data-virtual-box]").waitFor();

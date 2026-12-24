@@ -4,6 +4,8 @@ import { icon } from "../icons.js";
 import { BOXES_COPY } from "../boxes/copy.js";
 import { newBoxForm } from "../boxes/form.js";
 import { crateList } from "../boxes/pure.js";
+import { NAV_COPY } from "../nav/copy.js";
+import { sideSwitch } from "../nav/switch.js";
 import { rackCrate } from "../boxes/tile.js";
 import { insertFrame, shelf as shelfBoard } from "../eurobox/insert.js";
 import { photoEl } from "../photo.js";
@@ -33,7 +35,7 @@ export async function renderCellar() {
     },
     () => skeletonList("card", 3),
   );
-  return h("div", null, tabHead(COPY.title, add), list);
+  return h("div", null, tabHead(NAV_COPY.shelfTitle, add), sideSwitch("mine"), list);
 }
 
 /** The + sheet: New box, Add item, New shelf. With several shelves, New box first asks which shelf. */

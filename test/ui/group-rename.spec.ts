@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { openWelcome, useLoaner } from "./harness.js";
+import { openShared } from "./shelf-nav.js";
 
 const loaner = useLoaner();
 
@@ -14,7 +15,7 @@ test("a group can be renamed from the You tab, and an empty name is rejected", {
   await page.locator("#name").fill("Tess");
   await page.locator("#email").fill("tess@example.com");
   await page.getByRole("button", { name: "Get started" }).click();
-  await page.locator(".ak-tabbar").getByRole("button", { name: "Shared" }).click();
+  await openShared(page);
   await page.getByRole("heading", { name: "No groups yet" }).waitFor();
   await page.locator("#group-name").fill("Flat 3B");
   await page.getByRole("button", { name: "Create group" }).click();
@@ -41,7 +42,7 @@ test("a group can be renamed from the You tab, and an empty name is rejected", {
   assert.equal(await page.locator("input#group-rename-name").count(), 0, "form closed after saving");
   assert.equal(await page.getByRole("heading", { name: "Flat 3B" }).count(), 0);
 
-  await page.locator(".ak-tabbar").getByRole("button", { name: "Shared" }).click();
+  await openShared(page);
   await page.locator("#group-switch").waitFor();
   assert.equal((await page.locator("#group-switch").textContent())?.trim(), "Studio 4");
   assert.deepEqual(errors, []);
