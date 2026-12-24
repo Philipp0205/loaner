@@ -54,10 +54,10 @@ test("borrower: Shelf, box, item, then Back lands on the box and then the Shelf"
   await page.locator(`button.crate-tile[data-box='${s.box.id}']`).click();
   await at(page, `#/box/${s.box.id}`);
   await showInside(page);
-  await page.locator(`[data-slot-borrow='${s.stove}']`).click();
-  await at(page, `#/item/${s.stove}`);
-  await page.locator("h1", { hasText: "Stove" }).waitFor();
-  await itemBack(page).click();
+  await page.locator(`[data-slot-photo='${s.stove}']`).click();
+  await page.locator("[data-in-hand-ask]").click();
+  await at(page, `#/item/${s.stove}/messages`);
+  await page.locator("button[aria-label='Back']").click();
   await at(page, `#/box/${s.box.id}/open`);
   await page.locator("[data-slot]").waitFor();
   await boxBack(page).click();
@@ -77,7 +77,7 @@ test("borrower: Shelf, loose box, item, then Back lands on the loose box and the
   await page.locator("h1", { hasText: "Rope" }).waitFor();
   await itemBack(page).click();
   await at(page, "#/shelf/loose");
-  await page.locator(`[data-slot-borrow='${s.rope}']`).click();
+  await page.locator(`[data-slot-photo='${s.rope}']`).click();
   await at(page, `#/item/${s.rope}`);
   await page.locator("h1", { hasText: "Rope" }).waitFor();
   await itemBack(page).click();
@@ -93,6 +93,7 @@ test("owner: Cellar, box, item, then Back lands on the box and then the Cellar",
   await at(page, `#/box/${s.box.id}`);
   await showInside(page);
   await page.locator(`[data-slot='${s.stove}'] [data-slot-photo]`).click();
+  await page.locator("[data-in-hand-details]").click();
   await at(page, `#/item/${s.stove}`);
   await page.locator("h1", { hasText: "Stove" }).waitFor();
   await itemBack(page).click();
@@ -115,6 +116,7 @@ test("owner: a box on a second shelf and the loose box of a shelf go back the sa
   await at(page, `#/box/${s.box.id}`);
   await showInside(page);
   await page.locator(`[data-slot='${s.stove}'] [data-slot-photo]`).click();
+  await page.locator("[data-in-hand-details]").click();
   await at(page, `#/item/${s.stove}`);
   await page.locator("h1", { hasText: "Stove" }).waitFor();
   await itemBack(page).click();

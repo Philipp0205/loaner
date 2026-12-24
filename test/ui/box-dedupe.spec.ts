@@ -36,8 +36,9 @@ test("an owner sees each insert once on the open box, with its photo, and can ta
   assert.equal(await page.getByText("Gas stove", { exact: true }).count(), 1, "the name appears once");
   assert.equal(await page.locator("[data-slot] img").count(), 1, "the slot has a thumbnail");
 
-  await page.locator("[data-slot] [data-take-out]").click();
-  await page.locator("[data-slot]").waitFor({ state: "detached" });
-  await page.getByText("No inserts in this box yet").waitFor();
+  await page.locator("[data-slot] [data-slot-photo]").click();
+  await page.locator("[data-in-hand-put-back]").click();
+  await page.locator("[data-in-hand]").waitFor({ state: "detached" });
+  assert.equal(await page.locator("[data-slot]").count(), 1, "put back keeps it in the box");
   await ctx.close();
 });

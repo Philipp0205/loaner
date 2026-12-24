@@ -45,10 +45,7 @@ test("photo bins: a photo insert shows a thumbnail, one without shows the letter
   assert.equal(await plainBin.locator("img").count(), 0);
   assert.equal((await plainBin.locator("[data-slot-placeholder]").textContent())?.trim(), "R");
   assert.equal(await plainBin.getByText("No photo").count(), 0);
-  assert.equal(await page.locator('[data-box-filter="all"]').getAttribute("aria-pressed"), "true");
-  await page.locator('[data-box-filter="out"]').click();
-  assert.equal(await page.locator("[data-slot]:visible").count(), 0);
-  await page.locator('[data-box-filter="in"]').click();
+  assert.equal(await page.locator("[data-box-filter]").count(), 0, "no filters while nothing is lent out");
   assert.equal(await page.locator("[data-slot]:visible").count(), 2);
   await ctx.close();
 });

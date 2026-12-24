@@ -52,8 +52,8 @@ html[data-lid]::view-transition-group(box-view) { animation-duration: .45s; anim
 html[data-lid]::view-transition-old(box-view) { animation: none; opacity: 0; z-index: 0; }
 html[data-lid]::view-transition-new(box-view) { animation: none; opacity: 1; mix-blend-mode: normal; z-index: 1; }
 @keyframes lid-slide-in { from { opacity: 0; transform: translateY(-8px); } }
-html[data-lid] .box-hero .lid-close, html[data-lid] .box-hero .inside-head { animation: lid-slide-in .2s ease-out both; }
-@media (prefers-reduced-motion: reduce) { .lid-flap { transition: none; } html[data-lid] .box-hero .lid-close, html[data-lid] .box-hero .inside-head { animation: none; } }
+html[data-lid] .box-hero .lid-close { animation: lid-slide-in .2s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .lid-flap { transition: none; } html[data-lid] .box-hero .lid-close { animation: none; } }
 .box-title h1 { margin: 0 0 var(--s1); overflow-wrap: anywhere; }
 .box-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--s2); }
 .more-btn { min-height: 44px; }
@@ -61,7 +61,6 @@ html[data-lid] .box-hero .lid-close, html[data-lid] .box-hero .inside-head { ani
 .eyebrow { letter-spacing: .12em; text-transform: uppercase; font-weight: 700; }
 .inside { margin: var(--s4) 0 var(--s3); }
 .box-open-name { margin-bottom: var(--s2); font-size: var(--fs-h1); line-height: 1.15; font-weight: 750; overflow-wrap: anywhere; }
-.inside-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s2); }
 .topdown { --td-cols: 3; --td-ratio: auto; --td-depth: 0; --td-hi: var(--soft); --td-mid: var(--soft); --td-low: var(--soft); --td-edge: var(--line-strong); display: grid; grid-template-columns: repeat(var(--td-cols), minmax(0, 1fr)); gap: var(--s2); padding: var(--s3); border: 3px solid var(--td-edge); border-radius: 10px; background: linear-gradient(var(--td-hi), var(--td-mid)); aspect-ratio: auto; min-height: max(min-content, calc(100cqw * var(--td-depth))); }
 .inside { container-type: inline-size; }
 .slot { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 0; min-width: 0; padding: 0; overflow: hidden; text-align: center; border: 2px solid var(--td-edge); border-radius: 8px; background: var(--card); color: var(--ink); overflow-wrap: anywhere; }
@@ -85,10 +84,6 @@ html[data-lid] .box-hero .lid-close, html[data-lid] .box-hero .inside-head { ani
 .slot-holds { font-size: .68rem; color: var(--label-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
 .slot-tag, .slot-holds { background: var(--label); border-radius: 4px; padding: 1px 4px; }
 .slot-tag { font-size: .7rem; font-weight: 700; text-transform: uppercase; }
-.slot button { margin: 6px; min-height: 32px; padding: 0 14px; border-radius: 18px; }
-.slot button[data-take-out] { position: absolute; top: 0; right: 0; z-index: 1; min-height: 28px; padding: 0 7px; font-size: .65rem; }
-.slot-borrow { background: light-dark(var(--fill), var(--teal-soft)); color: light-dark(var(--fill-ink), var(--teal-ink)); border: 0; }
-.slot-ask { background: transparent; color: var(--ink); border: 2px solid var(--ink); }
 .box-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 var(--s2); }
 .box-filters button { min-height: 36px; padding: 6px 12px; border: 0; border-radius: 999px; background: var(--soft); color: var(--ink); font-size: .8rem; font-weight: 700; }
 .box-filters button[aria-pressed="true"] { background: light-dark(var(--fill), var(--teal-soft)); color: light-dark(var(--fill-ink), var(--teal-ink)); }

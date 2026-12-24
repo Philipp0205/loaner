@@ -57,7 +57,7 @@ test("Box tap: the closed page hides the inside; a tap on the crate body opens i
   await tapBody(page);
   await page.locator(".box-hero [data-inside]").waitFor();
   assert.equal(await page.locator("[data-crate]").count(), 0, "the crate front is gone");
-  assert.equal(await headings(page), 1, "open: one heading");
+  assert.equal(await headings(page), 0, "open: no Inside the box heading");
   assert.equal(await page.locator("[data-slot]", { hasText: "Tent" }).count(), 1);
   await page.reload();
   await page.locator(".box-hero [data-inside]").waitFor();
@@ -65,12 +65,13 @@ test("Box tap: the closed page hides the inside; a tap on the crate body opens i
   await ctx.close();
 });
 
-test("Box tap: an insert picture opens the insert, back shows the box still open, no Open button", { timeout: 120_000 }, async () => {
+test("Box tap: an insert picture opens the thing in hand, Details opens the insert, back shows the box still open", { timeout: 120_000 }, async () => {
   const { ctx, page, item } = await boxPage("Gus");
   await tapBody(page);
   await page.locator("[data-slot]", { hasText: "Tent" }).waitFor();
   assert.equal(await page.locator("[data-slot-open]").count(), 0, "no Open button");
   await page.getByRole("button", { name: "Open Tent" }).click();
+  await page.locator("[data-in-hand-details]").click();
   await page.waitForFunction((id) => location.hash === `#/item/${id}`, item.id);
   await page.goBack();
   await page.locator(".box-hero [data-inside]").waitFor();
@@ -78,11 +79,13 @@ test("Box tap: an insert picture opens the insert, back shows the box still open
   await ctx.close();
 });
 
-test("Box tap: Take out still works for the owner", { timeout: 120_000 }, async () => {
+test("Box tap: Put back keeps the insert in the box for the owner", { timeout: 120_000 }, async () => {
   const { ctx, page, item } = await boxPage("Hugo");
   await tapBody(page);
-  await page.locator(`[data-take-out="${item.id}"]`).click();
-  await page.locator("[data-slot]").waitFor({ state: "detached" });
+  await page.locator(`[data-slot-photo="${item.id}"]`).click();
+  await page.locator("[data-in-hand-put-back]").click();
+  await page.locator("[data-in-hand]").waitFor({ state: "detached" });
+  assert.equal(await page.locator(`[data-slot="${item.id}"]`).count(), 1);
   await ctx.close();
 });
 
@@ -105,7 +108,7 @@ test("Box tap: the lid button still works", { timeout: 120_000 }, async () => {
   await ctx.close();
 });
 
-test("Box tap: a borrower sees no inside until a tap opens the box, then sees Borrow", { timeout: 120_000 }, async () => {
+test("Box tap: a borrower sees no inside until a tap opens the box, then sees Borrow whole box", { timeout: 120_000 }, async () => {
   const owner = await person("Dora");
   const { group } = await call("POST", "/api/groups", owner.token, { name: "Flat" });
   const box = (await call("POST", "/api/boxes", owner.token, { name: "Shared", lendable: true, groupIds: [group.id] })).box;
@@ -118,10 +121,10 @@ test("Box tap: a borrower sees no inside until a tap opens the box, then sees Bo
   await assertClosed(guest.page);
   await tapBody(guest.page);
   await guest.page.locator(".box-hero [data-inside]").waitFor();
-  await guest.page.locator(`[data-slot-borrow="${item.id}"]`).waitFor();
-  assert.equal(await guest.page.locator("[data-slot-open], [data-take-out]").count(), 0);
+  await guest.page.locator("[data-borrow-box]").waitFor();
+  assert.equal(await guest.page.locator("[data-slot-open], [data-take-out], [data-slot-borrow]").count(), 0);
   await guest.page.getByRole("button", { name: "Open Tent" }).click();
-  await guest.page.waitForFunction((id) => location.hash === `#/item/${id}`, item.id);
+  await guest.page.locator("[data-in-hand-borrow]").waitFor();
   await owner.ctx.close();
   await guest.ctx.close();
 });

@@ -72,14 +72,11 @@ test("Cellar: make a red box, put an insert in, take it out, delete the box and 
   await page.locator("[data-slot]", { hasText: "Tent pegs" }).waitFor();
   assert.match((await page.locator("[data-box-count]").textContent()) ?? "", /^1 insert, 1 in the box/);
 
-  await page.locator("[data-take-out]").click();
-  await page.locator("[data-slot]").waitFor({ state: "detached" });
-  assert.match(await page.locator("[data-inside]").innerText(), /No inserts in this box yet/);
-
-  await boxMenu(page, "put-in");
-  await page.locator("#put-in-select").selectOption({ label: "Tent pegs" });
-  await page.locator("[data-put-in]").click();
+  await page.locator("[data-slot-photo]").click();
+  await page.locator("[data-in-hand-put-back]").click();
+  await page.locator("[data-in-hand]").waitFor({ state: "detached" });
   await page.locator("[data-slot]").waitFor();
+  assert.match((await page.locator("[data-box-count]").textContent()) ?? "", /^1 insert, 1 in the box/, "put back keeps it in the box");
 
   // Delete: the confirm says the inserts stay, and the insert is loose in the Cellar afterwards.
   let message = "";

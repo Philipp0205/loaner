@@ -78,6 +78,7 @@ test("Box: create a box, add items into an insert and loose, and see them in the
 
   // The insert page lists what is inside and adds into it.
   await page.getByRole("button", { name: "Open Tool case" }).click();
+  await page.locator("[data-in-hand-details]").click();
   await page.locator("[data-inside-list] a", { hasText: "Drill bits" }).waitFor();
   assert.equal(await page.locator("[data-inside-list] a").count(), 2);
   await page.locator("[data-insert-add]").click();
@@ -88,6 +89,7 @@ test("Box: create a box, add items into an insert and loose, and see them in the
   await page.goto(`${loaner.baseUrl}/app#/box/${boxId}`);
   await showInside(page);
   await page.getByRole("button", { name: "Open Tool case" }).click();
+  await page.locator("[data-in-hand-details]").click();
   await page.locator("[data-inside-list] a", { hasText: "Screws" }).click();
   await page.locator("[data-in-insert]", { hasText: "In Tool case" }).waitFor();
 
