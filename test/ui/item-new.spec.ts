@@ -4,6 +4,7 @@ import type { Page } from "playwright-core";
 import { bellBadge, dropExamples, openAlerts, openWelcome, useLoaner } from "./harness.js";
 import { addMenu } from "./cellar-menus.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
+import { openShared, openMine } from "./shelf-nav.js";
 
 const loaner = useLoaner();
 const tab = (page: Page, name: string) => page.locator(".ak-tabbar").getByRole("button", { name, exact: false }).click();
@@ -28,7 +29,7 @@ test("a friend adds an item and the other member gets an alert that opens it", {
   await alice.locator("#name").fill("Alice");
   await alice.locator("#email").fill("alice@example.com");
   await alice.getByRole("button", { name: "Get started" }).click();
-  await alice.locator(".ak-tabbar").getByRole("button", { name: "Shared" }).click();
+  await openShared(alice);
   await alice.getByRole("heading", { name: "No groups yet" }).waitFor();
   await alice.locator("#group-name").fill("Flat 3B");
   await alice.getByRole("button", { name: "Create group" }).click();
@@ -42,11 +43,11 @@ test("a friend adds an item and the other member gets an alert that opens it", {
   await bob.locator("#email").fill("bob@example.com");
   await bob.getByRole("button", { name: "Join Flat 3B" }).click();
   await bob.locator("nav.ak-tabbar").waitFor();
-  await tab(bob, "Shared");
+  await openShared(bob);
   await bob.getByText("Nothing here yet").waitFor();
 
   // Alice adds an item the camera-add way (Type it in).
-  await tab(alice, "Cellar");
+  await openMine(alice);
   await addMenu(alice, "Add item");
   await alice.locator("#camera-type").click();
   await alice.locator("#item-name").fill("Cordless drill");
@@ -69,7 +70,7 @@ test("a friend adds an item and the other member gets an alert that opens it", {
   await bob.getByText("Owned by Alice").waitFor();
 
   // Alice, the owner, has no alert about her own item. The bell lives on tab roots, so leave the item page first.
-  await tab(alice, "Shared");
+  await openShared(alice);
   await openAlerts(alice);
   await alice.getByText("All quiet").waitFor();
 

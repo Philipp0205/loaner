@@ -87,9 +87,9 @@ for (const size of SIZES) {
     assert.equal(free, "Free to borrow");
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
     const tabs = await page.locator(".ak-tabbar button").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
-    assert.equal(tabs.length, 5);
+    assert.equal(tabs.length, 4);
     assert.ok(tabs.every((h) => h >= 44), "tab bar targets are at least 44px");
-    assert.ok(await page.locator(".ak-tabbar svg").count() === 5, "tab icons are inline svg");
+    assert.ok(await page.locator(".ak-tabbar svg").count() === 4, "tab icons are inline svg");
   });
 
   test(`shelf detail at ${size.width}px: sticky bar sits above the tab bar, clear of the dates, and sends the request`, { timeout: 60_000 }, async () => {

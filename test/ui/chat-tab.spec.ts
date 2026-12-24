@@ -3,6 +3,7 @@ import test from "node:test";
 import type { BrowserContext, Page } from "playwright-core";
 import { openAlerts, useLoaner } from "./harness.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
+import { openShared } from "./shelf-nav.js";
 
 const loaner = useLoaner();
 
@@ -38,10 +39,10 @@ test("the tab bar has Chat and no Alerts, and the bell sits on every main tab", 
   const { ctx, page } = await open(ana, "#/shelf");
 
   const labels = await page.locator(".ak-tabbar button").allInnerTexts();
-  assert.deepEqual(labels.map((text) => text.replace(/\d+/g, "").trim()), ["Shared", "Cellar", "Scan", "Chat", "You"]);
+  assert.deepEqual(labels.map((text) => text.replace(/\d+/g, "").trim()), ["Shelf", "Scan", "Chat", "You"]);
   assert.equal(await tab(page, "Alerts").count(), 0, "no Alerts tab");
 
-  for (const name of ["Shared", "Cellar", "Scan", "Chat", "You"]) {
+  for (const name of ["Shelf", "Scan", "Chat", "You"]) {
     await tab(page, name).click();
     await h1(page, name).waitFor();
     assert.equal(await page.locator("[data-alerts-bell]").count(), 1, `the bell is on ${name}`);
@@ -87,7 +88,7 @@ test("the Chat tab opens the selected group's chat, and the header switcher show
   assert.match(page.url(), /#\/chat$/);
 
   // The choice is for the whole app: the Shelf header shows the same group.
-  await tab(page, "Shared").click();
+  await openShared(page);
   await page.locator("[data-needs-menu]").waitFor();
   assert.match((await page.locator("#group-switch").textContent()) ?? "", new RegExp(other));
   await ctx.close();
@@ -144,7 +145,7 @@ test("the bell opens Alerts and Back returns to the tab it came from", { timeout
   await page.goto(`${loaner.baseUrl}/app#/alerts`);
   await h1(page, "Alerts").waitFor();
   await page.locator("#alerts-back").click();
-  await h1(page, "Shared").waitFor();
+  await h1(page, "Shelf").waitFor();
   await ctx.close();
 });
 

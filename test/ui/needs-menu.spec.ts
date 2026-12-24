@@ -3,6 +3,7 @@ import test from "node:test";
 import type { Page } from "playwright-core";
 import { useLoaner } from "./harness.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
+import { shelfSide } from "./shelf-nav.js";
 
 const loaner = useLoaner();
 
@@ -63,7 +64,7 @@ test("the menu next to the bell counts a request and a wanted post, and each row
   await page.getByRole("heading", { level: 1, name: "Requests" }).waitFor();
   assert.equal(hash(page), "#/requests");
   await page.locator("#requests-back").click();
-  await page.getByRole("heading", { level: 1, name: "Shared" }).waitFor();
+  await shelfSide(page, "shared");
   assert.equal(hash(page), "#/shelf");
 
   await page.locator("[data-needs-menu]").click();
@@ -73,6 +74,6 @@ test("the menu next to the bell counts a request and a wanted post, and each row
   await page.locator("article[data-wanted]", { hasText: "a tile cutter" }).waitFor();
   await page.locator("#wanted-screen-ask").waitFor();
   await page.locator("#wanted-screen-back").click();
-  await page.getByRole("heading", { level: 1, name: "Shared" }).waitFor();
+  await shelfSide(page, "shared");
   assert.equal(hash(page), "#/shelf");
 });

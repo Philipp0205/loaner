@@ -17,7 +17,8 @@ import { renderAlerts } from "./alerts.js";
 import { renderWanted } from "./wanted/detail.js";
 import { renderWantedScreen } from "./needs/ui.js";
 import { syncBells } from "./alerts/bell.js";
-import { TABS, SCAN_TAB, tabBadges } from "./nav/tabs.js";
+import { TABS, SCAN_TAB, SHELF_TAB, tabBadges } from "./nav/tabs.js";
+import { litTab, saveSide, sideForHash, tabHash } from "./nav/shelf.js";
 import { aliasFor, chatLinkGroup } from "./nav/pure.js";
 import { arrived, beginNav, manualScroll } from "./scroll/memory.js";
 import { renderYou } from "./you.js";
@@ -66,26 +67,30 @@ const bar = AppKit.tabbar({
   onSelect: (id) => {
     // A tap on the active tab still runs go(), which redraws it (the retap refresh).
     if (id !== currentTab) tappedTab = true;
-    go(`#/${id}`);
+    go(tabHash(id, localStorage));
   },
   onReselect: (id) => {
-    if ((location.hash || "#/shelf") !== `#/${id}`) go(`#/${id}`);
+    const home = tabHash(id, localStorage);
+    if ((location.hash || "#/shelf") !== home) go(home);
   },
   scrollTopOnReselect: true,
   rememberScroll: true,
   label: "Main",
   badgeLabel: "unread",
 });
-// The kit has no hook for a special tab, so the middle one gets a class that layout.css draws as the raised round button.
+// The kit has no hook for a special tab, so the middle one gets a class that layout.css draws as the raised round
+// button, and Shelf gets one that makes it twice as wide so Scan stays in the middle.
 bar.el.querySelector(`[data-tab="${SCAN_TAB}"]`)?.classList.add("tab-raised");
+bar.el.querySelector(`[data-tab="${SHELF_TAB}"]`)?.classList.add("tab-wide");
 
 /**
  * Moves the highlight and refreshes the badges. `active` is null on Alerts (a pushed screen with no tab),
- * which highlights nothing. The Chat tab badge is the unread chat total, the bell badge is state.unread.
+ * which highlights nothing. Mine screens light the Shelf tab. The Chat tab badge is the unread chat total,
+ * the bell badge is state.unread.
  */
 function updateBar(active = currentTab) {
-  currentTab = active;
-  bar.update({ active, badge: tabBadges(state.chatUnread) });
+  currentTab = litTab(active);
+  bar.update({ active: currentTab, badge: tabBadges(state.chatUnread) });
   syncBells(state.unread);
 }
 
@@ -233,8 +238,8 @@ async function show() {
   }
   startSync();
   startOfflineStatus();
-  const hash = location.hash || "#/shelf";
-  // Old names (#/browse, #/cellar) are replaced by the new ones, so old links and alerts keep working.
+  // A bare address opens the remembered Shelf side. Old names (#/browse, #/cellar) are replaced by the new ones, so old links and alerts keep working.
+  const hash = location.hash || tabHash(SHELF_TAB, localStorage);
   const renamed = aliasFor(hash);
   if (renamed) {
     location.replace(renamed);
@@ -285,6 +290,8 @@ async function show() {
     // A screen can name its own tab (a box page is under Cellar for the owner and Shelf for anyone else).
     const shownTab = screen.dataset?.tab || tab;
     updateBar(shownTab);
+    // A Shelf root (Mine or Shared) is remembered, so the Shelf tab opens the side you left.
+    if (depth === 0 && sideForHash(hash)) saveSide(localStorage, sideForHash(hash));
     arrived(kind, hash, root);
     const title = root.querySelector(".ak-large-title");
     if (title) titleHandle = AppKit.largeTitle(title, { navbar: root.querySelector(".ak-navbar") });

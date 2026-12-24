@@ -4,6 +4,7 @@ import type { BrowserContext, Page } from "playwright-core";
 import { openWelcome, signUp as signUpVia, useLoaner } from "./harness.js";
 import { ENTRIES, formatEntryDate } from "./whats-new-seen.js";
 import { openShelfLoose } from "./loose-nav.js";
+import { openShared, openMine, shelfSide } from "./shelf-nav.js";
 
 const loaner = useLoaner();
 
@@ -63,7 +64,7 @@ const luminanceOf = ([r, g, b]: number[]) => 0.2126 * r + 0.7152 * g + 0.0722 * 
 
 async function signUp(page: Page, name: string) {
   await signUpVia(page, loaner.baseUrl, name);
-  await page.locator(".ak-tabbar").getByRole("button", { name: "Shared" }).click();
+  await openShared(page);
   await page.getByRole("heading", { name: "No groups yet" }).waitFor();
 }
 
@@ -160,10 +161,10 @@ test("dark mode: the main screens stay dark with readable text and no white chro
   });
   assert.equal(made.status, 201);
   const { item } = (await made.json()) as { item: { id: string } };
-  await tab(page, "Cellar");
-  await page.getByRole("heading", { level: 1, name: "Cellar" }).waitFor();
+  await openMine(page);
+  await shelfSide(page, "mine");
   await assertDark(page, "my items");
-  await tab(page, "Shared");
+  await openShared(page);
   await page.locator("[data-virtual-box]").waitFor();
   await assertDark(page, "shelf, one crate");
   await openShelfLoose(page);
@@ -187,14 +188,14 @@ test("dark mode: the main screens stay dark with readable text and no white chro
   const cover = await page.locator("#camera-add").boundingBox();
   assert.deepEqual([cover?.width, cover?.height], [390, 844], "the camera covers the screen");
   await page.locator("#camera-close").click();
-  await page.getByRole("heading", { level: 1, name: "Cellar" }).waitFor();
+  await shelfSide(page, "mine");
 
   await page.evaluate(() => (location.hash = "#/mine/new/form"));
   await page.locator("form.item-form").waitFor();
   await assertDark(page, "new item form");
 
   // Requests (from the Shelf menu), Scan, Chat, Alerts (from the bell), You.
-  await tab(page, "Shared");
+  await openShared(page);
   await page.locator("[data-needs-menu]").click();
   await page.locator("[data-needs-row='requests']").click();
   await page.getByRole("heading", { level: 1, name: "Requests" }).waitFor();

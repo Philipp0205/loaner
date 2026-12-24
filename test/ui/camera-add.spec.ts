@@ -7,6 +7,7 @@ import { openWelcome, useLoaner } from "./harness.js";
 import { addMenu } from "./cellar-menus.js";
 import { solidPng } from "./png.js";
 import { openCellarLoose } from "./loose-nav.js";
+import { openShared, openMine, shelfSide } from "./shelf-nav.js";
 
 const SHOTS = path.resolve("test/ui/screenshots/camera-add");
 // Fake-camera flags stay local to this spec, so no other spec's browser changes.
@@ -25,12 +26,12 @@ async function startOnMyItems(page: Page) {
   await page.locator("#name").fill("Cam");
   await page.locator("#email").fill("cam@example.com");
   await page.getByRole("button", { name: "Get started" }).click();
-  await page.locator(".ak-tabbar").getByRole("button", { name: "Shared" }).click();
+  await openShared(page);
   await page.getByRole("heading", { name: "No groups yet" }).waitFor();
   await page.locator("#group-name").fill("Flat 3B");
   await page.getByRole("button", { name: "Create group" }).click();
-  await page.locator(".ak-tabbar").getByRole("button", { name: "Cellar" }).click();
-  await page.getByRole("heading", { level: 1, name: "Cellar" }).waitFor();
+  await openMine(page);
+  await shelfSide(page, "mine");
 }
 
 const streamsLive = (page: Page) =>
@@ -89,7 +90,7 @@ test("Add an item opens the camera, Type it in gives an empty form, a gallery ph
 
   // Cancel returns to the Cellar. Going back in gives a fresh camera with no leftover draft.
   await page.getByRole("button", { name: "Cancel" }).click();
-  await page.getByRole("heading", { level: 1, name: "Cellar" }).waitFor();
+  await shelfSide(page, "mine");
   await addMenu(page, "Add item");
   await page.locator("#camera-add").waitFor();
 
@@ -113,11 +114,11 @@ test("Add an item opens the camera, Type it in gives an empty form, a gallery ph
   await page.waitForFunction(() => (document.querySelector("img.photo.big") as HTMLImageElement | null)?.naturalWidth === 800);
 
   // The owner's card shows the category quietly. Then a new camera view has no leftover draft.
-  await page.locator(".ak-tabbar").getByRole("button", { name: "Cellar" }).click();
-  await page.locator(".ak-tabbar").getByRole("button", { name: "Cellar" }).click();
+  await openMine(page);
+  await openMine(page);
   await openCellarLoose(page);
   await page.locator("article.card", { hasText: "Drill driver" }).locator("[data-category]", { hasText: "Household" }).waitFor();
-  await page.locator(".ak-tabbar").getByRole("button", { name: "Cellar" }).click();
+  await openMine(page);
   await addMenu(page, "Add item");
   await page.locator("#camera-type").click();
   assert.equal(await page.locator("#item-name").inputValue(), "", "the draft was cleared after the add");
@@ -171,7 +172,7 @@ test("the camera stops when you leave the view", { timeout: 90_000 }, async () =
   await page.waitForFunction(() => (document.querySelector("#camera-video") as HTMLVideoElement | null)?.videoWidth! > 0);
   assert.ok((await live()) > 0, "camera is on");
   await page.locator("#camera-close").click();
-  await page.getByRole("heading", { level: 1, name: "Cellar" }).waitFor();
+  await shelfSide(page, "mine");
   assert.equal(new URL(page.url()).hash, "#/mine");
   assert.equal(await live(), 0, "closing stops the camera");
 

@@ -5,6 +5,7 @@ import test from "node:test";
 import type { BrowserContext, CDPSession, Page } from "playwright-core";
 import { dropExamples, useLoaner } from "./harness.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
+import { openShared, shelfSide } from "./shelf-nav.js";
 
 const loaner = useLoaner();
 
@@ -55,7 +56,7 @@ test("native feel: html classes, glass tab bar, and a large title that collapses
   assert.deepEqual(html, { native: true, noBounce: true });
   assert.notEqual(await page.locator(".ak-tabbar").evaluate((el) => getComputedStyle(el).backdropFilter), "none", "the tab bar is glass");
 
-  const title = page.getByRole("heading", { level: 1, name: "Shared" });
+  const title = page.getByRole("heading", { level: 1, name: "Shelf" });
   await title.waitFor();
   assert.equal(await title.getAttribute("class"), "ak-large-title");
   assert.equal(await page.locator(".ak-navbar.ak-collapsed").count(), 0, "at the top the navbar title is hidden");
@@ -93,7 +94,7 @@ test("lists: skeletons on a first visit, then the saved copy shows at once befor
   await tab(page, "You").click();
   await page.getByRole("heading", { level: 1, name: "You" }).waitFor();
   const before = delivered;
-  await tab(page, "Shared").click();
+  await openShared(page);
   await page.locator("button.crate-tile").first().waitFor({ timeout: 700 });
   assert.equal(delivered, before, "tiles showed before the fresh response was delivered");
   assert.equal(await page.locator("button.crate-tile").count(), 4);
@@ -121,7 +122,7 @@ test("tab bar: tapping the active tab scrolls to the top, or leaves a sub screen
 
   await page.evaluate(() => window.scrollTo(0, 500));
   assert.ok((await scrollY(page)) > 400);
-  await tab(page, "Shared").click();
+  await openShared(page);
   await page.waitForFunction(() => window.scrollY === 0);
   assert.ok(["", "#/shelf"].includes(new URL(page.url()).hash), "a root reselect stays at the tab root");
 
@@ -131,15 +132,15 @@ test("tab bar: tapping the active tab scrolls to the top, or leaves a sub screen
   await tab(page, "You").click();
   await page.getByRole("heading", { level: 1, name: "You" }).waitFor();
   assert.ok((await scrollY(page)) < 50, "You starts at the top");
-  await tab(page, "Shared").click();
+  await openShared(page);
   await page.locator("button.crate-tile").first().waitFor();
   await page.waitForFunction((y) => Math.abs(window.scrollY - y) < 5, kept);
 
   // On an item, tapping Shelf returns to the Shelf root.
   await page.locator("button.crate-tile", { hasText: "Item 03" }).click();
   await page.getByRole("heading", { level: 1, name: "Item 03" }).waitFor();
-  await tab(page, "Shared").click();
-  await page.getByRole("heading", { level: 1, name: "Shared" }).waitFor();
+  await openShared(page);
+  await shelfSide(page, "shared");
   assert.equal(new URL(page.url()).hash, "#/shelf");
   await ctx.close();
 });
@@ -153,7 +154,7 @@ test("page transitions: a deeper screen pushes, going back pops, a tab switch do
 
   await tab(page, "You").click();
   await page.getByRole("heading", { level: 1, name: "You" }).waitFor();
-  await tab(page, "Shared").click();
+  await openShared(page);
   await page.locator("button.crate-tile").first().waitFor();
   assert.deepEqual(await navLog(), [], "switching tabs is a plain swap");
 
@@ -162,7 +163,7 @@ test("page transitions: a deeper screen pushes, going back pops, a tab switch do
   assert.deepEqual(await navLog(), ["push"]);
 
   await page.getByRole("button", { name: "Back" }).click();
-  await page.getByRole("heading", { level: 1, name: "Shared" }).waitFor();
+  await shelfSide(page, "shared");
   assert.deepEqual(await navLog(), ["push", "pop"]);
   await page.waitForFunction(() => !document.documentElement.hasAttribute("data-ak-nav"));
   await ctx.close();
@@ -222,7 +223,7 @@ async function startProxy(): Promise<Proxy> {
   return proxy;
 }
 
-const withVersion = (version: string) => (source: string) => source.replace('const VERSION = "v73"', `const VERSION = "${version}"`);
+const withVersion = (version: string) => (source: string) => source.replace('const VERSION = "v74"', `const VERSION = "${version}"`);
 
 /** Opens the app through the proxy and waits until a service worker controls the page. */
 async function openThroughProxy(ctx: BrowserContext, page: Page, proxy: Proxy, cacheKey: string) {
@@ -239,8 +240,8 @@ const loads = (page: Page) => page.evaluate(() => sessionStorage.getItem("loads"
 test("a waiting new service worker is taken and the app reloads once by itself when allowed", { timeout: 90_000 }, async () => {
   const { ctx, page } = await signedIn(await seed("Gus", 2));
   const proxy = await startProxy();
-  proxy.swEdit = withVersion("v73-old");
-  await openThroughProxy(ctx, page, proxy, "loaner-shell-v73-old");
+  proxy.swEdit = withVersion("v74-old");
+  await openThroughProxy(ctx, page, proxy, "loaner-shell-v74-old");
   assert.equal(await loads(page), "1");
   assert.equal(await page.locator("#sw-update").count(), 0, "there is no update bar any more");
 
@@ -248,7 +249,7 @@ test("a waiting new service worker is taken and the app reloads once by itself w
   await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())!.update(); });
   await page.waitForFunction(() => sessionStorage.getItem("loads") === "2", undefined, { timeout: 30_000 });
   await page.locator("button.crate-tile").first().waitFor();
-  await page.waitForFunction(async () => (await caches.keys()).join() === "loaner-shell-v73", undefined, { timeout: 30_000 });
+  await page.waitForFunction(async () => (await caches.keys()).join() === "loaner-shell-v74", undefined, { timeout: 30_000 });
   await page.waitForTimeout(1500);
   assert.equal(await loads(page), "2", "exactly one reload");
   await ctx.close();
@@ -268,7 +269,7 @@ async function pullDown(cdp: CDPSession) {
 test("pull to refresh checks for a new build: sw.js is fetched again, and a changed one reloads the page once", { timeout: 120_000 }, async () => {
   const { ctx, page } = await signedIn(await seed("Hal", 2));
   const proxy = await startProxy();
-  await openThroughProxy(ctx, page, proxy, "loaner-shell-v73");
+  await openThroughProxy(ctx, page, proxy, "loaner-shell-v74");
   const cdp = await ctx.newCDPSession(page);
 
   // Nothing changed: the pull fetches sw.js, finds the same build and does not reload.
@@ -281,11 +282,11 @@ test("pull to refresh checks for a new build: sw.js is fetched again, and a chan
   assert.equal(await loads(page), "1", "the same build does not reload");
 
   // A changed sw.js is served: the next pull installs it and reloads once.
-  proxy.swEdit = withVersion("v73-new");
+  proxy.swEdit = withVersion("v74-new");
   await pullDown(cdp);
   await page.waitForFunction(() => sessionStorage.getItem("loads") === "2", undefined, { timeout: 30_000 });
   await page.locator("button.crate-tile").first().waitFor();
-  await page.waitForFunction(async () => (await caches.keys()).join() === "loaner-shell-v73-new", undefined, { timeout: 30_000 });
+  await page.waitForFunction(async () => (await caches.keys()).join() === "loaner-shell-v74-new", undefined, { timeout: 30_000 });
   await page.waitForTimeout(1500);
   assert.equal(await loads(page), "2", "exactly one reload");
   await ctx.close();

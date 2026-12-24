@@ -122,15 +122,15 @@ test("tabs still keep their own scroll, a tab tap on the active tab scrolls to t
 
   await page.evaluate(() => window.scrollTo(0, 800));
   const shelfY = await scrollY(page);
-  await tab("Cellar").click();
-  await page.locator("[data-add]").waitFor(); // Cellar only: the old Shelf stays up while it loads
+  await tab("You").click();
+  await page.getByRole("heading", { level: 1, name: "You" }).waitFor(); // You only: the old Shelf stays up while it loads
   await page.waitForFunction(() => window.scrollY < 4, undefined, { timeout: 10_000 });
-  assert.ok((await scrollY(page)) < 4, "the Cellar starts at the top");
-  await tab("Shared").click();
+  assert.ok((await scrollY(page)) < 4, "You starts at the top");
+  await tab("Shelf").click();
   await page.locator("button.crate-tile").first().waitFor();
   await assertBackAt(page, shelfY, "Shelf tab");
 
-  await tab("Shared").click();
+  await tab("Shelf").click();
   await page.waitForFunction(() => window.scrollY < 4, undefined, { timeout: 10_000 });
   await ctx.close();
 });

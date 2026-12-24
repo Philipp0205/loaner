@@ -73,11 +73,18 @@ body:has(#ak-install-prompt) .page { padding-top: var(--s3); }
 /* The kit badge is crimson with white type. Boxophil keeps its teal badge with the accent ink. */
 .ak-tabbar .ak-badge { background: var(--ak-accent); color: var(--ak-accent-ink); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; }
 
-/* Scan, the middle tab: a round accent button that rises above the bar, its label under it in the accent ink. */
-.ak-tab.tab-raised { justify-content: flex-end; padding-bottom: 4px; color: var(--teal-ink); font-weight: 700; }
-.ak-tab.tab-raised[aria-current="page"] { color: var(--teal-ink); }
-.ak-tab.tab-raised .ak-tab-icon { box-sizing: border-box; width: 56px; height: 56px; padding: 15px; border-radius: 50%; background: var(--ak-accent); color: var(--ak-accent-ink); stroke: currentColor; box-shadow: 0 4px 12px rgb(0 0 0 / 0.28), 0 0 0 4px var(--ak-bg); }
-.ak-tab.tab-raised[aria-current="page"] .ak-tab-icon { box-shadow: 0 4px 12px rgb(0 0 0 / 0.28), 0 0 0 4px var(--ak-bg), 0 0 0 6px var(--ak-accent); }
+/* Scan, the middle tab: a round button that rises above the bar. It is accent only while Scan is open. Shelf is twice as wide so Scan stays in the middle of four tabs. */
+.ak-tab.tab-wide { flex: 2; }
+.ak-tab.tab-raised { justify-content: flex-end; padding-bottom: 4px; }
+.ak-tab.tab-raised .ak-tab-icon { box-sizing: border-box; width: 56px; height: 56px; padding: 15px; border-radius: 50%; background: var(--ak-bg); color: var(--ak-text); stroke: currentColor; box-shadow: 0 4px 12px rgb(0 0 0 / 0.28), 0 0 0 4px var(--ak-bg), inset 0 0 0 1.5px var(--ak-muted); }
+.ak-tab.tab-raised[aria-current="page"] { color: var(--teal-ink); font-weight: 700; }
+.ak-tab.tab-raised[aria-current="page"] .ak-tab-icon { background: var(--ak-accent); color: var(--ak-accent-ink); box-shadow: 0 4px 12px rgb(0 0 0 / 0.28), 0 0 0 4px var(--ak-bg), 0 0 0 6px var(--ak-accent); }
+
+/* The Mine / Shared switch under the Shelf title. */
+.seg { display: flex; gap: 2px; padding: 2px; margin: 0 0 var(--s3); border-radius: 10px; background: var(--line); }
+.seg-btn { appearance: none; -webkit-appearance: none; flex: 1; min-height: 36px; margin: 0; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; box-shadow: none; color: var(--muted); font: 600 var(--fs-md, 1rem)/1 var(--font); cursor: pointer; }
+.seg-btn.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / 0.2); }
+.seg-btn:focus-visible { box-shadow: var(--ring); }
 
 /* The Requests and wanted button next to the bell, with the count of what needs me. */
 .needs-btn { position: relative; }

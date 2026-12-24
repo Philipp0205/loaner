@@ -3,6 +3,7 @@ import test from "node:test";
 import type { BrowserContext, Page } from "playwright-core";
 import { fillSignup, linkFrom, openWelcome, seedLegacyUser, signUp, useLoaner } from "./harness.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
+import { openShared } from "./shelf-nav.js";
 
 const loaner = useLoaner();
 const PAYPAL = "https://www.paypal.me/philippkurrle1";
@@ -25,7 +26,7 @@ async function openApp(page: Page) {
 async function hostWithInvite(context: BrowserContext, name: string, group: string): Promise<string> {
   const page = await context.newPage();
   await signUp(page, loaner.baseUrl, name);
-  await page.locator(".ak-tabbar").getByRole("button", { name: "Shared" }).click();
+  await openShared(page);
   await page.locator("#group-name").fill(group);
   await page.getByRole("button", { name: "Create group" }).click();
   await page.locator("#group-switch").waitFor();
@@ -48,7 +49,7 @@ async function recoverWith(page: Page, code: string) {
 /** The legacy person is in the group: a row in the db, and the Shelf shows that group. */
 async function assertJoined(page: Page, userId: string, group: string) {
   await tabbar(page).waitFor();
-  await tabbar(page).getByRole("button", { name: "Shared" }).click();
+  await openShared(page);
   await page.locator("#group-switch").waitFor();
   assert.equal((await page.locator("#group-switch").textContent())?.trim(), group);
   const row = loaner.db.prepare("SELECT COUNT(*) AS n FROM memberships m JOIN groups g ON g.id = m.group_id WHERE m.user_id = ? AND g.name = ?").get(userId, group) as { n: number };

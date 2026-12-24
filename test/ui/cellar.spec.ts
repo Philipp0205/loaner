@@ -5,6 +5,7 @@ import { dropExamples, useLoaner } from "./harness.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
 import { openCellarLoose, openShelfLoose } from "./loose-nav.js";
 import { addMenu, openShelfSheet, shelfMenu } from "./cellar-menus.js";
+import { shelfSide } from "./shelf-nav.js";
 
 const loaner = useLoaner();
 
@@ -47,7 +48,7 @@ const section = (page: Page, name: string) => sections(page).filter({ has: page.
 test("the Cellar shows the default shelf and lets me create, rename, reorder and delete shelves", { timeout: 90_000 }, async () => {
   const { ctx, page } = await person("Ida");
   await page.goto(`${loaner.baseUrl}/app#/mine`);
-  await page.getByRole("heading", { level: 1, name: "Cellar" }).waitFor();
+  await shelfSide(page, "mine");
   await sections(page).first().waitFor();
   await expectNames(page, ["My shelf"]);
   await openShelfSheet(page, "My shelf");
@@ -55,7 +56,7 @@ test("the Cellar shows the default shelf and lets me create, rename, reorder and
   await page.keyboard.press("Escape");
   await page.getByRole("dialog").waitFor({ state: "detached" });
   assert.equal(await page.getByText("Nothing on this shelf yet.").count(), 1);
-  assert.equal(await page.locator(".ak-tabbar").getByRole("button", { name: "Cellar" }).count(), 1);
+  assert.equal(await page.locator(".ak-tabbar").getByRole("button", { name: "Shelf" }).count(), 1);
 
   await addMenu(page, "New shelf");
   await page.locator("[data-shelf-name]").fill("Garage");

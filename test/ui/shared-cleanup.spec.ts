@@ -3,6 +3,7 @@ import test from "node:test";
 import type { Page } from "playwright-core";
 import { useLoaner } from "./harness.js";
 import { skipWhatsNew } from "./whats-new-seen.js";
+import { openMine, openShared } from "./shelf-nav.js";
 
 const loaner = useLoaner();
 
@@ -48,7 +49,7 @@ async function open(token: string): Promise<Page> {
   return page;
 }
 
-const shared = (page: Page) => page.locator(".ak-tabbar").getByRole("button", { name: "Shared" }).click();
+const shared = (page: Page) => openShared(page);
 
 test("a filled shelf with nothing lent has no mascot and no Available only", { timeout: 90_000 }, async () => {
   const page = await open((await seed("Fill", true)).ben);
@@ -97,7 +98,7 @@ test("Available only stays on every visit while something is lent, also from an 
   await lendTent(data);
   const page = await open(data.ben);
   await page.locator("#available-only").waitFor();
-  await page.locator(".ak-tabbar").getByRole("button", { name: "Cellar" }).click();
+  await openMine(page);
   await page.locator("#available-only").waitFor({ state: "hidden" });
   await shared(page);
   await page.locator("button.crate-tile").first().waitFor();

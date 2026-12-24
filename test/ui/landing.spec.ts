@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { Page } from "playwright-core";
 import { signUp, useLoaner } from "./harness.js";
+import { openShared } from "./shelf-nav.js";
 
 const loaner = useLoaner();
 
@@ -10,7 +11,7 @@ const HERO = "Lend things to your friends. Borrow what you need.";
 /** Signs up as `name`, makes a group and returns its invite link, read off the You tab. */
 async function makeGroup(page: Page, name: string, group: string): Promise<string> {
   await signUp(page, loaner.baseUrl, name);
-  await page.locator(".ak-tabbar").getByRole("button", { name: "Shared" }).click();
+  await openShared(page);
   await page.getByRole("heading", { name: "No groups yet" }).waitFor();
   await page.locator("#group-name").fill(group);
   await page.getByRole("button", { name: "Create group" }).click();

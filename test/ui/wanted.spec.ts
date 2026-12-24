@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { Page } from "playwright-core";
 import { openAlerts, openWelcome, signUp, useLoaner } from "./harness.js";
+import { openShared } from "./shelf-nav.js";
 
 const loaner = useLoaner();
 
@@ -10,7 +11,7 @@ const card = (page: Page, text: string) => page.locator("article[data-wanted]").
 
 /** Shelf tab, the menu next to the bell, the Wanted row, and the Wanted screen with its back button to the Shelf. */
 async function openWanted(page: Page) {
-  await tab(page, "Shared");
+  await openShared(page);
   await page.locator("[data-needs-menu]").click();
   await page.locator("[data-needs-row='wanted']").click();
   await page.getByRole("heading", { level: 1, name: "Wanted" }).waitFor();
@@ -33,7 +34,7 @@ test("a member asks the group, another says I have it, the author is alerted, op
   await alex.locator("#name").fill("Alex");
   await alex.locator("#email").fill("alex@example.com");
   await alex.getByRole("button", { name: "Get started" }).click();
-  await alex.locator(".ak-tabbar").getByRole("button", { name: "Shared" }).click();
+  await openShared(alex);
   await alex.getByRole("heading", { name: "No groups yet" }).waitFor();
   await alex.locator("#group-name").fill("Flat 3B");
   await alex.getByRole("button", { name: "Create group" }).click();
@@ -49,7 +50,7 @@ test("a member asks the group, another says I have it, the author is alerted, op
   await bea.locator("nav.ak-tabbar").waitFor();
 
   // Alex opens Wanted from the menu next to the bell, sees the empty state, then posts from the sheet. One group, so there is no picker.
-  await tab(alex, "Shared");
+  await openShared(alex);
   await alex.locator("[data-needs-menu]").waitFor();
   assert.equal(await alex.locator("[data-mascot]").count(), 0, "the example box fills the shelf, so no mascot band");
   assert.equal(await alex.locator("[data-wanted-section]").count(), 0, "the Shelf has no Wanted section");
@@ -67,7 +68,7 @@ test("a member asks the group, another says I have it, the author is alerted, op
 
   // Bea sees it and taps I have it, once.
   await bea.reload();
-  await tab(bea, "Shared");
+  await openShared(bea);
   await bea.locator("[data-needs-menu]").waitFor();
   await openWanted(bea);
   const beaCard = card(bea, "A tile cutter for Saturday");
@@ -105,7 +106,7 @@ test("a member asks the group, another says I have it, the author is alerted, op
 
   // Someone with no groups is not offered the poster.
   await signUp(lone, loaner.baseUrl, "Lone");
-  await lone.locator(".ak-tabbar").getByRole("button", { name: "Shared" }).click();
+  await openShared(lone);
   await lone.getByRole("heading", { name: "No groups yet" }).waitFor();
   assert.equal(await lone.locator("[data-mascot]").count(), 0);
   assert.equal(await lone.locator("[data-wanted-section]").count(), 0);

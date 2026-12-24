@@ -9,6 +9,7 @@ import { createGroupChat, type GroupChat } from "../../src/chat/service.js";
 import { loadConfig } from "../../src/config.js";
 import { openDb } from "../../src/db.js";
 import { createNoopPushSender } from "../../src/push.js";
+import { openShared } from "./shelf-nav.js";
 
 /** Android Chrome on a Pixel 8. */
 export const UA = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36";
@@ -104,7 +105,7 @@ export async function openAlerts(page: Page): Promise<void> {
 
 /** Opens the Shelf tab, taps the Requests and wanted button, picks Requests and waits for the Requests screen. */
 export async function openRequests(page: Page): Promise<void> {
-  await page.locator(".ak-tabbar").getByRole("button", { name: "Shared" }).click();
+  await openShared(page);
   await page.locator("[data-needs-menu]").click();
   await page.locator("[data-needs-row='requests']").click();
   await page.getByRole("heading", { level: 1, name: "Requests" }).waitFor();

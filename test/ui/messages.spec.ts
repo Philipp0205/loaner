@@ -3,6 +3,7 @@ import test from "node:test";
 import type { Page } from "playwright-core";
 import { bellBadge, openAlerts, openRequests, openWelcome, useLoaner } from "./harness.js";
 import { openShelfLoose } from "./loose-nav.js";
+import { openShared } from "./shelf-nav.js";
 
 const loaner = useLoaner();
 
@@ -36,7 +37,7 @@ test("Bo messages Tess about her drill, Tess replies from her request card", { t
   await tess.locator("#name").fill("Tess");
   await tess.locator("#email").fill("tess@example.com");
   await tess.getByRole("button", { name: "Get started" }).click();
-  await tess.locator(".ak-tabbar").getByRole("button", { name: "Shared" }).click();
+  await openShared(tess);
   await tess.getByRole("heading", { name: "No groups yet" }).waitFor();
   await tess.locator("#group-name").fill("Flat 3B");
   await tess.getByRole("button", { name: "Create group" }).click();
@@ -141,7 +142,7 @@ test("Bo messages Tess about her drill, Tess replies from her request card", { t
   await bo.locator(".host button.msg-btn [data-unread]").waitFor();
   await bo.locator("article.card button.msg-btn [data-unread]").waitFor();
   // The alert opens the borrower's thread too. The bell sits on a tab root, so go to the Shelf first.
-  await tab(bo, "Shared");
+  await openShared(bo);
   await openAlerts(bo);
   const alert = bo.locator("article.card.unread", { hasText: "Tess sent you a message about Cordless drill." }).first();
   assert.equal(await alert.getByText("tape").count(), 0, "the alert does not carry the message");

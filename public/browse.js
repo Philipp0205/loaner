@@ -17,6 +17,8 @@ import { historySection } from "./history/section.js";
 import { photoEl } from "./photo.js";
 import { goBack } from "./nav/back.js";
 import { itemParent } from "./nav/parent.js";
+import { NAV_COPY } from "./nav/copy.js";
+import { sideSwitch } from "./nav/switch.js";
 import { insertFrame, insertFront, shelf } from "./eurobox/insert.js";
 import { photoGallery } from "./photos/gallery.js";
 import { messageButton } from "./messages.js";
@@ -32,6 +34,7 @@ export async function renderBrowse() {
   if (!group) {
     return h("div", null,
       h("div", { class: "page-head brandbar" }, wordmarkHeading(), alertsBell()),
+      sideSwitch("shared"),
       emptyState("No groups yet", "Create a group for your family, flatmates or club, then send them the invite link. Or open a link a friend sent you."),
       h("div", { class: "card" }, h("h2", { style: "margin-top:0" }, "Start a group"), createGroupForm(() => go("#/shelf"))),
     );
@@ -68,7 +71,8 @@ export async function renderBrowse() {
     () => skeletonList("tile", 6),
   );
   return h("div", null,
-    tabHeadWith(groupSwitcher(() => go("#/shelf")), "Shared", needsButton(group)),
+    tabHeadWith(groupSwitcher(() => go("#/shelf")), NAV_COPY.shelfTitle, needsButton(group)),
+    sideSwitch("shared"),
     chips,
     grid);
 }

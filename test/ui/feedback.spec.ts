@@ -6,6 +6,7 @@ import type { Page } from "playwright-core";
 import { signUp as signUpVia, useLoaner } from "./harness.js";
 import { solidPng } from "./png.js";
 import { LATEST_WHATS_NEW } from "./whats-new-seen.js";
+import { openShared } from "./shelf-nav.js";
 
 const SHOTS = path.resolve("test/ui/screenshots/feedback");
 // A fake value for the harness server only.
@@ -25,7 +26,7 @@ const adminList = async (): Promise<any[]> => {
 /** Signs up through the UI, so the What's new sheet does not cover the screen. */
 async function signUp(page: Page, name: string) {
   await signUpVia(page, loaner.baseUrl, name);
-  await page.locator(".ak-tabbar").getByRole("button", { name: "Shared" }).click();
+  await openShared(page);
   await page.getByRole("heading", { name: "No groups yet" }).waitFor();
 }
 
