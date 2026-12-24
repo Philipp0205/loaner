@@ -138,9 +138,10 @@ test("offline: a box never opened online opens after the pre-warm, and so does m
   await w.ctx.close();
 });
 
-/** Opens the item page while online and waits for its Box select. Taking out now happens there (Box: None). */
+/** Opens the item page while online and its Edit panel. Taking out now happens there (Box: None). */
 async function openItemPage(w: World, itemId: string): Promise<void> {
   await w.page.evaluate((id) => { location.hash = `#/item/${id}`; }, itemId);
+  await w.page.locator("[data-edit-item]").click();
   await w.page.locator("#item-page-box").waitFor();
 }
 

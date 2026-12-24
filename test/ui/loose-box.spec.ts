@@ -60,6 +60,7 @@ test("Shelf: loose inserts sit in one virtual Loose stuff crate after the real b
   assert.equal(await ben.page.locator("[data-box-filter], [data-slot-borrow]").count(), 0, "no filters and no per-insert buttons");
 
   await ben.page.locator("[data-slot-photo]").first().click();
+  await ben.page.locator("[data-borrow-item]").click();
   await ben.page.locator("#req-message").fill("For Saturday");
   await ben.page.getByRole("button", { name: "Send request" }).click();
   await ben.page.getByText("Your requests").waitFor();

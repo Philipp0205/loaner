@@ -138,7 +138,8 @@ test("a private item is hidden from another member on the Shelf until I switch o
   assert.equal(await bob.page.locator("button.tile").count(), 0, "Bob does not see a private item");
 
   // Alice switches lending on from the edit form. The group picker shows, and Bob now sees it.
-  await alice.page.getByRole("button", { name: "Edit item" }).click();
+  await alice.page.getByRole("button", { name: "Edit", exact: true }).click();
+  await alice.page.getByRole("button", { name: "Edit details" }).click();
   await alice.page.locator("#item-lendable").check();
   assert.equal(await alice.page.locator("[data-groups]").isVisible(), true);
   await alice.page.getByRole("button", { name: "Save changes" }).click();
@@ -150,7 +151,8 @@ test("a private item is hidden from another member on the Shelf until I switch o
 
   // Moving the insert to another shelf from the edit form.
   const shelf = (await call("POST", "/api/shelves", alice.token, { name: "Garage" })).shelf;
-  await alice.page.getByRole("button", { name: "Edit item" }).click();
+  await alice.page.getByRole("button", { name: "Edit", exact: true }).click();
+  await alice.page.getByRole("button", { name: "Edit details" }).click();
   await alice.page.locator("#item-shelf").selectOption(shelf.id);
   await alice.page.getByRole("button", { name: "Save changes" }).click();
   await alice.page.locator("[data-lend-tag='lendable']").waitFor();
