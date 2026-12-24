@@ -96,6 +96,8 @@ for (const size of SIZES) {
     const { max, drill } = await seed();
     const { page } = await open(max.token, size, `#/item/${drill.id}`);
     await page.locator(".bar").waitFor();
+    await page.locator("[data-borrow-item]").click();
+    await page.locator("#req-message").waitFor();
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await shot(page, `detail-${size.width}.png`);
 
@@ -109,7 +111,7 @@ for (const size of SIZES) {
     assert.ok(box.bar.bottom <= box.tabs.top + 0.5, "bar is above the tab bar");
     assert.ok(box.dates.bottom <= box.bar.top && box.msg.bottom <= box.bar.top, "From/Until and message are not covered by the bar");
     assert.ok(box.cta.height >= 44, "Request button is at least 44px tall");
-    assert.match(box.text ?? "", /€5.*suggested donation.*Request/);
+    assert.match(box.text ?? "", /€5.*suggested donation.*Send request/);
     assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".bar button")!).backgroundColor), "rgb(0, 0, 0)", "the kit's light button fill");
 
     await page.locator("#req-message").fill("Shelves");

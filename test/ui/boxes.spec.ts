@@ -119,6 +119,7 @@ test("Cellar: a box can change color, shelf and sharing, and the item form has a
   await page.getByRole("button", { name: "Save changes" }).click();
   await page.getByRole("heading", { level: 1, name: "Saw" }).waitFor();
   assert.equal((await call("GET", `/api/boxes/${box.id}`, token)).box.inserts.length, 1);
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   assert.equal(await page.locator("#item-page-box").inputValue(), box.id, "the item page Box select shows it");
   await page.locator("#item-page-box").selectOption("");
   await page.waitForFunction(() => (document.querySelector("#item-page-box") as HTMLSelectElement).value === "");

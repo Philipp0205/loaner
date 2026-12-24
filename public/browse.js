@@ -4,7 +4,8 @@ import { BOXES_COPY } from "./boxes/copy.js";
 import { inInsertLine, insideSection } from "./boxes/add/inside.js";
 import { crateList } from "./boxes/pure.js";
 import { rackCrate } from "./boxes/tile.js";
-import { itemBoxPicker } from "./boxes/select.js";
+import { editButton, editPanel } from "./item/edit.js";
+import { borrowButton, requestForm } from "./item/request.js";
 import { lendTag } from "./cellar/screen.js";
 import { needsButton } from "./needs/ui.js";
 import { alertsBell, tabHeadWith } from "./alerts/bell.js";
@@ -24,7 +25,7 @@ import { photoGallery } from "./photos/gallery.js";
 import { messageButton } from "./messages.js";
 import { requestCard } from "./requests.js";
 import { go, currentGroup, redraw, state } from "./state.js";
-import { busy, emptyState, fmtDate, h, skeletonList, statusPill, swrList, toast, wordmarkHeading } from "./util.js";
+import { emptyState, fmtDate, h, skeletonList, statusPill, swrList, wordmarkHeading } from "./util.js";
 import { icon } from "./icons.js";
 import { emptyMascot } from "./mascot/shelf.js";
 
@@ -124,18 +125,19 @@ export async function renderItem(id) {
   let bar = null;
 
   if (item.mine) {
-    bar = stickyBar(item, h("button", { class: "primary", type: "button", onclick: () => go(`#/mine/edit/${item.id}`) }, "Edit item"));
     const incoming = (await api("GET", "/api/requests")).requests.filter((r) => r.item.id === item.id && ["pending", "approved", "lent"].includes(r.status));
-    const boxPicker = await itemBoxPicker(item, rerender);
-    if (boxPicker) parts.push(boxPicker);
+    const panel = await editPanel(item, rerender);
+    bar = stickyBar(item, editButton(panel));
+    parts.push(panel);
     parts.push(h("h2", null, "Requests"));
     parts.push(incoming.length ? incoming.map((r) => requestCard(r, "owner", rerender)) : h("p", { class: "muted" }, "No open requests."));
   } else if (item.status === "paused") {
     parts.push(h("p", { class: "callout" }, `${item.owner.name} has paused this item for now.`));
   } else {
-    const { form, submit } = requestForm(item, rerender);
+    const { form, send } = requestForm(item, rerender);
+    const borrow = borrowButton(form, send, (el) => borrow.replaceWith(el));
     parts.push(form);
-    bar = stickyBar(item, submit);
+    bar = stickyBar(item, borrow);
   }
 
   if (!item.mine && myRequestIds.length) {
@@ -165,38 +167,4 @@ function donationNote(item) {
   );
 }
 
-/** The date block and message stay on the page. The submit button lives in the sticky bar. */
-function requestForm(item, rerender) {
-  const today = state.today;
-  const from = h("input", { type: "date", id: "req-from", value: today, min: today, required: true });
-  const until = h("input", { type: "date", id: "req-until", value: today, min: today, required: true });
-  from.addEventListener("change", () => {
-    until.min = from.value || today;
-    if (until.value < from.value) until.value = from.value;
-  });
-  const message = h("textarea", { id: "req-message", maxlength: "280", placeholder: "What do you need it for?" });
-  const error = h("p", { class: "error-text", role: "alert" });
-  const send = h("button", { class: "primary", type: "submit", form: "request-form", "aria-label": "Send request" }, "Request");
-  const form = h("form", { class: "request-form", id: "request-form" },
-    h("div", { class: "dates" },
-      h("label", { class: "date" }, h("span", null, "From"), from),
-      h("label", { class: "date" }, h("span", null, "Until"), until),
-    ),
-    h("label", { class: "field" }, h("span", null, "Message"), message),
-    error,
-  );
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    busy(send, async () => {
-      try {
-        await api("POST", `/api/items/${item.id}/requests`, { from: from.value, until: until.value, message: message.value });
-        toast("Request sent");
-        await rerender();
-      } catch (e) {
-        error.textContent = e.message;
-      }
-    });
-  });
-  return { form, submit: send };
-}
 

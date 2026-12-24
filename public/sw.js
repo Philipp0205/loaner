@@ -1,7 +1,7 @@
 // The shell, caching and update flow come from the app kit worker. This file adds the push handlers.
 importScripts("/app-kit/ak-sw.js");
 
-const VERSION = "v76"; // loaner-v76
+const VERSION = "v77"; // loaner-v77
 const SHELL = [
   "/offline/copy.js", "/offline/idb.js", "/offline/pure.js", "/offline/net.js", "/offline/cache.js", "/offline/outbox.js", "/offline/status.js", "/offline/prewarm.js",
   "/app-kit/ak-offline.js", "/app-kit/ak-offline-status.js", "/app-kit/ak-offline-status.css",
@@ -15,6 +15,7 @@ const SHELL = [
   "/boxes/copy.js", "/boxes/pure.js", "/boxes/sizes.js", "/boxes/crate.js", "/boxes/tile.js", "/boxes/form.js", "/boxes/select.js", "/boxes/screen.js", "/boxes/topdown.js", "/boxes/in-hand.js", "/boxes/loan.js", "/boxes/loose.js", "/boxes/example.js", "/boxes/title-edit.js", "/boxes/lid.js", "/boxes/actions.js", "/boxes/panel.js", "/boxes/edit.js",
   "/boxes/add/pure.js", "/boxes/add/where.js", "/boxes/add/inside.js",
   "/eurobox/copy.js", "/eurobox/insert.js",
+  "/item/copy.js", "/item/request.js", "/item/edit.js",
   "/", "/app", "/welcome",
   "/landing.js", "/css/landing.css", "/landing/phone-light.png", "/landing/phone-dark.png", "/landing/shelf-light.png", "/landing/shelf-dark.png", "/icons/mark.svg",
   "/app-kit/ak-tokens.css", "/app-kit/app-kit.css", "/app-kit/ak-components.css", "/app-kit/ak-native.css", "/app-kit/ak-view-transitions.css", "/app-kit/ak-chat.css", "/app-kit/install-prompt.css",

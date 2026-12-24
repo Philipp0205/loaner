@@ -112,7 +112,8 @@ test("Alice lends a drill to Bob, from invite to return", { timeout: 120_000 }, 
   await bob.getByText("Paid in person or by transfer, not in the app.").waitFor();
   await bob.getByText("Not lent out yet.").waitFor();
 
-  // Bob requests it with dates and a message.
+  // Bob taps Borrow, then requests it with dates and a message.
+  await bob.getByRole("button", { name: "Borrow", exact: true }).click();
   const today = await bob.locator("#req-from").inputValue();
   assert.match(today, /^\d{4}-\d{2}-\d{2}$/);
   const until = new Date(Date.parse(`${today}T00:00:00Z`) + 2 * 86_400_000).toISOString().slice(0, 10);
