@@ -51,7 +51,7 @@ function closeIt(button, w, change) {
   });
 }
 
-/** The Wanted section on the Shelf: a header, then the open requests (or an empty state). The mascot asks. */
+/** The Wanted section on the Shelf: a header, then the open requests (or an empty state). */
 export function wantedSection(group, onChange) {
   const mount = h("div", { class: "wanted-list" });
   const draw = ({ wanted }) => mount.replaceChildren(...(wanted.length
@@ -61,7 +61,7 @@ export function wantedSection(group, onChange) {
   return h("section", { id: "wanted", "data-wanted-section": "" }, h("h2", null, C.section), mount);
 }
 
-/** The "Does anyone have ...?" sheet. With one group there is no picker. The Shelf group is the default. The mascot opens it. */
+/** The "Does anyone have ...?" sheet. With one group there is no picker. The Shelf group is the default. The mascot and the Requests and wanted sheet open it. */
 export function openPost(group, onChange) {
   let control = null;
   const head = h("div", { class: "ak-sheet-head" }, h("div", { class: "ak-grabber" }), h("h2", { id: "wanted-title" }, C.sheetTitle), h("p", { class: "muted small" }, C.sheetHelp));

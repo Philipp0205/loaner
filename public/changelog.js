@@ -7,6 +7,16 @@ import { normalizeEntries } from "./whats-new.js";
  */
 const RAW = [
   {
+    id: "2026-12-23-shared-cleanup",
+    date: "2026-12-23",
+    title: "A tidier Shared tab",
+    bullets: [
+      "The Shared tab starts with your group's boxes, no banner on top.",
+      "Ask the group now lives in the Requests and wanted menu.",
+      "Available only shows up once something is lent out.",
+    ],
+  },
+  {
     id: "2026-12-23-cellar-cleanup",
     date: "2026-12-23",
     title: "A calmer Cellar",

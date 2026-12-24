@@ -24,7 +24,7 @@ import { requestCard } from "./requests.js";
 import { go, currentGroup, redraw, state } from "./state.js";
 import { busy, emptyState, fmtDate, h, skeletonList, statusPill, swrList, toast, wordmarkHeading } from "./util.js";
 import { icon } from "./icons.js";
-import { mascotRow } from "./mascot/shelf.js";
+import { emptyMascot } from "./mascot/shelf.js";
 
 /** The Shelf screen (#/shelf, was Browse): the group's lendable boxes and loose inserts, with the Requests and wanted menu in the header. */
 export async function renderBrowse() {
@@ -39,22 +39,37 @@ export async function renderBrowse() {
   const filter = h("label", { class: "chip" },
     h("input", { type: "checkbox", id: "available-only", checked: state.availableOnly, onchange: (event) => { state.availableOnly = event.target.checked; go("#/shelf"); } }),
     "Available only");
+  const chips = h("div", { class: "chips", hidden: true }, filter);
   const grid = h("div", { class: "swr-mount" });
+  /**
+   * Shows the filter only once something is lent out. With nothing lent it acts as off, so it never filters unseen.
+   * A saved copy may predate a return, so only fetched data decides. It runs in the fetcher because swr
+   * skips the render when the fetched data equals the saved copy.
+   */
+  const syncFilter = ({ anyLent }) => {
+    chips.hidden = !anyLent;
+    if (!anyLent && state.availableOnly) { state.availableOnly = false; go("#/shelf"); }
+  };
+  const fetchShelf = async () => {
+    const data = await api("GET", `/api/groups/${group.id}/shelf${state.availableOnly ? "?available=1" : ""}`);
+    syncFilter(data);
+    return data;
+  };
   swrList(
     grid,
     `browse:${state.user.id}:${group.id}:${state.availableOnly ? 1 : 0}`,
-    () => api("GET", `/api/groups/${group.id}/shelf${state.availableOnly ? "?available=1" : ""}`),
-    ({ boxes, loose }) => (boxes.length || loose.length
-      ? groupShelf(boxes, loose)
-      : state.availableOnly
-        ? emptyState("Nothing available right now", "Everything in this group is lent out or paused. Uncheck the filter to see it all.")
-        : emptyState("Nothing here yet", BOXES_COPY.shelfEmptyBrowse)),
+    fetchShelf,
+    (data) => {
+      const { boxes, loose } = data;
+      if (boxes.length || loose.length) return groupShelf(boxes, loose);
+      if (state.availableOnly) return emptyState("Nothing available right now", "Everything in this group is lent out or paused. Uncheck the filter to see it all.");
+      return emptyState("Nothing here yet", BOXES_COPY.shelfEmptyBrowse, emptyMascot(group, () => redraw("#/shelf")));
+    },
     () => skeletonList("tile", 6),
   );
   return h("div", null,
     tabHeadWith(groupSwitcher(() => go("#/shelf")), "Shared", needsButton(group)),
-    mascotRow(group, () => redraw("#/shelf")),
-    h("div", { class: "chips" }, filter),
+    chips,
     grid);
 }
 

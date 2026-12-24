@@ -102,7 +102,7 @@ test("Alice lends a drill to Bob, from invite to return", { timeout: 120_000 }, 
   await bob.waitForFunction(() => (document.querySelector(".tile img.photo") as HTMLImageElement | null)?.naturalWidth === 480);
   await shot(bob, "bob-browse");
   await bob.goBack();
-  await bob.locator("#available-only").check();
+  assert.equal(await bob.locator("#available-only").isVisible(), false, "nothing is lent yet, so no Available only filter");
   await openShelfLoose(bob);
   await bob.locator('button.tile', { hasText: "Cordless drill" }).waitFor();
   await bob.locator('button.tile', { hasText: "Cordless drill" }).click();
@@ -153,7 +153,8 @@ test("Alice lends a drill to Bob, from invite to return", { timeout: 120_000 }, 
   await alice.locator("article.card", { hasText: "Cordless drill" }).locator(".pill", { hasText: "Lent to Bob until" }).waitFor();
   await shot(alice, "alice-lent");
   await tab(bob, "Shared");
-  // The filter is still on, so the lent item is hidden. Turning it off shows who has it.
+  // Now something is lent out, so the filter shows up. Turning it on hides the lent item, turning it off shows who has it.
+  await bob.locator("#available-only").check();
   await bob.getByText("Nothing available right now").waitFor();
   await shot(bob, "bob-lent-filtered");
   await bob.locator("#available-only").uncheck();

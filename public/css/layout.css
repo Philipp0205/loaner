@@ -52,6 +52,7 @@ body:has(#ak-install-prompt) .page { padding-top: var(--s3); }
 
 /* Chip toggle: a real checkbox laid over the chip */
 .chips { display: flex; gap: var(--s2); margin: 0 0 var(--s3); }
+.chips[hidden] { display: none; }
 .chip {
   position: relative; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px;
   border-radius: 20px; font-size: var(--fs-sm); font-weight: 600; white-space: nowrap;

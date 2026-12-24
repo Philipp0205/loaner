@@ -76,17 +76,3 @@ test("the menu next to the bell counts a request and a wanted post, and each row
   await page.getByRole("heading", { level: 1, name: "Shared" }).waitFor();
   assert.equal(hash(page), "#/shelf");
 });
-
-test("the bubble appears beside the mascot and tapping it opens the sheet", { timeout: 120_000 }, async () => {
-  const { ana } = await seed("Bubble");
-  const page = await open(ana);
-  const bubble = page.locator(".ak-speech-bubble");
-  await bubble.waitFor();
-  assert.match(await bubble.innerText(), /would like your Tent/);
-  const mascot = (await page.locator("[data-mascot]").boundingBox())!;
-  const said = (await bubble.boundingBox())!;
-  assert.ok(said.x >= mascot.x + mascot.width, "to the right of the mascot");
-  await bubble.click();
-  await sheet(page).waitFor();
-  assert.equal(await bubble.count(), 0, "the bubble goes away once tapped");
-});
