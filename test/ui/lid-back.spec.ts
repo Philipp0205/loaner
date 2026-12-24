@@ -56,16 +56,16 @@ for (const how of ["the in-app back button", "page.goBack()"]) {
   });
 }
 
-test("Lid back: closing with the button and opening again leaves no extra entries", { timeout: 120_000 }, async () => {
+test("Lid back: closing with the set aside lid and opening again leaves no extra entries", { timeout: 120_000 }, async () => {
   const { ctx, page, box } = await setup("Hal");
   const before = await page.evaluate(() => history.length);
   for (let i = 0; i < 3; i++) {
     await openLid(page);
-    await page.locator("[data-lid-close]").click();
+    await page.locator("[data-lid-aside]").click();
     await assertClosedOn(page, box.id);
   }
   await openLid(page);
-  await page.locator("[data-lid-close]").click();
+  await page.locator("[data-lid-aside]").click();
   await assertClosedOn(page, box.id);
   assert.equal(await page.evaluate(() => history.length), before + 1, "at most the one forward entry is left, none stacked");
   await page.goBack();
@@ -73,12 +73,12 @@ test("Lid back: closing with the button and opening again leaves no extra entrie
   await ctx.close();
 });
 
-test("Lid back: a deep link to the open route shows the lid open and Close goes to the closed box", { timeout: 120_000 }, async () => {
+test("Lid back: a deep link to the open route shows the lid open and the set aside lid goes to the closed box", { timeout: 120_000 }, async () => {
   const { ctx, page, box } = await setup("Ida");
   await page.goto(`${loaner.baseUrl}/app#/box/${box.id}/open`);
   await page.reload();
   await page.locator(".box-hero [data-inside]").waitFor();
-  await page.locator("[data-lid-close]").click();
+  await page.locator("[data-lid-aside]").click();
   await assertClosedOn(page, box.id);
   await ctx.close();
 });

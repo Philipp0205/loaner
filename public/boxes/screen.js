@@ -6,12 +6,12 @@ import { redraw } from "../state.js";
 import { h } from "../util.js";
 import { moreButton } from "./actions.js";
 import { BOXES_COPY as COPY } from "./copy.js";
-import { palette, slotCounts } from "./pure.js";
+import { slotCounts } from "./pure.js";
 import { exampleTag } from "./example.js";
-import { closeLid, closedHash, markOpen, onOpenRoute, openHash, openLid } from "./lid.js";
-import { lidBand } from "./sizes.js";
+import { closeLid, closedHash, markOpen, noteOpen, onOpenRoute, openHash, openLid, returnLid, takeLidReturn } from "./lid.js";
+import { asideLid, lidButton } from "./lid-ui.js";
 import { titleButton } from "./title-edit.js";
-import { crateFront, isDark } from "./tile.js";
+import { crateFront } from "./tile.js";
 import { loanBar, openSheet } from "./loan.js";
 import { topDown } from "./topdown.js";
 
@@ -29,6 +29,8 @@ export async function renderBox(id, { borrow = false, open = false } = {}) {
   // The cellar is started together with the box so the owner does not pay a second round trip. We cannot
   // know yet whether the box is ours, so a borrower costs one small unused request; its result and its
   // failure are ignored. For the owner, awaiting the same promise below still surfaces a cellar error.
+  const returning = !open && takeLidReturn(id);
+  if (open) noteOpen(id);
   const cellar = api("GET", "/api/cellar");
   cellar.catch(() => {});
   const { box } = await api("GET", `/api/boxes/${id}`);
@@ -38,8 +40,8 @@ export async function renderBox(id, { borrow = false, open = false } = {}) {
   // A borrower gets the Borrow whole box bar only once the lid is off, so the closed box has none.
   let page = null;
   const showBar = () => { if (!box.mine) page.append(loanBar(box)); };
-  if (open) hero.append(closeButton(), topDown(box, rerender));
-  else fillHero(hero, box, rerender, showBar);
+  if (open) hero.append(asideLid(box, closeLid), topDown(box, rerender));
+  else fillHero(hero, box, rerender, showBar, returning);
   const shelves = box.mine ? (await cellar).shelves : [];
   const topBar = h("div", { class: "box-bar" },
     h("button", { class: "link", type: "button", "data-back": "", onclick: () => back(box) }, "\u2190 Back"),
@@ -56,34 +58,31 @@ export async function renderBox(id, { borrow = false, open = false } = {}) {
 }
 
 /**
- * The closed hero: the crate front, then for the owner the lid button. The label button sits inside the crate front,
- * so it lines up with the drawn label, and the lid band does not reach the label slot. Tapping the lid swaps the
- * front for the top view.
+ * The closed hero: the crate front, then the lid button over it. The label button sits inside the crate front,
+ * so it lines up with the drawn label, and the lid band does not reach the label slot. Tapping the lid or the
+ * front lifts the lid off (see lid.js) and shows the top view.
  */
-function fillHero(hero, box, rerender, onOpen) {
+function fillHero(hero, box, rerender, onOpen, returning) {
   let opening = false;
   const front = crateFront(box);
   hero.append(front);
-  const p = palette(box.color, isDark());
-  const flap = h("span", { class: "lid-flap", style: `background:linear-gradient(${p.hi},${p.top});border-color:${p.edge}` });
-  const band = lidBand(box.size);
-  const u = (n) => `calc(${n} * 1cqw / 3)`;
-  const place = band ? `;--lid-left:${u(band.left)};--lid-top:${u(band.top)};--lid-width:${u(band.width)};--lid-height:${u(band.height)}` : "";
-  const lid = h("button", { class: "lid", type: "button", "data-lid": "", "aria-label": COPY.lidOpen, style: place.slice(1) }, flap);
+  const lid = lidButton(box);
   const open = () => {
     if (opening) return;
     opening = true;
     lid.disabled = true;
     // The top view is built only now, so a closed box does not fetch its insert thumbnails.
     const view = topDown(box, rerender);
-    const swap = () => { markOpen(box.id); hero.replaceChildren(closeButton(), view); onOpen(); };
-    openLid({ lid, from: front, to: view, swap });
+    const swap = () => { markOpen(box.id); hero.replaceChildren(asideLid(box, closeLid), view); onOpen(); };
+    openLid({ lid, hero, to: view, swap });
   };
   lid.onclick = open;
   if (box.mine) front.append(titleButton(box, rerender));
   front.classList.add("tappable");
   front.addEventListener("click", (event) => { if (tapOpens(front, event.target)) open(); });
   hero.append(lid);
+  // Coming back from the open route: the lid starts set aside and drops onto the box once the page is on screen.
+  if (returning) afterMount(hero, () => returnLid({ lid, hero, front }));
 }
 
 /** True when a tap on the crate front should open the lid: not the label button, not the rename field. */
@@ -92,10 +91,6 @@ function tapOpens(front, target) {
   return !(target instanceof Element && target.closest("[data-box-title-edit], input"));
 }
 
-/** Shuts the lid: steps back to the closed route (see closeLid), which draws the crate front again. */
-function closeButton() {
-  return h("button", { class: "link lid-close", type: "button", "data-lid-close": "", onclick: closeLid }, COPY.lidClose);
-}
 
 /**
  * Runs fn once the node is on screen. The route change swaps the page in after a short transition, and a sheet
