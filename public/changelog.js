@@ -7,6 +7,16 @@ import { normalizeEntries } from "./whats-new.js";
  */
 const RAW = [
   {
+    id: "2026-12-24-pull-out",
+    date: "2026-12-24",
+    title: "Pull a box off the shelf",
+    bullets: [
+      "Tap a box on the shelf and it slides out of its slot to the middle of the screen.",
+      "Back puts it into its slot again.",
+      "With reduced motion on, the box just opens.",
+    ],
+  },
+  {
     id: "2026-12-24-item-readonly",
     date: "2026-12-24",
     title: "A calmer item page",

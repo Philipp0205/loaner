@@ -160,9 +160,18 @@ test("page transitions: a deeper screen pushes, going back pops, a tab switch do
 
   await page.locator("button.crate-tile", { hasText: "Item 02" }).click();
   await page.getByRole("heading", { level: 1, name: "Item 02" }).waitFor();
-  assert.deepEqual(await navLog(), ["push"]);
+  assert.deepEqual(await navLog(), [], "pulling a box out flies a clone instead of sliding the page");
 
   await page.getByRole("button", { name: "Back" }).click();
+  await shelfSide(page, "shared");
+  assert.deepEqual(await navLog(), [], "putting it back does not slide either");
+
+  await page.locator(".flying-crate").waitFor({ state: "detached" });
+  await page.evaluate(() => { location.hash = "#/requests"; });
+  await page.getByRole("heading", { level: 1, name: "Requests" }).waitFor();
+  assert.deepEqual(await navLog(), ["push"]);
+
+  await page.goBack();
   await shelfSide(page, "shared");
   assert.deepEqual(await navLog(), ["push", "pop"]);
   await page.waitForFunction(() => !document.documentElement.hasAttribute("data-ak-nav"));
@@ -223,7 +232,7 @@ async function startProxy(): Promise<Proxy> {
   return proxy;
 }
 
-const withVersion = (version: string) => (source: string) => source.replace('const VERSION = "v77"', `const VERSION = "${version}"`);
+const withVersion = (version: string) => (source: string) => source.replace('const VERSION = "v78"', `const VERSION = "${version}"`);
 
 /** Opens the app through the proxy and waits until a service worker controls the page. */
 async function openThroughProxy(ctx: BrowserContext, page: Page, proxy: Proxy, cacheKey: string) {
@@ -240,8 +249,8 @@ const loads = (page: Page) => page.evaluate(() => sessionStorage.getItem("loads"
 test("a waiting new service worker is taken and the app reloads once by itself when allowed", { timeout: 90_000 }, async () => {
   const { ctx, page } = await signedIn(await seed("Gus", 2));
   const proxy = await startProxy();
-  proxy.swEdit = withVersion("v77-old");
-  await openThroughProxy(ctx, page, proxy, "loaner-shell-v77-old");
+  proxy.swEdit = withVersion("v78-old");
+  await openThroughProxy(ctx, page, proxy, "loaner-shell-v78-old");
   assert.equal(await loads(page), "1");
   assert.equal(await page.locator("#sw-update").count(), 0, "there is no update bar any more");
 
@@ -249,7 +258,7 @@ test("a waiting new service worker is taken and the app reloads once by itself w
   await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())!.update(); });
   await page.waitForFunction(() => sessionStorage.getItem("loads") === "2", undefined, { timeout: 30_000 });
   await page.locator("button.crate-tile").first().waitFor();
-  await page.waitForFunction(async () => (await caches.keys()).join() === "loaner-shell-v77", undefined, { timeout: 30_000 });
+  await page.waitForFunction(async () => (await caches.keys()).join() === "loaner-shell-v78", undefined, { timeout: 30_000 });
   await page.waitForTimeout(1500);
   assert.equal(await loads(page), "2", "exactly one reload");
   await ctx.close();
@@ -269,7 +278,7 @@ async function pullDown(cdp: CDPSession) {
 test("pull to refresh checks for a new build: sw.js is fetched again, and a changed one reloads the page once", { timeout: 120_000 }, async () => {
   const { ctx, page } = await signedIn(await seed("Hal", 2));
   const proxy = await startProxy();
-  await openThroughProxy(ctx, page, proxy, "loaner-shell-v77");
+  await openThroughProxy(ctx, page, proxy, "loaner-shell-v78");
   const cdp = await ctx.newCDPSession(page);
 
   // Nothing changed: the pull fetches sw.js, finds the same build and does not reload.
@@ -282,11 +291,11 @@ test("pull to refresh checks for a new build: sw.js is fetched again, and a chan
   assert.equal(await loads(page), "1", "the same build does not reload");
 
   // A changed sw.js is served: the next pull installs it and reloads once.
-  proxy.swEdit = withVersion("v77-new");
+  proxy.swEdit = withVersion("v78-new");
   await pullDown(cdp);
   await page.waitForFunction(() => sessionStorage.getItem("loads") === "2", undefined, { timeout: 30_000 });
   await page.locator("button.crate-tile").first().waitFor();
-  await page.waitForFunction(async () => (await caches.keys()).join() === "loaner-shell-v77-new", undefined, { timeout: 30_000 });
+  await page.waitForFunction(async () => (await caches.keys()).join() === "loaner-shell-v78-new", undefined, { timeout: 30_000 });
   await page.waitForTimeout(1500);
   assert.equal(await loads(page), "2", "exactly one reload");
   await ctx.close();
