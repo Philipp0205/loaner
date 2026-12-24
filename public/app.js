@@ -5,6 +5,7 @@ import { renderBrowse, renderItem } from "./browse.js";
 import { renderItemForm } from "./mine.js";
 import { renderCellar } from "./cellar/screen.js";
 import { renderBox } from "./boxes/screen.js";
+import { flying, landFlight } from "./boxes/pull.js";
 import { renderLooseCellar, renderLooseShelf } from "./boxes/loose.js";
 import { renderLabels } from "./labels/sheet.js";
 import { renderLabelLink, renderScan, stopScan } from "./labels/scan.js";
@@ -200,7 +201,7 @@ function setSwipe(depth, tab, parent) {
 }
 
 function directionFor(depth, tapped) {
-  if (lastDepth === null || tapped || depth === lastDepth) return "none";
+  if (lastDepth === null || tapped || depth === lastDepth || flying()) return "none";
   return depth > lastDepth ? "push" : "pop";
 }
 
@@ -298,6 +299,7 @@ async function show() {
     lastDepth = depth;
     setSwipe(depth, shownTab, screen.dataset?.parent);
     pull.screenShown();
+    landFlight(root);
   }, { direction });
   if (mine !== serial) return;
   considerWhatsNew();

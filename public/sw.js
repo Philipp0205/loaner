@@ -1,7 +1,7 @@
 // The shell, caching and update flow come from the app kit worker. This file adds the push handlers.
 importScripts("/app-kit/ak-sw.js");
 
-const VERSION = "v77"; // loaner-v77
+const VERSION = "v78"; // loaner-v78
 const SHELL = [
   "/offline/copy.js", "/offline/idb.js", "/offline/pure.js", "/offline/net.js", "/offline/cache.js", "/offline/outbox.js", "/offline/status.js", "/offline/prewarm.js",
   "/app-kit/ak-offline.js", "/app-kit/ak-offline-status.js", "/app-kit/ak-offline-status.css",
@@ -12,7 +12,7 @@ const SHELL = [
   "/kit-staging/chat-room/ak-chat-room.js", "/kit-staging/chat-room/ak-chat-room.css", "/app-kit/ak-chat-links.js",
   "/labels/copy.js", "/labels/pure.js", "/labels/qr.js", "/labels/sheet.js", "/labels/scan.js", "/css/labels.css",
   "/cellar/copy.js", "/cellar/pure.js", "/cellar/lend.js", "/cellar/menu.js", "/cellar/press.js", "/cellar/screen.js",
-  "/boxes/copy.js", "/boxes/pure.js", "/boxes/sizes.js", "/boxes/crate.js", "/boxes/tile.js", "/boxes/form.js", "/boxes/select.js", "/boxes/screen.js", "/boxes/topdown.js", "/boxes/in-hand.js", "/boxes/loan.js", "/boxes/loose.js", "/boxes/example.js", "/boxes/title-edit.js", "/boxes/lid.js", "/boxes/actions.js", "/boxes/panel.js", "/boxes/edit.js",
+  "/boxes/copy.js", "/boxes/pure.js", "/boxes/sizes.js", "/boxes/crate.js", "/boxes/tile.js", "/boxes/form.js", "/boxes/select.js", "/boxes/screen.js", "/boxes/topdown.js", "/boxes/in-hand.js", "/boxes/loan.js", "/boxes/loose.js", "/boxes/example.js", "/boxes/title-edit.js", "/boxes/lid.js", "/boxes/pull.js", "/boxes/actions.js", "/boxes/panel.js", "/boxes/edit.js",
   "/boxes/add/pure.js", "/boxes/add/where.js", "/boxes/add/inside.js",
   "/eurobox/copy.js", "/eurobox/insert.js",
   "/item/copy.js", "/item/request.js", "/item/edit.js",
