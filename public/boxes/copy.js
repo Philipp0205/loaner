@@ -17,7 +17,7 @@ export const BOXES_COPY = {
   rename: "Rename",
   renamed: "Box renamed",
   titleEdit: (name) => `Rename box ${name}`,
-  lidClose: "Close the lid",
+  lidAside: "Lid, set aside. Tap to put it back on",
   lidOpen: "Open the lid to see inside",
   emojiLabel: "Label emoji (optional)",
   emojiHint: "Shown big on the label, above the name. One emoji.",
