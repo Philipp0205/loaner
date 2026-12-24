@@ -1,15 +1,14 @@
 import { api } from "../api.js";
 import { photoEl } from "../photo.js";
-import { moveBody } from "../offline/pure.js";
 import { OFFLINE_COPY } from "../offline/copy.js";
 import { isOffline, net } from "../offline/net.js";
-import { toastSaved } from "../offline/status.js";
 import { showSheet } from "../overlay.js";
 import { go } from "../state.js";
-import { busy, fmtMoment, h, toast } from "../util.js";
+import { fmtMoment, h, toast } from "../util.js";
 import { BOXES_COPY as COPY } from "./copy.js";
 import { contentsSummary } from "./add/pure.js";
-import { palette, placeholderLetter, slotColumns } from "./pure.js";
+import { openInHand } from "./in-hand.js";
+import { palette, placeholderLetter, showFilters, slotColumns, tapAction } from "./pure.js";
 import { DEFAULT_SIZE, footprintDepth, footprintRatio } from "./sizes.js";
 import { isDark } from "./tile.js";
 
@@ -72,32 +71,16 @@ function gapSheet(insert, rerender) {
   if (!control) off();
 }
 
-/** The per-insert button for people who may borrow: Borrow, or Ask when it is out. The owner has none (the picture opens it). */
-function slotButton(insert, box) {
-  const out = insert.slot && insert.slot.state === "out";
-  if (box.mine || insert.mine === true) return null;
-  if (out) return h("button", { type: "button", class: "slot-ask", "data-slot-ask": insert.id, onclick: () => go(`#/item/${insert.id}/messages`) }, COPY.ask);
-  return h("button", { type: "button", class: "slot-borrow", "data-slot-borrow": insert.id, onclick: () => go(`#/item/${insert.id}`) }, COPY.borrow);
-}
-
-/** The owner's Take out button: the insert goes loose, then the box is drawn again. Offline it waits in the outbox. */
-function takeOutButton(insert, box, rerender) {
-  const out = h("button", { type: "button", "data-take-out": insert.id, onclick: () => busy(out, async () => {
-    const result = await api("PUT", `/api/items/${insert.id}/box`, moveBody(insert, null, box.id));
-    toastSaved(result, COPY.takenOut);
-    await rerender();
-  }) }, COPY.takeOut);
-  return out;
-}
-
 /**
  * The top of a bin: the 480px thumbnail, or a tinted block with the first letter when there is no photo.
- * It is a button: tapping it opens the insert page.
+ * It is a button: tapping it picks the insert up (see tapAction in pure.js).
  */
 function binPhoto(insert, box, rerender) {
   const inner = insert.hasPhoto ? photoEl(insert, "slot-photo", true) : h("span", { class: "slot-letter", "aria-hidden": "true" }, placeholderLetter(insert.name));
   const open = () => {
-    if (box.mine && insert.slot?.state === "out" && insert.slot.requestId && rerender) gapSheet(insert, rerender);
+    const action = rerender ? tapAction(box, insert) : "page";
+    if (action === "gap") gapSheet(insert, rerender);
+    else if (action === "hand") openInHand(insert, box);
     else go(`#/item/${insert.id}`);
   };
   return h("div", {
@@ -126,8 +109,6 @@ function slot(insert, box, rerender) {
   return h("div", { class: `slot${out ? " out" : ""}`, "data-slot": insert.id, "data-state": out ? "out" : "in" },
     binPhoto(insert, box, rerender),
     binLabel(insert, box),
-    slotButton(insert, box),
-    box.mine ? takeOutButton(insert, box, rerender) : null,
   );
 }
 
@@ -156,8 +137,7 @@ export function topDown(box, rerender) {
   const joined = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0];
   return h("section", { class: "inside", "data-inside": "" },
     box.virtual ? null : h("div", { class: "box-open-name", "aria-hidden": "true" }, box.name),
-    h("div", { class: "inside-head" }, h("h2", null, COPY.insideHeading), h("span", { class: "muted small" }, COPY.topView)),
-    box.inserts.length ? filters : null,
+    box.inserts.length && showFilters(box.inserts) ? filters : null,
     box.inserts.length ? frame : h("p", { class: "muted" }, box.mine ? COPY.emptyBox : COPY.emptyBoxOther),
     out.length ? h("p", { class: "box-out-summary", "data-box-out-summary": "" }, h("span", null, COPY.outCount(out.length)), COPY.outSummary(joined, names.length)) : null,
   );

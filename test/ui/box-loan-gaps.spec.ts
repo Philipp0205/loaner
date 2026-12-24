@@ -88,7 +88,7 @@ test("box gaps filter, remind, and return using the existing loan", { timeout: 1
   const other = await guest.newPage();
   await other.goto(`${loaner.baseUrl}/app#/box/${box.id}`);
   await showInside(other);
-  assert.equal(await other.locator(`[data-slot-ask="${items[2].id}"]`).count(), 1);
+  assert.equal(await other.locator("[data-slot-ask], [data-slot-borrow]").count(), 0, "no per-insert buttons");
   await other.locator(`[data-slot-photo="${items[2].id}"]`).click();
   await other.waitForFunction((id) => location.hash === `#/item/${id}`, items[2].id);
   assert.equal(await other.locator("[data-gap-sheet]").count(), 0);

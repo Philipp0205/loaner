@@ -138,15 +138,20 @@ test("offline: a box never opened online opens after the pre-warm, and so does m
   await w.ctx.close();
 });
 
+/** Opens the item page while online and waits for its Box select. Taking out now happens there (Box: None). */
+async function openItemPage(w: World, itemId: string): Promise<void> {
+  await w.page.evaluate((id) => { location.hash = `#/item/${id}`; }, itemId);
+  await w.page.locator("#item-page-box").waitFor();
+}
+
+const takeOut = (w: World) => w.page.locator("#item-page-box").selectOption("");
+
 test("offline: take out waits on the phone, then syncs once and the pill says so", { timeout: 180_000 }, async () => {
   const w = await world("Rosa");
   await warmUp(w);
-  await w.page.evaluate((id) => { location.hash = `#/box/${id}`; }, w.garden);
-  await showInside(w.page);
-  await photosShown(w.page, 2);
+  await openItemPage(w, w.spade);
   await w.ctx.setOffline(true);
-  await w.page.locator(`[data-take-out="${w.spade}"]`).click();
-  await w.page.locator(`[data-slot="${w.spade}"]`).waitFor({ state: "detached" });
+  await takeOut(w);
   await pillSays(w.page, "1 change waiting to sync");
   assert.equal(await pill(w.page).getAttribute("data-pending-count"), "1");
   assert.equal((await whereIs(w, w.spade)).boxId, w.garden, "the server has not heard yet");
@@ -160,9 +165,7 @@ test("offline: take out waits on the phone, then syncs once and the pill says so
 test("offline: a send that reached the server but lost its answer is retried without applying twice", { timeout: 180_000 }, async () => {
   const w = await world("Tessa");
   await warmUp(w);
-  await w.page.evaluate((id) => { location.hash = `#/box/${id}`; }, w.garden);
-  await showInside(w.page);
-  await photosShown(w.page, 2);
+  await openItemPage(w, w.spade);
   let puts = 0;
   await w.page.route("**/api/items/*/box", async (route) => {
     puts += 1;
@@ -170,9 +173,9 @@ test("offline: a send that reached the server but lost its answer is retried wit
     await route.fetch();
     await route.abort();
   });
-  await w.page.locator(`[data-take-out="${w.spade}"]`).click();
-  await w.page.waitForFunction(() => document.querySelectorAll("[data-slot]").length === 1);
+  await takeOut(w);
   const started = Date.now();
+  while (puts < 2 && Date.now() - started < 20_000) await w.page.waitForTimeout(200);
   while ((await outboxCount(w.page)) > 0 && Date.now() - started < 20_000) await w.page.waitForTimeout(200);
   assert.equal(await outboxCount(w.page), 0, "the outbox ends empty");
   assert.equal(puts, 2, "one lost answer, one retry");
@@ -186,11 +189,9 @@ test("offline: a send that reached the server but lost its answer is retried wit
 test("offline: a change made elsewhere meanwhile wins, and the person is told", { timeout: 180_000 }, async () => {
   const w = await world("Una");
   await warmUp(w);
-  await w.page.evaluate((id) => { location.hash = `#/box/${id}`; }, w.garden);
-  await showInside(w.page);
-  await photosShown(w.page, 2);
+  await openItemPage(w, w.spade);
   await w.ctx.setOffline(true);
-  await w.page.locator(`[data-take-out="${w.spade}"]`).click();
+  await takeOut(w);
   await pillSays(w.page, "1 change waiting to sync");
   await call("PUT", `/api/items/${w.spade}/box`, w.token, { boxId: w.spare });
   await w.ctx.setOffline(false);

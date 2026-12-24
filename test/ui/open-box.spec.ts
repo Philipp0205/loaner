@@ -58,8 +58,7 @@ test("Open box: Ben borrows Ana's whole box, Ana approves, hands over and gets i
   await slots.first().waitFor();
   assert.deepEqual((await slots.locator(".slot-name").allTextContents()).sort(), ["Kocher", "Lampe", "Zelt"]);
   assert.equal(await ben.page.locator("[data-slot][data-state='out']").locator(".slot-line").innerText(), "with Jonas \u00b7 today");
-  assert.equal(await ben.page.locator("[data-slot][data-state='out'] button").innerText(), "Ask");
-  assert.equal(await ben.page.locator("[data-slot][data-state='in'] button").first().innerText(), "Borrow");
+  assert.equal(await ben.page.locator("[data-slot] button").count(), 0, "no per-insert buttons");
   assert.ok(!(await ben.page.locator("main").innerText()).includes("Tagebuch"), "the private insert is hidden");
   const shown = await ben.page.locator("main").innerText();
   assert.ok(!/\bnull\b|\bundefined\b/.test(shown), "the page never prints null or undefined");

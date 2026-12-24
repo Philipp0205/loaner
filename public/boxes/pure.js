@@ -176,6 +176,24 @@ export function slotColumns(count, size = DEFAULT_SIZE) {
   return topColumns(count, size);
 }
 
+/** True when at least one insert is out, the only time the All / In the box / Lent out filters are worth showing. */
+export function showFilters(inserts) {
+  return inserts.some((insert) => insert.slot?.state === "out");
+}
+
+/** What tapping an insert does: "gap" (owner, out), "hand" (in a real box, in), else "page" (loose box, or out for others). */
+export function tapAction(box, insert) {
+  const out = insert.slot?.state === "out";
+  if (box.mine && out && insert.slot.requestId) return "gap";
+  if (box.virtual || out) return "page";
+  return "hand";
+}
+
+/** Whose buttons the thing-in-hand sheet shows: "owner" for my box or my insert, else "borrower". */
+export function handRole(box, insert) {
+  return box.mine || insert.mine === true ? "owner" : "borrower";
+}
+
 /** The first letter of an insert name, upper case, for the no-photo placeholder. "?" for an empty name. */
 export function placeholderLetter(name) {
   const first = Array.from(String(name || "").trim())[0];

@@ -7,6 +7,16 @@ import { normalizeEntries } from "./whats-new.js";
  */
 const RAW = [
   {
+    id: "2026-12-24-in-hand",
+    date: "2026-12-24",
+    title: "Pick things up from a box",
+    bullets: [
+      "Tap a thing in an open box to hold it. The owner can put it back or see its details.",
+      "Borrowers get Borrow and Ask in the same place, so the buttons on every insert are gone.",
+      "The filters show only when something is lent out.",
+    ],
+  },
+  {
     id: "2026-12-24-box-actions-sheet",
     date: "2026-12-24",
     title: "A calmer box page",
